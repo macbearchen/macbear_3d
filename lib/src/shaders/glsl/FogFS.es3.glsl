@@ -13,13 +13,16 @@ uniform mediump vec3 uFogColor;
 uniform mediump vec4 uPlaneFog;
 uniform mediump vec3 uPlaneFogColor;
 
-#ifdef ENABLE_WATER_SPECULAR
-// Water shader already declares uLightDir, uLightColor
-#elif !defined(ENABLE_PIXEL_LIGHTING)
-// When pixel lighting is not active, declare directional light uniforms for fog forward-scattering
-uniform mediump vec3 uLightDir;
-uniform mediump vec3 uLightColor;
-#endif
+// Forward sun scattering phase for atmospheric glow
+mediump vec3 CalculateSunGlow()
+{
+    // View ray in object space: from surface to eye
+    mediump vec3 V = safe_normalize(uEyePos - ObjectspaceV);
+    // Forward sun scattering phase: peaks when looking directly towards directional light (dot(V, uLightDir))
+    mediump float sunScatter = max(dot(V, uLightDir), 0.0);
+    sunScatter = pow5(sunScatter); // sharp forward scattering highlight
+    return uLightColor * (sunScatter * 0.75);
+}
 
 mediump vec4 ApplyFog(mediump vec4 color)
 {
@@ -27,12 +30,7 @@ mediump vec4 ApplyFog(mediump vec4 color)
     mediump float fogBlend;
     mediump vec4 result = color;
 
-    // View ray in object space: from surface to eye
-    mediump vec3 V = safe_normalize(uEyePos - ObjectspaceV);
-    // Forward sun scattering phase: peaks when looking directly towards directional light (dot(V, uLightDir))
-    mediump float sunScatter = max(dot(V, uLightDir), 0.0);
-    sunScatter = pow5(sunScatter); // sharp forward scattering highlight
-    mediump vec3 sunGlow = uLightColor * (sunScatter * 0.75);
+    mediump vec3 sunGlow = CalculateSunGlow();
 
     // 1/2: plane fog (ambient modulated + directional sun scattering)
     if (uFogParams.z > 0.0) {

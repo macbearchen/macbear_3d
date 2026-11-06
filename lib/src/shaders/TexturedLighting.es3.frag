@@ -8,6 +8,9 @@ uniform mediump vec4 ColorDiffuse;	// diffuse RGBA
 uniform mediump vec4 ColorSpecular;	// specular RGB, w: shininess
 uniform mediump vec3 ColorEmissive;	// emissive factor RGB
 
+uniform mediump vec3 uLightDir; // parallel light
+uniform mediump vec3 uLightColor;  // light color RGB
+
 in mediump vec2 TextureCoordOut;
 uniform sampler2D SamplerDiffuse;	// GL_TEXTURE0
 uniform sampler2D SamplerEmissive;	// GL_TEXTURE6

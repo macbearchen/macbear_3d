@@ -23,11 +23,11 @@ out mediump vec3 ObjectspaceN;  // Object space Normal
 uniform mediump vec4 ColorDiffuse;
 uniform mediump vec4 ColorSpecular;
 out mediump vec4 SpecularOut;
+uniform mediump vec3 uLightDir;
 #endif // ENABLE_PIXEL_LIGHTING
 
 uniform mediump vec3 ColorAmbient;
 uniform mediump vec3 uEyePos;
-uniform mediump vec3 uLightDir;
 uniform mediump vec3 uInvObjScale;
 
 out mediump vec4 DestinationColor;

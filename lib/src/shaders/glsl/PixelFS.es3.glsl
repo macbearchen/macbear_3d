@@ -2,9 +2,6 @@
 // Per-pixel lighting shader ES3 //////////
 // must append to "TexturedLighting.es3.frag"
 
-uniform mediump vec3 uLightDir; // parallel light
-uniform mediump vec3 uLightColor;  // light color RGB
-
 #ifdef ENABLE_PBR
 uniform mediump vec4 uParamPBR; // x: Metallic, y: Roughness, z: Mipmap-level, w: Occlusion-strength
 

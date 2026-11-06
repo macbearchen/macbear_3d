@@ -9,7 +9,7 @@ mixin M3WaterShader {
   late UniformLocation uniformWaveDistortion; // wave distortion
 
   // Foam and depth uniforms
-  late UniformLocation uniformCameraNearFar; // x: near, y: far
+  late UniformLocation uniformCameraNearFar; // x: nearClip, y: farClip, z: near*far, w: far-near
   late UniformLocation uniformFoamParams; // x: distance, y: falloff, z: intensity, w: edgeDistortionDistance
   late UniformLocation uniformFoamColor; // rgba foam color
 
@@ -73,10 +73,12 @@ mixin M3WaterShader {
     gl.uniform4f(uniformBumpTranslateScale1, bump1.offset.x, bump1.offset.y, bump1.scale.x, bump1.scale.y);
     gl.uniform1f(uniformWaveDistortion, water.waveDistortion);
 
-    // Camera near/far
+    // Camera near/far and precalculated depth constants
     if (M3Program.isLocationValid(uniformCameraNearFar)) {
       final cam = water.scene.camera;
-      gl.uniform2f(uniformCameraNearFar, cam.nearClip, cam.farClip);
+      final near = cam.nearClip;
+      final far = cam.farClip;
+      gl.uniform4f(uniformCameraNearFar, near, far, near * far, far - near);
     }
 
     // Foam parameters

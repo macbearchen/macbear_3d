@@ -7,6 +7,10 @@ precision mediump float;
 
 // object-space (same as world-space here)
 uniform mediump vec3 uEyePos;	// eye as camera origin
+uniform mediump vec3 uInvObjScale;
+
+uniform mediump vec3 uLightDir; // parallel light
+uniform mediump vec3 uLightColor;  // light color RGB
 
 // water distortion (noise effect)
 in mediump vec2 BumpCoord0;
@@ -14,7 +18,6 @@ in mediump vec2 BumpCoord1;
 in highp vec3 eyeToObj;		// interpolate from vert to frag: must be highp in iPad3 
 in highp float eyeToObjDist;
 in highp vec3 ObjectspaceV;    // Object space Vertex
-uniform mediump vec3 uInvObjScale;
 
 uniform mediump float WaveDistortion;
 
@@ -23,19 +26,63 @@ uniform sampler2D NormalTex;		// GL_TEXTURE1: normalmap (Normal map uses z-axis 
 uniform sampler2D RefractionTex;	// GL_TEXTURE2: refraction
 uniform highp sampler2D SceneDepthTex;	// GL_TEXTURE7: scene depth texture
 uniform mediump vec4 CameraViewport; // xyzw for (x,y,width,height)
-uniform mediump vec2 CameraNearFar;  // xy: nearClip, farClip
+uniform mediump vec4 CameraNearFar;  // x: nearClip, y: farClip, z: near*far, w: far-near
 uniform mediump vec4 BumpTranslateScale0;	// xy: translate, zw: scale
 uniform mediump vec4 FoamParams;     // x: foamDistance, y: foamFalloff, z: foamIntensity, w: edgeDistortionDistance
 uniform mediump vec4 FoamColor;      // rgba: foam color
+uniform mediump vec3 ColorAmbient;   // ambient RGB
 
 // Linearize standard 0~1 depth buffer value to eye-space distance
-highp float LinearizeDepth(highp float depth, highp float near, highp float far)
+// z = (near * far) / (far - depth * (far - near))
+highp float LinearizeDepth(highp float depth)
 {
-	return (near * far) / (far - depth * (far - near));
+	return CameraNearFar.z / (CameraNearFar.y - depth * CameraNearFar.w);
+}
+
+// water depth
+highp float WaterDepth()
+{
+	mediump vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
+	highp float sceneDepthRaw = texture(SceneDepthTex, screenUV).r;
+	highp float sceneEyeZ = LinearizeDepth(sceneDepthRaw);
+	highp float waterEyeZ = LinearizeDepth(gl_FragCoord.z);
+	return max(0.0, sceneEyeZ - waterEyeZ);
+}
+
+// Shoreline foam factor calculation based on water depth and normal perturbation
+mediump float ShorelineFoam(highp float waterDepth, mediump vec3 vAccumulatedNormal)
+{
+	highp float foamDist = FoamParams.x;
+
+	// Base depth gradient (1.0 at waterline, 0.0 at foamDist)
+	highp float shoreFactor = clamp(1.0 - (waterDepth / foamDist), 0.0, 1.0);
+
+	// Time progression derived strictly from uniform offset animation
+	highp float animTime = (BumpTranslateScale0.x - BumpTranslateScale0.y) * 35.0;
+
+	// 1. Static shoreline contact foam (right at the edge)
+	highp float edgeContact = pow(shoreFactor, 2.5);
+
+	// 2. Incoming wave surge: waves travel toward waterDepth = 0
+	highp float wavePhase = waterDepth * (6.0 / max(foamDist, 0.5)) - animTime;
+	// Sharp wave crest that steepens as it reaches shore
+	highp float waveCrest = clamp(sin(wavePhase) * 1.5 - 0.3, 0.0, 1.0);
+	// Waves break and expand in shallow water
+	highp float waveWash = waveCrest * shoreFactor;
+
+	// 3. Normal map perturbation for bubbly, ragged edges
+	highp float wavePerturb = (vAccumulatedNormal.x + vAccumulatedNormal.y) * 0.25;
+
+	// Combine contact foam + incoming surging waves
+	highp float foamShape = max(edgeContact, waveWash) + wavePerturb;
+	highp float foamAmount = clamp(foamShape, 0.0, 1.0);
+	foamAmount = pow(foamAmount, FoamParams.y) * FoamParams.z;
+
+	return clamp(foamAmount, 0.0, 1.0);
 }
 
 // blend reflection and refraction, with shoreline foam and edge distortion reduction
-mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump vec3 eyeToObjNormal)
+mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump vec3 eyeToObjNormal, highp float waterDepth)
 {
 	// Calculate the Fresnel term to determine amount of reflection for each fragment
 	mediump float fresnel = clamp(dot(eyeToObjNormal, vAccumulatedNormal), 0.0, 1.0);
@@ -45,14 +92,6 @@ mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump 
 	
 	// Calculate the screen-space tex coords of the fragment
 	mediump vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
-
-	// Scene depth & water depth comparison for edge effects
-	highp float near = CameraNearFar.x;
-	highp float far = CameraNearFar.y;
-	highp float sceneDepthRaw = texture(SceneDepthTex, screenUV).r;
-	highp float sceneEyeZ = LinearizeDepth(sceneDepthRaw, near, far);
-	highp float waterEyeZ = LinearizeDepth(gl_FragCoord.z, near, far);
-	highp float waterDepth = max(0.0, sceneEyeZ - waterEyeZ);
 
 	// Reduce distortion near edges / shorelines to prevent edge bleeding / ghosting
 	highp float edgeDistLimit = max(FoamParams.w, 0.001);
@@ -68,54 +107,32 @@ mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump 
 	// Blend reflection and refraction
 	mediump vec4 result = mix(RefractionColor, ReflectionColor, fresnel);
 
-	// Shoreline edge foam & dynamic wave wash/splash
-	highp float foamDist = FoamParams.x;
-	if (foamDist > 0.0) {
-		// Base depth gradient (1.0 at waterline, 0.0 at foamDist)
-		highp float shoreFactor = clamp(1.0 - (waterDepth / foamDist), 0.0, 1.0);
-
-		// Time progression derived strictly from uniform offset animation
-		highp float animTime = (BumpTranslateScale0.x - BumpTranslateScale0.y) * 35.0;
-
-		// 1. Static shoreline contact foam (right at the edge)
-		highp float edgeContact = pow(shoreFactor, 2.5);
-
-		// 2. Incoming wave surge: waves travel toward waterDepth = 0
-		highp float wavePhase = waterDepth * (6.0 / max(foamDist, 0.5)) - animTime;
-		// Sharp wave crest that steepens as it reaches shore
-		highp float waveCrest = clamp(sin(wavePhase) * 1.5 - 0.3, 0.0, 1.0);
-		// Waves break and expand in shallow water
-		highp float waveWash = waveCrest * shoreFactor;
-
-		// 3. Normal map perturbation for bubbly, ragged edges
-		highp float wavePerturb = (vAccumulatedNormal.x + vAccumulatedNormal.y) * 0.25;
-
-		// Combine contact foam + incoming surging waves
-		highp float foamShape = max(edgeContact, waveWash) + wavePerturb;
-		highp float foamAmount = clamp(foamShape, 0.0, 1.0);
-		foamAmount = pow(foamAmount, FoamParams.y) * FoamParams.z;
-
-		// Blend foam over water
-		result = mix(result, FoamColor, foamAmount);
-	}
-
 	return result;
 }
-
-#ifdef ENABLE_WATER_SPECULAR
-// tangent-space by light
-uniform mediump vec3 uLightDir; // parallel light
-uniform mediump vec3 uLightColor;  // light color RGB
-#endif // ENABLE_WATER_SPECULAR
 
 // ShadeLitFactor for water: blend reflection/refraction + optional specular scaled by litFactor.
 mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump float litFactor)
 {
 	mediump vec3 eyeToObjNormal = eyeToObj / eyeToObjDist; // as normalize: increase little FPS, but seem lost precision
 
+	highp float waterDepth = WaterDepth();
+
 	// blend reflection and refraction
 	mediump vec4 resultColor;
-	resultColor = BlendReflectionRefraction(geo.Normal, eyeToObjNormal);
+	resultColor = BlendReflectionRefraction(geo.Normal, eyeToObjNormal, waterDepth);
+
+	// Shoreline edge foam & dynamic wave wash/splash
+	if (FoamParams.x > 0.0) {
+		mediump float foamFactor = ShorelineFoam(waterDepth, geo.Normal);
+
+		// litFactor < 0.0 means unlit (full direct light)
+		// Foam subsurface scattering: preserve min direct light floor (~0.25) and boost ambient
+		mediump float directFactor = (litFactor < 0.0) ? 1.0 : mix(0.25, 1.0, clamp(litFactor, 0.0, 1.0));
+		mediump vec3 foamLight = ColorAmbient * 1.25 + uLightColor * directFactor;
+
+		mediump vec4 litFoamColor = vec4(FoamColor.rgb * foamLight, FoamColor.a);
+		resultColor = mix(resultColor, litFoamColor, foamFactor);
+	}
 
 	if (litFactor < 0.0) {
 		return resultColor;
