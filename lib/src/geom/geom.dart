@@ -129,6 +129,8 @@ abstract class M3Geom {
   Buffer? _jointBuffer;
   Buffer? _weightBuffer;
 
+  VertexArrayObject? _vao;
+
   // list of indices for faces and edges
   final List<_M3Indices> _faceIndices = []; // solid faces
   final List<_M3Indices> _edgeIndices = []; // wireframe edges
@@ -238,6 +240,19 @@ abstract class M3Geom {
       gl.bufferData(WebGL.ARRAY_BUFFER, toF32List(_weights!), WebGL.STATIC_DRAW);
       _weights = null;
     }
+
+    _setupVAO();
+  }
+
+  /// Sets up the Vertex Array Object (VAO) with standard attribute bindings.
+  void _setupVAO() {
+    _vao = gl.createVertexArray();
+    gl.bindVertexArray(_vao!);
+
+    _bindVertexAttributes();
+
+    // gl.bindVertexArray(null);
+    gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
   /// Computes vertex normals automatically based on triangle geometry.
@@ -439,6 +454,10 @@ abstract class M3Geom {
       gl.deleteBuffer(_weightBuffer!);
       _weightBuffer = null;
     }
+    if (_vao != null) {
+      gl.deleteVertexArray(_vao!);
+      _vao = null;
+    }
     _vertices = null;
     _normals = null;
     _uvs = null;
@@ -456,42 +475,63 @@ abstract class M3Geom {
     _edgeIndices.clear();
   }
 
-  /// Renders the geometry using the specified shader program.
-  void draw(M3Program prog, {M3FillMode fillMode = .solid}) {
+  /// Binds all existing vertex attribute buffers and configures their attribute pointers.
+  void _bindVertexAttributes() {
     if (_vertexBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _vertexBuffer);
-      gl.enableVertexAttribArray(prog.attribVertex.id);
-      gl.vertexAttribPointer(prog.attribVertex.id, 3, WebGL.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(M3Program.locVertex);
+      gl.vertexAttribPointer(M3Program.locVertex, 3, WebGL.FLOAT, false, 0, 0);
     }
-    if (_normalBuffer != null && prog.attribNormal.id >= 0) {
-      gl.bindBuffer(WebGL.ARRAY_BUFFER, _normalBuffer);
-      gl.enableVertexAttribArray(prog.attribNormal.id);
-      gl.vertexAttribPointer(prog.attribNormal.id, 3, WebGL.FLOAT, false, 0, 0);
-    }
-    if (_uvBuffer != null && prog.attribUV.id >= 0) {
-      gl.bindBuffer(WebGL.ARRAY_BUFFER, _uvBuffer);
-      gl.enableVertexAttribArray(prog.attribUV.id);
-      gl.vertexAttribPointer(prog.attribUV.id, 2, WebGL.FLOAT, false, 0, 0);
-    }
-    if (_tangentBuffer != null && prog.attribTangent.id >= 0) {
-      gl.bindBuffer(WebGL.ARRAY_BUFFER, _tangentBuffer);
-      gl.enableVertexAttribArray(prog.attribTangent.id);
-      gl.vertexAttribPointer(prog.attribTangent.id, 4, WebGL.FLOAT, false, 0, 0);
-    }
-    if (_colorBuffer != null && prog.attribColor.id >= 0) {
+    if (_colorBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _colorBuffer);
-      gl.enableVertexAttribArray(prog.attribColor.id);
-      gl.vertexAttribPointer(prog.attribColor.id, 3, WebGL.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(M3Program.locColor);
+      gl.vertexAttribPointer(M3Program.locColor, 3, WebGL.FLOAT, false, 0, 0);
     }
-    if (_jointBuffer != null && prog.attribBoneIndex.id >= 0) {
+    if (_normalBuffer != null) {
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, _normalBuffer);
+      gl.enableVertexAttribArray(M3Program.locNormal);
+      gl.vertexAttribPointer(M3Program.locNormal, 3, WebGL.FLOAT, false, 0, 0);
+    }
+    if (_uvBuffer != null) {
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, _uvBuffer);
+      gl.enableVertexAttribArray(M3Program.locUV);
+      gl.vertexAttribPointer(M3Program.locUV, 2, WebGL.FLOAT, false, 0, 0);
+    }
+    if (_tangentBuffer != null) {
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, _tangentBuffer);
+      gl.enableVertexAttribArray(M3Program.locTangent);
+      gl.vertexAttribPointer(M3Program.locTangent, 4, WebGL.FLOAT, false, 0, 0);
+    }
+    if (_jointBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _jointBuffer);
-      gl.enableVertexAttribArray(prog.attribBoneIndex.id);
-      gl.vertexAttribPointer(prog.attribBoneIndex.id, 4, WebGL.UNSIGNED_SHORT, false, 0, 0);
+      gl.enableVertexAttribArray(M3Program.locBoneIndex);
+      gl.vertexAttribPointer(M3Program.locBoneIndex, 4, WebGL.UNSIGNED_SHORT, false, 0, 0);
     }
-    if (_weightBuffer != null && prog.attribBoneWeight.id >= 0) {
+    if (_weightBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _weightBuffer);
-      gl.enableVertexAttribArray(prog.attribBoneWeight.id);
-      gl.vertexAttribPointer(prog.attribBoneWeight.id, 4, WebGL.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(M3Program.locBoneWeight);
+      gl.vertexAttribPointer(M3Program.locBoneWeight, 4, WebGL.FLOAT, false, 0, 0);
+    }
+  }
+
+  /// Disables all vertex attributes that were enabled by [_bindVertexAttributes].
+  void _unbindVertexAttributes() {
+    if (_vertexBuffer != null) gl.disableVertexAttribArray(M3Program.locVertex);
+    if (_colorBuffer != null) gl.disableVertexAttribArray(M3Program.locColor);
+    if (_normalBuffer != null) gl.disableVertexAttribArray(M3Program.locNormal);
+    if (_uvBuffer != null) gl.disableVertexAttribArray(M3Program.locUV);
+    if (_tangentBuffer != null) gl.disableVertexAttribArray(M3Program.locTangent);
+    if (_jointBuffer != null) gl.disableVertexAttribArray(M3Program.locBoneIndex);
+    if (_weightBuffer != null) gl.disableVertexAttribArray(M3Program.locBoneWeight);
+    gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
+  }
+
+  /// Renders the geometry using the specified shader program.
+  void draw(M3Program prog, {M3FillMode fillMode = .solid}) {
+    if (_vao != null) {
+      gl.bindVertexArray(_vao!);
+    } else {
+      _bindVertexAttributes();
     }
 
     List<_M3Indices> drawSurfaces = fillMode == .solid ? _faceIndices : _edgeIndices;
@@ -499,26 +539,14 @@ abstract class M3Geom {
       surface.draw();
     }
 
-    if (_vertexBuffer != null) {
-      gl.disableVertexAttribArray(prog.attribVertex.id);
+    if (_vao != null) {
+      // gl.bindVertexArray(null);
+    } else {
+      _unbindVertexAttributes();
     }
-    if (_normalBuffer != null && prog.attribNormal.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribNormal.id);
-    }
-    if (_uvBuffer != null && prog.attribUV.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribUV.id);
-    }
-    if (_tangentBuffer != null && prog.attribTangent.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribTangent.id);
-    }
-    if (_colorBuffer != null && prog.attribColor.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribColor.id);
-    }
-    if (_jointBuffer != null && prog.attribBoneIndex.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribBoneIndex.id);
-    }
-    if (_weightBuffer != null && prog.attribBoneWeight.id >= 0) {
-      gl.disableVertexAttribArray(prog.attribBoneWeight.id);
-    }
+  }
+
+  void drawInstanced() {
+    gl.vertexAttribDivisor(0, 0);
   }
 }

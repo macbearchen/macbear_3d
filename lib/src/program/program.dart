@@ -97,13 +97,20 @@ class M3Program {
   late UniformLocation attribBoneWeight; // bone-weight
   late UniformLocation attribTangent; // vertex tangent (vec4, w = handedness)
 
+  // Standard Vertex Attribute Locations across all shaders:
+  static const int locVertex = 0;
+  static const int locColor = 1;
+  static const int locNormal = 2;
+  static const int locUV = 3;
+  static const int locBoneIndex = 4;
+  static const int locBoneWeight = 5;
+  static const int locTangent = 6;
+
   /// Compiles and links a shader program from vertex and fragment sources.
   M3Program(String strVert, String strFrag, {this.reflectionType = M3ReflectionType.none}) {
     // Ensure #version directive is at the very beginning if present
     strVert = _ensureVersionAtStart(strVert);
     strFrag = _ensureVersionAtStart(strFrag, precision: "precision mediump float;");
-
-    final bool isES3 = strVert.startsWith("#version 300 es") || strFrag.startsWith("#version 300 es");
 
     // vertrx shader
     _shaderVert = gl.createShader(WebGL.VERTEX_SHADER);
@@ -132,16 +139,14 @@ class M3Program {
     gl.attachShader(program, _shaderVert);
     gl.attachShader(program, _shaderFrag);
 
-    // bind attrib location before glLinkProgram (if not using layout in ES3)
-    if (!isES3) {
-      gl.bindAttribLocation(program, 0, "inVertex");
-      gl.bindAttribLocation(program, 1, "inColor");
-      gl.bindAttribLocation(program, 2, "inNormal");
-      gl.bindAttribLocation(program, 3, "inTexCoord");
-      gl.bindAttribLocation(program, 4, "inBoneIndex");
-      gl.bindAttribLocation(program, 5, "inBoneWeight");
-      gl.bindAttribLocation(program, 6, "inTangent");
-    }
+    // Explicitly bind standard attribute locations before linking
+    gl.bindAttribLocation(program, locVertex, "inVertex");
+    gl.bindAttribLocation(program, locColor, "inColor");
+    gl.bindAttribLocation(program, locNormal, "inNormal");
+    gl.bindAttribLocation(program, locUV, "inTexCoord");
+    gl.bindAttribLocation(program, locBoneIndex, "inBoneIndex");
+    gl.bindAttribLocation(program, locBoneWeight, "inBoneWeight");
+    gl.bindAttribLocation(program, locTangent, "inTangent");
 
     gl.linkProgram(program);
 
