@@ -101,6 +101,12 @@ class M3RenderEngine {
     dofPass = M3DofPass('dof');
     fxaaPass = M3FxaaPass('fxaa');
     planarReflection = M3PlanarReflection('mirror');
+
+    // UBO
+    // final iweb = gl.getUniformBlockIndex(programs.programTexture.program, 'LightBlock');
+
+    // final isUbo = M3UniformBuffer.isSupport(programs.programTexture);
+    // M3Log.h('UBO', 'support UBO: $isUbo');
   }
 
   void initShadowMap({

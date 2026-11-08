@@ -4,13 +4,25 @@
 
 #define ENABLE_SKINNING
 
+#ifndef MAX_BONES
+#define MAX_BONES 32            // 陣列大小
+#endif
+
+#ifndef MAX_BONES_LIMIT
+#define MAX_BONES_LIMIT 64      // 預算上限(由 Dart 端依裝置注入)
+#endif
+
+#if MAX_BONES > MAX_BONES_LIMIT
+#error MAX_BONES exceeds uniform budget
+#endif
+
 layout(location = 0) in highp vec3 inVertex;
 layout(location = 4) in mediump vec4 inBoneIndex; // Back to vec4 for buffer compatibility
 layout(location = 5) in mediump vec4 inBoneWeight;
 
 // skinning mesh part: bone
 uniform mediump int BoneCount;
-uniform highp mat4 BoneMatrixArray[32];
+uniform highp mat4 BoneMatrixArray[MAX_BONES];
 
 #ifdef ENABLE_NORMAL
 layout(location = 2) in mediump vec3 inNormal;

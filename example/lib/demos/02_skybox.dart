@@ -96,6 +96,12 @@ class SkyboxScene_02 extends DemoScene {
     String appResolution = 'AppSize: ${appEngine.appWidth}x${appEngine.appHeight} @${appEngine.devicePixelRatio}';
     String gpuString = '$appResolution \n${_gpuInfo!.toString()}';
 
+    final prog = renderEngine.programs.programTexture;
+    final index = PlatformInfo.getUniformBlockIndexDirect(prog.program, 'LightBlock');
+    final test = PlatformInfo.getUniformBlockIndexDirect(prog.program, 'TestBlock');
+    M3Log.h('UBO', 'LightBlock($index), TestBlock($test)');
+    gpuString += '\nUBO: LightBlock($index), TestBlock($test)';
+
     return SafeArea(
       bottom: false,
       child: Container(

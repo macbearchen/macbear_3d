@@ -30,6 +30,7 @@ export 'src/renderer/render_engine.dart';
 export 'src/renderer/render_queue.dart';
 export 'src/renderer/render_target.dart';
 export 'src/renderer/shadow_map.dart';
+export 'src/renderer/uniform_buffer.dart';
 export 'src/renderer/passes/bloom_pass.dart';
 export 'src/renderer/passes/composite_pass.dart';
 export 'src/renderer/passes/dof_pass.dart';

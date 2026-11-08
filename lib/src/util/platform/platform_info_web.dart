@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:js_interop';
 
+import 'package:flutter_angle/shared/classes.dart';
 import 'package:web/web.dart' as web;
 import '../log.dart';
 import 'platform_info.dart';
@@ -28,8 +29,21 @@ web.WebGLRenderingContext? getWebGL() {
   return gl;
 }
 
+web.WebGL2RenderingContext? getWebGL2() {
+  final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
+  // Try WebGL 2 first
+  return canvas.getContext('webgl2') as web.WebGL2RenderingContext?;
+}
+
+int getUniformBlockIndexM3(Program program, String blockName) {
+  final gl = getWebGL2();
+  if (gl == null) return -1;
+  final webProgram = program.id as web.WebGLProgram;
+  return gl.getUniformBlockIndex(webProgram, blockName);
+}
+
 Int32List getGLCapability(int param, {int count = 1}) {
-  final gl = getWebGL();
+  final gl = getWebGL2();
   if (gl == null) return Int32List.fromList([-1]);
 
   final JSAny? val = gl.getParameter(param);
@@ -61,7 +75,7 @@ Int32List getGLCapability(int param, {int count = 1}) {
 }
 
 void getGLExtensions() {
-  final gl = getWebGL();
+  final gl = getWebGL2();
   if (gl == null) return;
 
   final extensions = gl.getSupportedExtensions();
@@ -78,7 +92,7 @@ void getEGLExtensions() {
 }
 
 GraphicsInfo getGpuInfo() {
-  final gl = getWebGL();
+  final gl = getWebGL2();
   if (gl == null) {
     return const GraphicsInfo(vendor: 'Unknown', renderer: 'Unknown', version: 'Unknown', shadingVersion: 'Unknown');
   }

@@ -29,6 +29,63 @@ void initPlatformImpl() {
   }
 }
 
+// ------------------------------
+// glGetUniformBlockIndex function signatures
+// GLuint glGetUniformBlockIndex(GLuint program, const GLchar *uniformBlockName);
+// ------------------------------
+typedef GLGetUniformBlockIndexC = Uint32 Function(Uint32 program, Pointer<Utf8> uniformBlockName);
+typedef GLGetUniformBlockIndexDart = int Function(int program, Pointer<Utf8> uniformBlockName);
+GLGetUniformBlockIndexDart? _glGetUniformBlockIndex;
+
+int getUniformBlockIndexM3(Program program, String blockName) {
+  if (_glGetUniformBlockIndex == null) {
+    final glesLib = _loadGLESv2Lib();
+    if (glesLib != null) {
+      try {
+        _glGetUniformBlockIndex = glesLib
+            .lookup<NativeFunction<GLGetUniformBlockIndexC>>('glGetUniformBlockIndex')
+            .asFunction<GLGetUniformBlockIndexDart>();
+      } catch (e) {
+        M3Log.w('GLES', 'Direct lookup for glGetUniformBlockIndex failed: $e');
+      }
+    }
+
+    if (_glGetUniformBlockIndex == null) {
+      // Fallback: Try eglGetProcAddress
+      final eglLib = _loadEGLLib();
+      if (eglLib != null) {
+        try {
+          final getProc = eglLib
+              .lookupFunction<Pointer<Void> Function(Pointer<Utf8>), Pointer<Void> Function(Pointer<Utf8>)>(
+                'eglGetProcAddress',
+              );
+
+          final p = using((arena) => getProc('glGetUniformBlockIndex'.toNativeUtf8(allocator: arena)));
+          if (p != nullptr) {
+            _glGetUniformBlockIndex = p
+                .cast<NativeFunction<GLGetUniformBlockIndexC>>()
+                .asFunction<GLGetUniformBlockIndexDart>();
+          }
+        } catch (e) {
+          M3Log.e('GLES', 'eglGetProcAddress fallback failed: $e');
+        }
+      }
+    }
+  }
+
+  if (_glGetUniformBlockIndex == null) {
+    M3Log.e('GLES', 'glGetUniformBlockIndex symbol not found');
+    return 0xFFFFFFFF;
+  }
+
+  return using((arena) {
+    final namePtr = blockName.toNativeUtf8(allocator: arena);
+    final index = _glGetUniformBlockIndex!(program.id, namePtr);
+    M3Log.i('GLES', 'glGetUniformBlockIndex(prog: $program, block: "$blockName") -> index: $index');
+    return index;
+  });
+}
+
 Int32List getGLCapability(int pname, {int count = 1}) {
   final Pointer<Int32> resultPtr = calloc<Int32>(count);
   try {

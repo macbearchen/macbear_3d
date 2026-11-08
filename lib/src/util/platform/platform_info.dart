@@ -75,6 +75,8 @@ class PlatformInfo {
     // WebGL.VIEWPORT: "VIEWPORT",
     WebGL.MAX_UNIFORM_BUFFER_BINDINGS: "MAX_UNIFORM_BUFFER_BINDINGS",
     WebGL.MAX_VERTEX_UNIFORM_BLOCKS: "MAX_VERTEX_UNIFORM_BLOCKS",
+    WebGL.MAX_FRAGMENT_UNIFORM_BLOCKS: "MAX_FRAGMENT_UNIFORM_BLOCKS",
+    WebGL.MAX_COMBINED_UNIFORM_BLOCKS: "MAX_COMBINED_UNIFORM_BLOCKS",
     WebGL.MAX_UNIFORM_BLOCK_SIZE: "MAX_UNIFORM_BLOCK_SIZE",
   };
 
@@ -96,6 +98,18 @@ class PlatformInfo {
 
     getGLExtensions();
     getEGLExtensions();
+  }
+
+  /// Calls glGetUniformBlockIndex directly from GLES lib via FFI.
+  static int getUniformBlockIndexDirect(Program program, String blockName) {
+    if (!kIsWeb) {
+      return getUniformBlockIndexM3(program, blockName);
+    } else {
+      return getUniformBlockIndexM3(program, blockName);
+
+      // final gl = M3AppEngine.instance.renderEngine.gl;
+      // return gl.getUniformBlockIndex(program, blockName);
+    }
   }
 
   /// WebGL function: enable extension, ex. compressed texture

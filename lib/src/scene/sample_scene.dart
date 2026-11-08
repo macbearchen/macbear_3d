@@ -123,13 +123,13 @@ class MassiveScene extends M3Scene {
     if (isLoaded) return;
     await super.load();
 
-    camera.setEuler(-pi / 12, -pi / 8, 0, distance: 30);
+    camera.setEuler(-pi * 0.3, -pi * 0.36, 0, distance: 60);
 
     final sphereGeom = M3Resources.unitSphere;
-
-    for (int i = 0; i < 10; i++) {
-      for (int j = 0; j < 10; j++) {
-        for (int k = 0; k < 10; k++) {
+    final int count = 16;
+    for (int i = 0; i < count; i++) {
+      for (int j = 0; j < count; j++) {
+        for (int k = 0; k < count; k++) {
           final mesh = M3Mesh(sphereGeom);
           mesh.subMeshes[0].mtr
             ..diffuse = Vector4(0.0, 1.0, 0.0, 1.0)
@@ -137,9 +137,9 @@ class MassiveScene extends M3Scene {
             ..metallic = i / 9
             ..roughness = max(j / 9, 0.05); // Avoid zero roughness for GGX
 
-          double x = (i - 4.5) * 2;
-          double y = (j - 4.5) * 2;
-          double z = (k - 4.5) * 2 + 12;
+          double x = (i - count / 2) * 2;
+          double y = (j - count / 2) * 2;
+          double z = (k - 4.5) * 2;
 
           final ball = addMesh(M3Mesh(M3Resources.unitSphere), Vector3(x, y, z));
           final cube = addMesh(M3Mesh(M3Resources.unitCube), Vector3(x + 1, y + 1, z + 1));
@@ -151,7 +151,7 @@ class MassiveScene extends M3Scene {
 
     // Add a ground plane
     final geomPlane = M3PlaneGeom(50, 50, widthSegments: 10, heightSegments: 10, uvScale: Vector2.all(10.0));
-    final plane = addMesh(M3Mesh(geomPlane), Vector3(0, 0, -2));
+    final plane = addMesh(M3Mesh(geomPlane), Vector3(0, 0, -10));
     M3Texture texGround = M3Texture.createCheckerboard(
       size: 2,
       lightColor: Vector4(.7, 1, .5, 1),

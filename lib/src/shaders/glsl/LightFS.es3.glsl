@@ -1,4 +1,40 @@
 #version 300 es
+precision mediump float;
+
+// -------------------------------------------------------
+// light data structure
+// -------------------------------------------------------
+struct PointLight { 
+  highp vec3 position;          // xyz
+  highp float radiusSq;         // radius^2
+  mediump vec3 colorIntensity;  // rgb:color * intensity
+  mediump int shadowIndex;      // atlas index (0–3), or 255 for no shadow
+};
+
+struct SpotLight {
+  highp vec3 position;          // xyz
+  highp float radiusSq;         // radius^2
+  mediump vec3 colorIntensity;  // rgb:color * intensity
+  mediump int shadowIndex;      // atlas index (0–7), or 255 for no shadow
+  highp vec3 direction;         // direction
+  highp float _padding0;
+  highp float cosInnerAngle;
+  highp float cosOuterAngle;
+  highp float _padding1;
+  highp float _padding2;
+};
+/*
+// layout(std140, binding=0)（ES 3.1 support, 3.0 not support）
+layout(std140) uniform LightBlock {
+    PointLight u_lights[32];
+    SpotLight u_spots[32];
+};
+
+// for debug
+layout(std140) uniform TestBlock {
+    PointLight test[2];
+};
+*/
 
 uniform mediump ivec2 uLightCounts; // x=pointCount, y=spotCount
 
