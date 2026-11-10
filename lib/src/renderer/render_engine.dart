@@ -310,11 +310,12 @@ csm=${scene.camera.csmCount}''';
       }
 
       // FPS
+      final fpsX = engine.appWidth * 0.5 - 20;
       matStats.scaleByVector3(Vector3.all(1.4));
       final fpsText = engine.fps.toStringAsFixed(2);
-      matStats.setTranslation(Vector3(4, 51, 0));
+      matStats.setTranslation(Vector3(fpsX + 1, 51, 0));
       M3Resources.text2D.drawText(fpsText, matStats, color: Vector4(0, 0, 0, 1));
-      matStats.setTranslation(Vector3(3, 50, 0));
+      matStats.setTranslation(Vector3(fpsX, 50, 0));
       final fpsColor = engine.fps > 30 ? Vector4(0, 1, 0, 1) : Vector4(1, 0, 0, 1);
       M3Resources.text2D.drawText(fpsText, matStats, color: fpsColor);
     }

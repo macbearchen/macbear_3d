@@ -11,20 +11,17 @@ class M3PointLight extends M3Light {
   // spot shadowIndex: 0~7: use shadow, >7: no shadow
   int shadowIndex = NO_SHADOW_INDEX;
 
-  // 封裝函數：直接回傳一個 Float32List
-  Float32List packBuffer(Matrix4 mMatrixInv) {
-    // world space -> object space
+  // 封裝函數：直接回傳一個 Float32List (World Space)
+  Float32List packBuffer() {
     final worldPos = worldMatrix.getTranslation();
-    Vector4 localPos = Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0);
-    localPos = mMatrixInv * localPos;
 
     // 預分配 8 個 float (32 bytes)，剛好填滿兩個 vec4
     final buffer = Float32List(8);
 
     // positionRange: xyz, range^2
-    buffer[0] = localPos.x;
-    buffer[1] = localPos.y;
-    buffer[2] = localPos.z;
+    buffer[0] = worldPos.x;
+    buffer[1] = worldPos.y;
+    buffer[2] = worldPos.z;
     buffer[3] = range * range;
 
     // rgb: colorIntensity, a: shadowIndex

@@ -65,7 +65,7 @@ class M3Program {
 
   // uniform part:
   late UniformLocation uniformProjection; // "Projection" matrix
-  late UniformLocation uniformModel; // "Model" matrix
+  late UniformLocation uniformModel; // "uModel" matrix
   late UniformLocation uniformMVP; // "ModelviewProjection" matrix of (Projection * Modelview)
 
   late UniformLocation uniformTexMatrix; // "uTexMatrix" for texture-matrix
@@ -84,7 +84,8 @@ class M3Program {
   late UniformLocation attribVertex; // vertex "inVertex"
   late UniformLocation attribColor; // vertex "inColor"
   late UniformLocation attribNormal; // vertex "inNormal"
-  late UniformLocation attribUV; // texture coordinate UV
+  late UniformLocation attribUV; // texture UV "inTexCoord"
+  late UniformLocation attribTangent; // vertex "inTangent" (vec4, w = handedness)
 
   late UniformLocation uniformColor; // "uColor" for color mesh
   late UniformLocation uniformAlphaCutoff; // "uAlphaCutoff" for masked material
@@ -95,7 +96,6 @@ class M3Program {
   late UniformLocation uniformBoneMatrixArrayIT; // "BoneMatrixArrayIT" inverse-tranpose-matrix-array
   late UniformLocation attribBoneIndex; // bone-index
   late UniformLocation attribBoneWeight; // bone-weight
-  late UniformLocation attribTangent; // vertex tangent (vec4, w = handedness)
 
   // Standard Vertex Attribute Locations across all shaders:
   static const int locVertex = 0;
@@ -212,7 +212,7 @@ class M3Program {
 
   void initLocation() {
     uniformProjection = gl.getUniformLocation(program, "Projection");
-    uniformModel = gl.getUniformLocation(program, "Model");
+    uniformModel = gl.getUniformLocation(program, "uModel");
     uniformMVP = gl.getUniformLocation(program, "ModelviewProjection");
 
     uniformColor = gl.getUniformLocation(program, "uColor");
@@ -319,12 +319,11 @@ class M3Program {
         cam.viewportH.toDouble(),
       );
     }
+    // Projection matrix
+    setProjectionMatrix(cam.projectionMatrix);
   }
 
   void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {
-    // Projection matrix
-    setProjectionMatrix(cam.projectionMatrix);
-
     // Model matrix
     setModelMatrix(mMatrix);
 

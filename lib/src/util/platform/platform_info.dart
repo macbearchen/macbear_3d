@@ -59,7 +59,7 @@ class PlatformInfo {
     return info;
   }
 
-  static const Map<int, String> _glParamNames = {
+  static const Map<int, String> paramNames = {
     WebGL.MAX_TEXTURE_IMAGE_UNITS: "MAX_TEXTURE_IMAGE_UNITS",
     WebGL.MAX_VERTEX_TEXTURE_IMAGE_UNITS: "MAX_VERTEX_TEXTURE_IMAGE_UNITS",
     WebGL.MAX_TEXTURE_SIZE: "MAX_TEXTURE_SIZE",
@@ -71,8 +71,11 @@ class PlatformInfo {
     WebGL.MAX_SAMPLES: "MAX_SAMPLES",
     WebGL.MAX_COMBINED_TEXTURE_IMAGE_UNITS: "MAX_COMBINED_TEXTURE_IMAGE_UNITS",
     WebGL.MAX_TEXTURE_MAX_ANISOTROPY_EXT: "MAX_TEXTURE_MAX_ANISOTROPY_EXT",
-    // WebGL.SCISSOR_BOX: "SCISSOR_BOX",
-    // WebGL.VIEWPORT: "VIEWPORT",
+  };
+
+  static const Map<int, String> paramNamesExt = {
+    WebGL.SCISSOR_BOX: "SCISSOR_BOX",
+    WebGL.VIEWPORT: "VIEWPORT",
     WebGL.MAX_UNIFORM_BUFFER_BINDINGS: "MAX_UNIFORM_BUFFER_BINDINGS",
     WebGL.MAX_VERTEX_UNIFORM_BLOCKS: "MAX_VERTEX_UNIFORM_BLOCKS",
     WebGL.MAX_FRAGMENT_UNIFORM_BLOCKS: "MAX_FRAGMENT_UNIFORM_BLOCKS",
@@ -80,21 +83,31 @@ class PlatformInfo {
     WebGL.MAX_UNIFORM_BLOCK_SIZE: "MAX_UNIFORM_BLOCK_SIZE",
   };
 
-  static void checkGLExtensions() {
-    _glParamNames.forEach((key, name) {
-      if (kIsWeb) {
-        final gl = M3AppEngine.instance.renderEngine.gl;
-        final val = gl.getParameter(key);
-        M3Log.s('Capability', '$name = $val');
-      } else {
-        int count = 1;
-        if (key == WebGL.SCISSOR_BOX || key == WebGL.VIEWPORT) {
-          count = 4;
-        }
-        final val = getGLCapability(key, count: count);
-        M3Log.s('Capability', '$name = $val');
+  static void checkGLExtensionsNative() {
+    paramNamesExt.forEach((key, name) {
+      int count = 1;
+      if (key == WebGL.SCISSOR_BOX || key == WebGL.VIEWPORT) {
+        count = 4;
       }
+
+      final val = getGLCapability(key, count: count);
+      M3Log.s('Capability', '$name = $val');
     });
+  }
+
+  static void checkGLExtensions() {
+    paramNames.forEach((key, name) {
+      int count = 1;
+      final val = getGLCapability(key, count: count);
+      M3Log.s('Capability', '$name = $val');
+    });
+
+    if (!kIsWeb) {
+      checkGLExtensionsNative();
+    } else {
+      // final val = getGLCapability(WebGL.MAX_UNIFORM_BLOCK_SIZE);
+      // M3Log.s('Capability', 'UBO_SIZE = $val');
+    }
 
     getGLExtensions();
     getEGLExtensions();

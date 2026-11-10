@@ -19,8 +19,8 @@ uniform mediump vec3 uPlaneFogColor;
 // Forward sun scattering phase for atmospheric glow
 mediump vec3 CalculateSunGlow()
 {
-    // View ray in object space: from surface to eye
-    mediump vec3 V = safe_normalize(uEyePos - ObjectspaceV);
+    // View ray in world space: from surface to eye
+    mediump vec3 V = safe_normalize(uEyePos - vWorldPos);
     // Forward sun scattering phase: peaks when looking directly towards directional light (dot(V, uLightDir))
     mediump float sunScatter = max(dot(V, uLightDir), 0.0);
     sunScatter = pow5(sunScatter); // sharp forward scattering highlight
@@ -37,7 +37,7 @@ mediump vec4 ApplyFog(mediump vec4 color)
 
     // 1/2: plane fog (ambient modulated + directional sun scattering)
     if (uFogParams.z > 0.0) {
-        mediump float planeDist = dot(uPlaneFog.xyz, ObjectspaceV) + uPlaneFog.w;
+        mediump float planeDist = dot(uPlaneFog.xyz, vWorldPos) + uPlaneFog.w;
         fogDensity = clamp(planeDist / uFogParams.z, 0.0, 1.0);
         fogBlend = clamp(fogDensity + 1.0 - color.a, 0.0, 1.0);
         mediump vec3 litPlaneFogColor = uPlaneFogColor + sunGlow;

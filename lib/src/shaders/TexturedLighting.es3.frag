@@ -25,11 +25,12 @@ in mediump vec4 vTangent;           // xyz=tangent, w=handedness (from VS)
 uniform sampler2D SamplerORM;		// GL_TEXTURE5: AmbientOcclusion(R), Roughness(G), Metallic(B)
 #endif // ENABLE_PBR
 
-uniform mediump vec3 uEyePos;
-uniform mediump vec3 uInvObjScale;
+uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 
-in highp vec3 ObjectspaceV;		// Object space Vertex
-in mediump vec3 ObjectspaceN;	// Object space Normal
+in highp vec3 vWorldPos;     	// World Space Position
+in mediump vec3 vWorldNormal;   // World Space Normal
+
+uniform highp mat4 uModel;
 
 #ifdef ENABLE_PIXEL_LIGHTING
 
@@ -88,12 +89,14 @@ void main(void)
 		discard;
 #endif // ENABLE_ALPHA_TEST
 
-	mediump vec3 N = safe_normalize(ObjectspaceN);
+	mediump vec3 N = safe_normalize(vWorldNormal);
 	N = gl_FrontFacing ? N : -N;
 
 #ifdef ENABLE_NORMALMAP
 	// TBN from vertex tangent (xyz=tangent, w=handedness)
-	mediump vec3 T = safe_normalize(vTangent.xyz);
+	// Transform tangent from object space to world space:
+	mediump vec3 worldTangent = normalize(mat3(uModel) * vTangent.xyz);
+	mediump vec3 T = safe_normalize(worldTangent);
 	mediump float handedness = gl_FrontFacing ? vTangent.w : -vTangent.w;
 	mediump vec3 B = safe_normalize(cross(N, T) * handedness);
 
@@ -107,7 +110,7 @@ void main(void)
 	N = safe_normalize(tbn * mapN);
 #endif // ENABLE_NORMALMAP
 
-	SurfaceGeometry geo = SurfaceGeometry(ObjectspaceV, N);
+	SurfaceGeometry geo = SurfaceGeometry(vWorldPos, N);
     mediump vec4 diffuse = ColorDiffuse * texResult;
 
 	////////// shadow map //////////

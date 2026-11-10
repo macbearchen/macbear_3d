@@ -52,14 +52,12 @@ mediump vec3 ComputeF0(mediump vec3 baseColor, mediump float metallic) {
 #endif // ENABLE_PBR
 
 #ifdef ENABLE_IBL
-uniform mediump mat4 Model;
 uniform samplerCube SamplerEnvironment;
 
 // kS: specular weight for this IBL sample (the Fresnel term computed by the caller).
 mediump vec3 ApplyIBL(mediump vec3 ambientDiffuse, mediump vec3 N, mediump vec3 V, mediump vec3 kS, mediump float roughness, mediump float metallic) {
-    // IBL: Sample environment map for ambient reflection
+    // IBL: Sample environment map for ambient reflection (N and V are in world space)
     mediump vec3 reflectDir = reflect(-V, N);
-    reflectDir = normalize(mat3(Model) * reflectDir).xyz;
     // Swizzle to match skybox-cubemap orientation (rotXNeg90)
     mediump vec3 sampleDir;
     sampleDir.x = -reflectDir.x;

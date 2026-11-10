@@ -7,7 +7,7 @@ uniform mediump vec4 uColor;
 
 // eye-space for camera-viewer
 uniform highp mat4 Projection;		// ortho-matrix
-uniform highp mat4 Model;			// model-matrix (by screen-object)
+uniform highp mat4 uModel;			// model-matrix (by screen-object)
 
 uniform highp mat3 uTexMatrix;		// texture-matrix (uv mapping)
 out mediump vec2 TextureCoordOut;
@@ -17,5 +17,5 @@ void main(void)
 {
 	DestinationColor = uColor;
 	TextureCoordOut = (uTexMatrix * vec3(inTexCoord, 1.0)).xy;
-    gl_Position = Projection * Model * vec4(inVertex, 1.0);
+    gl_Position = Projection * uModel * vec4(inVertex, 1.0);
 }

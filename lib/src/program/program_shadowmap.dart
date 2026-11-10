@@ -99,7 +99,7 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
         biasMatrix.setEntry(1, 3, halfH + cascade.atlasBiasV);
 
         // light-space
-        Matrix4 lightMatrix = cascade.projectionMatrix * light.lightViewer.viewMatrix * mMatrix;
+        Matrix4 lightMatrix = cascade.projectionMatrix * light.lightViewer.viewMatrix;
         Matrix4 shadowMatrix = biasMatrix * lightMatrix;
         matricesBuffer.setRange(i * 16, i * 16 + 16, shadowMatrix.storage);
       }

@@ -69,7 +69,7 @@ class M3PointLightManager {
 
   /// 每幀呼叫一次，lights 建議先經過 frustum/range culling 再傳入
   /// 內部強制排序（陰影燈優先），不信任外部呼叫端已排好順序
-  void setLightUniforms(Matrix4 mMatrixInv) {
+  void setLightUniforms() {
     final sorted = [..._pointLights];
     sorted.sort((a, b) {
       if (a.castShadow != b.castShadow) {
@@ -83,7 +83,7 @@ class M3PointLightManager {
     _pointMats.fillRange(0, _pointMats.length, 0.0);
 
     for (int i = 0; i < active.length; i++) {
-      final packed = active[i].packBuffer(mMatrixInv);
+      final packed = active[i].packBuffer();
       final matIndex = i ~/ 2;
       final localIndex = i % 2;
       final offset = matIndex * 16 + localIndex * 8;
@@ -137,17 +137,14 @@ class M3SpotLightManager {
     _spotLights = spotLights;
   }
 
-  /// Upload spotlight uniforms for the current frame.
+  /// Upload spotlight uniforms for the current frame in World Space.
   ///
   /// [shadowIndex] on each light is pre-assigned externally (by the frustum /
   /// shadow-pass logic) and must not be modified here.
   /// Shadow-casting lights (shadowIndex <= 7) are collected to build atlas
   /// matrices; the loop is limited to those lights only — non-shadow lights
   /// are skipped entirely.
-  ///
-  /// [mMatrixInv] — inverse model matrix (world → object space), same convention
-  /// as [M3PointLightManager.setLightUniforms].
-  void setLightUniforms(Matrix4 mMatrixInv, [Matrix4? mMatrix]) {
+  void setLightUniforms() {
     final active = _spotLights.take(_maxSpotLights).toList();
 
     // Collect shadow-map state from lights that have a valid atlas slot.
@@ -165,7 +162,7 @@ class M3SpotLightManager {
     // Pack all active lights (shadowIndex baked into buffer by packBuffer).
     _spotMats.fillRange(0, _spotMats.length, 0.0);
     for (int i = 0; i < active.length; i++) {
-      final packed = active[i].packBuffer(mMatrixInv); // 16 floats
+      final packed = active[i].packBuffer(); // 16 floats
       final offset = i * 16;
       _spotMats.setRange(offset, offset + 16, packed);
     }
@@ -194,7 +191,6 @@ class M3SpotLightManager {
       }
 
       if (M3Program.isLocationValid(_uniformMatrixSpotShadowAtlas)) {
-        final matModel = mMatrix ?? Matrix4.inverted(mMatrixInv);
         _spotShadowMats.fillRange(0, _spotShadowMats.length, 0.0);
 
         // Atlas has 8 vertical slots: slot i occupies Y [i/8, (i+1)/8].
@@ -205,7 +201,8 @@ class M3SpotLightManager {
           if (spot.shadowIndex > 7) continue;
           final atlasSlot = spot.shadowIndex; // pre-assigned, == atlas row
           final viewer = spot.lightViewer;
-          final Matrix4 lightMatrix = viewer.projectionMatrix * viewer.viewMatrix * matModel;
+          // In world space, lightMatrix = viewer.projectionMatrix * viewer.viewMatrix
+          final Matrix4 lightMatrix = viewer.projectionMatrix * viewer.viewMatrix;
 
           // Build atlas bias matrix for this slot.
           final Matrix4 biasMatrix = Matrix4.copy(M3Constants.biasMatrix);

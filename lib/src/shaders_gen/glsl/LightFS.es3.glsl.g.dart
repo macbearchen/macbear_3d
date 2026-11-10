@@ -77,7 +77,7 @@ mediump vec3 calcPointLight(int i, SurfaceGeometry geo) {
     vec3 lightPos = positionRangeSq.xyz;
     float radiusSq = positionRangeSq.w;
 
-    vec3 L = (lightPos - geo.Position) * uInvObjScale;
+    vec3 L = lightPos - geo.Position;
     float distSq = dot(L, L);
 
     // Early exit: outside radius
@@ -113,7 +113,7 @@ mediump vec3 calcPointLight(int i, SurfaceGeometry geo) {
     return radiance;
 }
 
-// point lights lighting in object space
+// point lights lighting in world space
 mediump vec3 CalculatePointLighting(SurfaceGeometry geo) {
     mediump vec3 result = vec3(0.0);
     for (int i = 0; i < uLightCounts.x; i++) {
@@ -138,7 +138,7 @@ uniform highp mat4 uSpotLights[8];
 #ifdef ENABLE_SPOT_SHADOW
 uniform highp sampler2DShadow SamplerSpotShadowmap; // GL_TEXTURE4
 uniform highp vec2 SpotShadowmapTexelSize;          // 1.0 / spot shadowmap resolution (pre-computed on CPU)
-uniform highp mat4 uMatrixSpotShadowAtlas[8];       // Bias * Projection * View * Model for each spotlight slot
+uniform highp mat4 uMatrixSpotShadowAtlas[8];       // Bias * MVP for each spotlight slot
 uniform highp float SpotShadowNormalBias;           // normal bias for spotlight shadow acne
 
 // Spot shadow with atlas: project biased fragment position using spotlight i's shadow matrix
@@ -176,7 +176,7 @@ mediump vec3 calcSpotLight(int i, SurfaceGeometry geo) {
     float radiusSq  = posRangeSq.w;
 
     vec3 lightPos  = posRangeSq.xyz;
-    vec3 L = (lightPos - geo.Position) * uInvObjScale;
+    vec3 L = lightPos - geo.Position;
     float distSq = dot(L, L);
 
     // Early exit: outside radius

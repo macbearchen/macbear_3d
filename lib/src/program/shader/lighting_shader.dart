@@ -47,15 +47,16 @@ mixin M3LightingShader {
   }
 
   /// set light uniforms.
-  void setLightUniforms(Matrix4 mMatrix) {
-    Matrix4 matInv = Matrix4.inverted(mMatrix);
-
-    // directional light:
+  void setLightUniforms() {
+    // directional light in world space:
     if (_dirLight != null && M3Program.isLocationValid(uniformLightDirection)) {
       Vector3 lightDir = _dirLight!.getDirection();
-      Vector4 localDir = matInv * Vector4(lightDir.x, lightDir.y, lightDir.z, 0.0);
-      localDir.normalize();
-      gl.uniform3fv(uniformLightDirection, localDir.xyz.storage);
+      gl.uniform3fv(uniformLightDirection, lightDir.storage);
+    }
+
+    // directional light color: RGB
+    if (M3Program.isLocationValid(uniformLightColor)) {
+      gl.uniform3fv(uniformLightColor, _dirLight!.color.storage);
     }
 
     if (M3Program.isLocationValid(_uniformLightCounts)) {
@@ -67,9 +68,9 @@ mixin M3LightingShader {
     }
 
     // point lights
-    pointLightManager.setLightUniforms(matInv);
+    pointLightManager.setLightUniforms();
 
     // spot lights
-    spotLightManager.setLightUniforms(matInv, mMatrix);
+    spotLightManager.setLightUniforms();
   }
 }

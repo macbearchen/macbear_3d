@@ -2,7 +2,6 @@
 import 'package:material_ui/material_ui.dart';
 
 // rapier scenes
-import 'rapier/base_scene.dart' hide Colors;
 import 'rapier/physics_scene.dart';
 import 'rapier/compound_scene.dart';
 import 'rapier/double_pendulum.dart';
@@ -71,8 +70,7 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   // -1: no shadow, 0: shadowmap (CSM=0), 1~4: cascade shadow map
   int shadowMode = 4;
-  int _selectedSceneIndex = 1; // 00 starter, 01-08 scenes, 9 sample
-  int _selectedPhysicsSubIndex = 0; // cycles 0-5 through the 6 physics scenes
+  final int _selectedSceneIndex = 1; // 00 starter, 01-08 scenes, 9 sample
   bool _showSettings = true;
   final separateWidget = SizedBox(width: 2, height: 2);
 

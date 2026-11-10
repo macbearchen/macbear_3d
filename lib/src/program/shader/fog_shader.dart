@@ -57,7 +57,7 @@ mixin M3FogShader {
     _fog = fogEnabled ? fog : null;
   }
 
-  void setFogPlane(M3Camera camera, Matrix4 worldMatrix) {
+  void setFogPlane() {
     final fog = _fog;
     if (fog == null) return;
 
@@ -66,14 +66,10 @@ mixin M3FogShader {
       return;
     }
 
-    // custom water plane, use opposite plane normal for refraction fog pass inside water
+    // Custom water plane in world space (FogFS uses dot(uPlaneFog.xyz, vWorldPos) + uPlaneFog.w)
     final p = fog.plane;
     final worldPlane = -Vector4(p.normal.x, p.normal.y, p.normal.z, p.constant);
 
-    // Transform world space plane to object space:
-    final worldMatrixTransposed = Matrix4.copy(worldMatrix)..transpose();
-    final objectPlane = worldMatrixTransposed * worldPlane;
-
-    gl.uniform4fv(uniformPlaneFog, objectPlane.storage);
+    gl.uniform4fv(uniformPlaneFog, worldPlane.storage);
   }
 }

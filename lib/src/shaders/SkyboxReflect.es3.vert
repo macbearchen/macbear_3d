@@ -15,7 +15,7 @@ out mediump vec4 DestinationColor;
 out mediump vec3 TexCoordDirOut;
 
 // space transformation
-uniform highp mat4 Model;
+uniform highp mat4 uModel;
 uniform highp mat4 ModelviewProjection;
 
 void main(void)
@@ -31,8 +31,8 @@ void main(void)
 #endif // ENABLE_SKINNING
 
 	mediump vec3 eyeDir = normalize(objVert.xyz - uEyePos);	// by object-space
-	mediump vec3 reflectDir = reflect(eyeDir, objNormal);		// by object-space
-	reflectDir = mat3(Model) * reflectDir;						// by world-space
+	mediump vec3 reflectDir = reflect(eyeDir, objNormal);	// by object-space
+	reflectDir = mat3(uModel) * reflectDir;					// by world-space
 
 	// Swizzle to match skybox-cubemap orientation (rotXNeg90)
 	TexCoordDirOut.x = -reflectDir.x;

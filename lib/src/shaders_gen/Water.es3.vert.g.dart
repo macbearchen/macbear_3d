@@ -12,6 +12,7 @@ layout(location = 3) in mediump vec2 inTexCoord;
 
 uniform mediump vec4 uColor;
 
+uniform highp mat4 uModel;
 // eye-space for camera-viewer
 uniform highp mat4 ModelviewProjection;
 // object-space (same as world-space here)
@@ -30,7 +31,7 @@ out mediump vec2 BumpCoord0;
 out mediump vec2 BumpCoord1;
 out highp vec3 eyeToObj;		// interpolate from vert to frag: must be highp in iPad3 
 out highp float eyeToObjDist;
-out highp vec3 ObjectspaceV;    // Object space Vertex
+out highp vec3 vWorldPos;       // World Space Position
 
 out mediump vec4 DestinationColor;
 
@@ -50,8 +51,11 @@ void main(void)
 	}
 #endif // ENABLE_SKINNING
 
+    // world space position and normal
+    vWorldPos = (uModel * objVert).xyz;
+
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS)
-    ComputeShadowPosition(objVert.xyz, AxisNormal);
+    ComputeShadowPosition(vWorldPos.xyz, AxisNormal);
 #endif // ENABLE_SHADOW_MAP or ENABLE_SHADOW_CSM_VS
 
     gl_Position = ModelviewProjection * objVert;	// pre-compute Projection * Modelview
@@ -62,11 +66,9 @@ void main(void)
 	
 	// The water to eye vector is used to calculate the Fresnel term
 	// and to fade out perturbations based on distance from the viewer
-	eyeToObj = uEyePos - objVert.xyz;
+	eyeToObj = uEyePos - vWorldPos.xyz;
 	eyeToObjDist = length(eyeToObj);
 	
-	ObjectspaceV = objVert.xyz;
-
 	// tangent-space
 	eyeToObj = vec3(dot(AxisTangent, eyeToObj), dot(AxisBinormal, eyeToObj), dot(AxisNormal, eyeToObj));
 

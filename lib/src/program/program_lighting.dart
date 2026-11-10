@@ -16,10 +16,8 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3FogShader 
   void applyFrameUniforms(M3Camera cam) {
     super.applyFrameUniforms(cam);
 
-    // directional light color: RGB
-    if (M3Program.isLocationValid(uniformLightColor)) {
-      gl.uniform3fv(uniformLightColor, _dirLight!.color.storage);
-    }
+    setLightUniforms();
+    setFogPlane();
   }
 
   void setLightTBN(Vector3 tangent, Vector3 binormal, Vector3 normal) {
@@ -28,14 +26,6 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3FogShader 
       Vector3 tbnDir = Vector3(lightDir.dot(tangent), lightDir.dot(binormal), lightDir.dot(normal));
       gl.uniform3fv(uniformLightDirection, tbnDir.storage);
     }
-  }
-
-  @override
-  void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {
-    super.setMatrices(cam, mMatrix, mMatrixInv);
-
-    setLightUniforms(mMatrix);
-    setFogPlane(cam, mMatrix);
   }
 
   @override

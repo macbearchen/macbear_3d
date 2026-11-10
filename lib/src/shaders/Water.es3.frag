@@ -4,7 +4,6 @@ precision mediump float;
 
 // object-space (same as world-space here)
 uniform mediump vec3 uEyePos;	// eye as camera origin
-uniform mediump vec3 uInvObjScale;
 
 uniform mediump vec3 uLightDir; // parallel light
 uniform mediump vec3 uLightColor;  // light color RGB
@@ -12,9 +11,9 @@ uniform mediump vec3 uLightColor;  // light color RGB
 // water distortion (noise effect)
 in mediump vec2 BumpCoord0;
 in mediump vec2 BumpCoord1;
-in highp vec3 eyeToObj;		// interpolate from vert to frag: must be highp in iPad3 
+in highp vec3 eyeToObj;			// interpolate from vert to frag: must be highp in iPad3 
 in highp float eyeToObjDist;
-in highp vec3 ObjectspaceV;    // Object space Vertex
+in highp vec3 vWorldPos;     	// World Space Position
 
 uniform mediump float WaveDistortion;
 
@@ -37,9 +36,8 @@ highp float LinearizeDepth(highp float depth)
 }
 
 // water depth
-highp float WaterDepth()
+highp float WaterDepth(highp vec2 screenUV)
 {
-	mediump vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
 	highp float sceneDepthRaw = texture(SceneDepthTex, screenUV).r;
 	highp float sceneEyeZ = LinearizeDepth(sceneDepthRaw);
 	highp float waterEyeZ = LinearizeDepth(gl_FragCoord.z);
@@ -47,7 +45,7 @@ highp float WaterDepth()
 }
 
 // Shoreline foam factor calculation based on water depth and normal perturbation
-mediump float ShorelineFoam(highp float waterDepth, mediump vec3 vAccumulatedNormal)
+mediump float ShorelineFoam(highp float waterDepth, mediump vec3 accumulatedNormal)
 {
 	highp float foamDist = FoamParams.x;
 
@@ -68,7 +66,7 @@ mediump float ShorelineFoam(highp float waterDepth, mediump vec3 vAccumulatedNor
 	highp float waveWash = waveCrest * shoreFactor;
 
 	// 3. Normal map perturbation for bubbly, ragged edges
-	highp float wavePerturb = (vAccumulatedNormal.x + vAccumulatedNormal.y) * 0.25;
+	highp float wavePerturb = (accumulatedNormal.x + accumulatedNormal.y) * 0.25;
 
 	// Combine contact foam + incoming surging waves
 	highp float foamShape = max(edgeContact, waveWash) + wavePerturb;
@@ -79,16 +77,17 @@ mediump float ShorelineFoam(highp float waterDepth, mediump vec3 vAccumulatedNor
 }
 
 // blend reflection and refraction, with shoreline foam and edge distortion reduction
-mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump vec3 eyeToObjNormal, highp float waterDepth)
+mediump vec4 BlendReflectionRefraction(
+	mediump vec3 accumulatedNormal,	// surface: N
+	mediump vec3 eyeToObjNormal,	// surface: V
+	highp vec2 screenUV,			// screen-space coordinates of the fragment
+	highp float waterDepth) 		// distance between water surface and scene depth
 {
 	// Calculate the Fresnel term to determine amount of reflection for each fragment
-	mediump float fresnel = clamp(dot(eyeToObjNormal, vAccumulatedNormal), 0.0, 1.0);
+	mediump float fresnel = clamp(dot(eyeToObjNormal, accumulatedNormal), 0.0, 1.0);
 	fresnel = 1.0 - fresnel;
 	fresnel = pow5(fresnel);
 	fresnel = (0.9 * fresnel) + 0.1;	// R(0)-1 = ~0.98 , R(0)= ~0.02
-	
-	// Calculate the screen-space tex coords of the fragment
-	mediump vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
 
 	// Reduce distortion near edges / shorelines to prevent edge bleeding / ghosting
 	highp float edgeDistLimit = max(FoamParams.w, 0.001);
@@ -96,7 +95,7 @@ mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump 
 
 	// Distort refraction UV
 	mediump vec2 vTexCoord = screenUV;
-	vTexCoord.xy -= vAccumulatedNormal.xy * (WaveDistortion / eyeToObjDist) * distortionFade;
+	vTexCoord.xy -= accumulatedNormal.xy * (WaveDistortion / eyeToObjDist) * distortionFade;
 
 	// Sample reflection and refraction
 	mediump vec4 ReflectionColor = texture(SamplerDiffuse, vTexCoord);
@@ -110,13 +109,12 @@ mediump vec4 BlendReflectionRefraction(mediump vec3 vAccumulatedNormal, mediump 
 // ShadeLitFactor for water: blend reflection/refraction + optional specular scaled by litFactor.
 mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump float litFactor)
 {
+	// Calculate the screen-space tex coords of the fragment
+	highp vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
+	highp float waterDepth = WaterDepth(screenUV);
 	mediump vec3 eyeToObjNormal = eyeToObj / eyeToObjDist; // as normalize: increase little FPS, but seem lost precision
-
-	highp float waterDepth = WaterDepth();
-
 	// blend reflection and refraction
-	mediump vec4 resultColor;
-	resultColor = BlendReflectionRefraction(geo.Normal, eyeToObjNormal, waterDepth);
+	mediump vec4 resultColor = BlendReflectionRefraction(geo.Normal, eyeToObjNormal, screenUV, waterDepth);
 
 	// Shoreline edge foam & dynamic wave wash/splash
 	if (FoamParams.x > 0.0) {
@@ -171,12 +169,11 @@ void main(void)
 {
 	// When distortion is enabled, use the normal map to calculate perturbation
 	// Same as * 2.0 - 1.0
-	mediump vec3 vAccumulatedNormal = texture(NormalTex, BumpCoord0).rgb + texture(NormalTex, BumpCoord1).rgb - 1.0;
-	SurfaceGeometry geo = SurfaceGeometry(ObjectspaceV, safe_normalize(vAccumulatedNormal));
+	mediump vec3 accumulatedNormal = texture(NormalTex, BumpCoord0).rgb + texture(NormalTex, BumpCoord1).rgb - 1.0;
+	SurfaceGeometry geo = SurfaceGeometry(vWorldPos, safe_normalize(accumulatedNormal));
 	mediump vec4 resultColor = vec4(1.0, 0.0, 0.0, 1.0);
 
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS) || defined(ENABLE_SHADOW_CSM_FS)
-	// ObjectspaceV, vAccumulatedNormal
 	resultColor = ShadeLitShadowMix(resultColor, geo);
 #else
 	resultColor = ShadeLitFactor(resultColor, geo, 1.0);

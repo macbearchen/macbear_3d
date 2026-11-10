@@ -61,20 +61,11 @@ class M3SpotLight extends M3PointLight {
     updateLightViewer();
   }
 
-  /// Pack into a single mat4 (16 floats) for the shader.
-  ///
-  /// [mMatrixInv] — inverse model matrix (world → object space).
+  /// Pack into a single mat4 (16 floats) for the shader in World Space.
   @override
-  Float32List packBuffer(Matrix4 mMatrixInv) {
+  Float32List packBuffer() {
     final worldPos = worldMatrix.getTranslation();
     final worldDir = direction;
-
-    // ----- position in object space -----
-    final Vector4 localPos = mMatrixInv * Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0);
-
-    // ----- direction in object space (w=0 → no translation) -----
-    final Vector4 localDir = mMatrixInv * Vector4(worldDir.x, worldDir.y, worldDir.z, 0.0);
-    final Vector3 d = localDir.xyz..normalize();
 
     // ----- cone cosines -----
     final double cosInner = cos(radians(innerAngle));
@@ -83,9 +74,9 @@ class M3SpotLight extends M3PointLight {
     final buffer = Float32List(16); // 4 vec4
 
     // m[0] — positionRange: xyz, range^2
-    buffer[0] = localPos.x;
-    buffer[1] = localPos.y;
-    buffer[2] = localPos.z;
+    buffer[0] = worldPos.x;
+    buffer[1] = worldPos.y;
+    buffer[2] = worldPos.z;
     buffer[3] = range * range;
 
     // m[1] — rgb: colorIntensity, a: atlasShadowIndex
@@ -94,10 +85,10 @@ class M3SpotLight extends M3PointLight {
     buffer[6] = color.z * intensity;
     buffer[7] = shadowIndex.toDouble();
 
-    // m[2] — direction (object space)
-    buffer[8] = d.x;
-    buffer[9] = d.y;
-    buffer[10] = d.z;
+    // m[2] — direction (world space)
+    buffer[8] = worldDir.x;
+    buffer[9] = worldDir.y;
+    buffer[10] = worldDir.z;
     buffer[11] = 0.0;
 
     // m[3] — cone angles
