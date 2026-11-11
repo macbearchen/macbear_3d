@@ -65,6 +65,7 @@ class M3Program {
 
   // uniform part:
   late UniformLocation uniformProjection; // "Projection" matrix
+  late UniformLocation uniformViewProjection; // "ViewProjection" matrix for instancing (Projection * View)
   late UniformLocation uniformModel; // "uModel" matrix
   late UniformLocation uniformMVP; // "ModelviewProjection" matrix of (Projection * Modelview)
 
@@ -105,6 +106,7 @@ class M3Program {
   static const int locBoneIndex = 4;
   static const int locBoneWeight = 5;
   static const int locTangent = 6;
+  static const int locInstance = 7; // 7, 8, 9
 
   /// Compiles and links a shader program from vertex and fragment sources.
   M3Program(String strVert, String strFrag, {this.reflectionType = M3ReflectionType.none}) {
@@ -212,6 +214,7 @@ class M3Program {
 
   void initLocation() {
     uniformProjection = gl.getUniformLocation(program, "Projection");
+    uniformViewProjection = gl.getUniformLocation(program, "ViewProjection");
     uniformModel = gl.getUniformLocation(program, "uModel");
     uniformMVP = gl.getUniformLocation(program, "ModelviewProjection");
 
@@ -296,6 +299,12 @@ class M3Program {
     }
   }
 
+  void setViewProjectionMatrix(Matrix4 mat) {
+    if (isLocationValid(uniformViewProjection)) {
+      gl.uniformMatrix4fv(uniformViewProjection, false, mat.storage);
+    }
+  }
+
   void setModelMatrix(Matrix4 mat) {
     if (isLocationValid(uniformModel)) {
       gl.uniformMatrix4fv(uniformModel, false, mat.storage);
@@ -321,6 +330,8 @@ class M3Program {
     }
     // Projection matrix
     setProjectionMatrix(cam.projectionMatrix);
+    // View-Projection matrix for instanced rendering
+    setViewProjectionMatrix(cam.projectionMatrix * cam.viewMatrix);
   }
 
   void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {

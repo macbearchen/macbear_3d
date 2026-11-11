@@ -11,7 +11,10 @@ class M3Entity extends M3Node {
 
   /// visibility culling
   M3Bounding worldBounding = M3Bounding();
-  bool _boundsDirty = true;
+  bool boundsDirty = true;
+
+  /// Whether this entity uses instanced rendering.
+  bool get isInstanced => false;
 
   M3Entity({required this.mesh});
 
@@ -24,12 +27,12 @@ class M3Entity extends M3Node {
   @override
   void markDirty() {
     super.markDirty();
-    _boundsDirty = true;
+    boundsDirty = true;
   }
 
   /// Update the world bounding volume of this entity based on its mesh and transform.
   void updateBounds() {
-    if (_boundsDirty && mesh.subMeshes.isNotEmpty) {
+    if (boundsDirty && mesh.subMeshes.isNotEmpty) {
       final worldAabb = worldBounding.aabb;
 
       // Transform 8 corners of local AABB to world space
@@ -76,7 +79,7 @@ class M3Entity extends M3Node {
       worldBounding.sphere.center.setFrom(worldAabb.center);
       // radius: max distance from center to AABB corners
       worldBounding.sphere.radius = (worldAabb.max - worldAabb.min).length / 2;
-      _boundsDirty = false;
+      boundsDirty = false;
     }
   }
 
@@ -137,7 +140,7 @@ class M3Entity extends M3Node {
     rotation = lerpRot;
 
     markDirty();
-    _boundsDirty = true;
+    boundsDirty = true;
   }
 
   /// Synchronize the entity's transform to its physics rigid body.
@@ -151,7 +154,7 @@ class M3Entity extends M3Node {
     // 1. Update Animator
     if (mesh.animator != null) {
       mesh.animator!.update(dt);
-      _boundsDirty = true; // Animation moves joints, dirty the bounds
+      boundsDirty = true; // Animation moves joints, dirty the bounds
     }
 
     // Update submesh transforms for rigid node hierarchy animations

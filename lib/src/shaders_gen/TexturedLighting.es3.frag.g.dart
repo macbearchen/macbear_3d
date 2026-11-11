@@ -21,7 +21,7 @@ uniform sampler2D SamplerEmissive;	// GL_TEXTURE6
 #ifdef ENABLE_NORMALMAP
 uniform sampler2D SamplerNormal;	// GL_TEXTURE1
 uniform mediump float uNormalScale;	// normal scale factor
-in mediump vec4 vTangent;           // xyz=tangent, w=handedness (from VS)
+in mediump vec4 vWorldTangent;      // xyz=world tangent, w=handedness (from VS)
 #endif // ENABLE_NORMALMAP
 
 #ifdef ENABLE_PBR
@@ -33,7 +33,6 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 in highp vec3 vWorldPos;     	// World Space Position
 in mediump vec3 vWorldNormal;   // World Space Normal
 
-uniform highp mat4 uModel;
 
 #ifdef ENABLE_PIXEL_LIGHTING
 
@@ -96,11 +95,9 @@ void main(void)
 	N = gl_FrontFacing ? N : -N;
 
 #ifdef ENABLE_NORMALMAP
-	// TBN from vertex tangent (xyz=tangent, w=handedness)
-	// Transform tangent from object space to world space:
-	mediump vec3 worldTangent = normalize(mat3(uModel) * vTangent.xyz);
-	mediump vec3 T = safe_normalize(worldTangent);
-	mediump float handedness = gl_FrontFacing ? vTangent.w : -vTangent.w;
+	// TBN from vertex tangent (xyz=world tangent, w=handedness)
+	mediump vec3 T = safe_normalize(vWorldTangent.xyz);
+	mediump float handedness = gl_FrontFacing ? vWorldTangent.w : -vWorldTangent.w;
 	mediump vec3 B = safe_normalize(cross(N, T) * handedness);
 
 	T = gl_FrontFacing ? T : -T;

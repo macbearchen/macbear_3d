@@ -122,8 +122,8 @@ class M3RenderContext {
 
         // Collects a sub-mesh into the appropriate queue based on its material.
         final item = M3RenderItem(entity: entity, subMesh: sub, worldMatrix: worldMat, depth: depth);
-        item.pointLights = visiblePointLights;
-        item.spotLights = visibleSpotLights;
+        // item.pointLights = visiblePointLights;
+        // item.spotLights = visibleSpotLights;
 
         // 1-1. Collect for opacity / masked / transparency
         if (sub.mtr.alphaMode == M3AlphaMode.blend) {
@@ -361,7 +361,11 @@ class M3RenderContext {
         currentCubemap = nextCubemap;
         prog.setEnvironmentMap(currentCubemap);
       }
-      sub.geom.draw(prog, fillMode: fillMode);
+      if (entity.isInstanced) {
+        sub.geom.drawInstanced(prog, fillMode: fillMode);
+      } else {
+        sub.geom.draw(prog, fillMode: fillMode);
+      }
     }
 
     // restore default cull face state

@@ -13,6 +13,10 @@ out mediump vec2 TextureCoordOut;
 
 // eye-space for camera-viewer
 uniform highp mat4 ModelviewProjection;
+#ifdef ENABLE_INSTANCING
+layout(location = 7) in highp mat4 inInstanceModel;
+uniform highp mat4 ViewProjection;
+#endif
 		  
 void main(void)
 {
@@ -27,5 +31,9 @@ void main(void)
 
     DestinationColor = uColor; // use uniform color
     TextureCoordOut = inTexCoord;
+#ifdef ENABLE_INSTANCING
+    gl_Position = ViewProjection * inInstanceModel * objVert;
+#else
     gl_Position = ModelviewProjection * objVert;	// pre-compute Projection * Modelview
+#endif
 }

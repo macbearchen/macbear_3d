@@ -8,13 +8,23 @@
 layout(location = 0) in highp vec3 inVertex;
 layout(location = 2) in mediump vec3 inNormal;
 #endif // ENABLE_SKINNING
-
 layout(location = 3) in mediump vec2 inTexCoord;
+// 4: bone index, 5: bone weight
 layout(location = 6) in mediump vec4 inTangent; // xyz=tangent, w=handedness
+
+// 7, 8, 9, 10 instance model matrix
+#ifdef ENABLE_INSTANCING
+layout(location = 7) in highp mat4 inInstanceModel;
+#endif
+
+// 11: instance color
 uniform mediump vec4 uColor;
 
 out highp vec3 vWorldPos;       // World Space Position
 out mediump vec3 vWorldNormal;  // World Space Normal
+#ifdef ENABLE_NORMALMAP
+out mediump vec4 vWorldTangent;  // xyz=world tangent, w=handedness
+#endif // ENABLE_NORMALMAP
 
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
 uniform mediump vec4 ColorDiffuse;
@@ -28,10 +38,12 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 
 out mediump vec4 DestinationColor;
 out mediump vec2 TextureCoordOut;
-out mediump vec4 vTangent;  // xyz=tangent, w=handedness
 
 uniform highp mat4 uModel;
 uniform highp mat4 ModelviewProjection;
+#ifdef ENABLE_INSTANCING
+uniform highp mat4 ViewProjection;
+#endif
 
 #ifdef ENABLE_FOG
 out highp float fogDist;   // distance: eye to world-vertex
@@ -49,9 +61,19 @@ void main(void)
     }
 #endif // ENABLE_SKINNING
 
+#ifdef ENABLE_INSTANCING
+    highp mat4 modelMat = inInstanceModel;
+#else
+    highp mat4 modelMat = uModel;
+#endif
+
     // world space position and normal
-    vWorldPos = (uModel * objVert).xyz;
-    vWorldNormal = normalize(mat3(uModel) * objNormal);
+    vWorldPos = (modelMat * objVert).xyz;
+    vWorldNormal = normalize(mat3(modelMat) * objNormal);
+#ifdef ENABLE_NORMALMAP
+    // Transform tangent from object space to world space (preserve handedness in w)
+    vWorldTangent = vec4(normalize(mat3(modelMat) * inTangent.xyz), inTangent.w);
+#endif // ENABLE_NORMALMAP
 
     mediump vec3 eyeToVert = uEyePos - vWorldPos;
     highp float eyeToVertDist = length(eyeToVert);
@@ -84,6 +106,10 @@ void main(void)
 #endif // ENABLE_FOG
 
     TextureCoordOut = inTexCoord;
-    vTangent = inTangent;
+
+#ifdef ENABLE_INSTANCING
+    gl_Position = ViewProjection * vec4(vWorldPos, 1.0);
+#else
     gl_Position = ModelviewProjection * objVert;
+#endif
 }

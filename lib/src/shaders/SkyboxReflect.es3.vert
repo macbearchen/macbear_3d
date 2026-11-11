@@ -30,9 +30,13 @@ void main(void)
 	}
 #endif // ENABLE_SKINNING
 
-	mediump vec3 eyeDir = normalize(objVert.xyz - uEyePos);	// by object-space
-	mediump vec3 reflectDir = reflect(eyeDir, objNormal);	// by object-space
-	reflectDir = mat3(uModel) * reflectDir;					// by world-space
+    // world space position and normal
+    highp vec3 worldPos = (uModel * objVert).xyz;
+    mediump vec3 worldNormal = normalize(mat3(uModel) * objNormal);
+
+    // world space compute reflected vector (view ray -> normal -> reflected ray)
+	mediump vec3 eyeDir = normalize(worldPos - uEyePos);
+	mediump vec3 reflectDir = reflect(eyeDir, worldNormal);
 
 	// Swizzle to match skybox-cubemap orientation (rotXNeg90)
 	TexCoordDirOut.x = -reflectDir.x;

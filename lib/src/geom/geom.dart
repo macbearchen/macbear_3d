@@ -83,9 +83,13 @@ class _M3Indices {
   }
 
   /// Draws the indexed geometry using the current rendering context.
-  void draw() {
+  void draw({int instanceCount = 1}) {
     gl.bindBuffer(WebGL.ELEMENT_ARRAY_BUFFER, _indexBuffer);
-    gl.drawElements(_primitiveType, _count, _indexType, 0);
+    if (instanceCount == 1) {
+      gl.drawElements(_primitiveType, _count, _indexType, 0);
+    } else {
+      gl.drawElementsInstanced(_primitiveType, _count, _indexType, 0, instanceCount);
+    }
   }
 
   /// Releases GPU resources associated with this index buffer.
@@ -128,6 +132,10 @@ abstract class M3Geom {
   Buffer? _colorBuffer;
   Buffer? _jointBuffer;
   Buffer? _weightBuffer;
+
+  // per-instance
+  Buffer? _instanceBuffer;
+  int _instanceCount = 0;
 
   VertexArrayObject? _vao;
 
@@ -240,6 +248,10 @@ abstract class M3Geom {
       gl.bufferData(WebGL.ARRAY_BUFFER, toF32List(_weights!), WebGL.STATIC_DRAW);
       _weights = null;
     }
+
+    _instanceBuffer = gl.createBuffer();
+    // gl.bindBuffer(WebGL.ARRAY_BUFFER, _instanceBuffer);
+    // gl.bufferData(WebGL.ARRAY_BUFFER, null, WebGL.DYNAMIC_DRAW);
 
     _setupVAO();
   }
@@ -454,6 +466,10 @@ abstract class M3Geom {
       gl.deleteBuffer(_weightBuffer!);
       _weightBuffer = null;
     }
+    if (_instanceBuffer != null) {
+      gl.deleteBuffer(_instanceBuffer!);
+      _instanceBuffer = null;
+    }
     if (_vao != null) {
       gl.deleteVertexArray(_vao!);
       _vao = null;
@@ -512,6 +528,17 @@ abstract class M3Geom {
       gl.enableVertexAttribArray(M3Program.locBoneWeight);
       gl.vertexAttribPointer(M3Program.locBoneWeight, 4, WebGL.FLOAT, false, 0, 0);
     }
+
+    // per-instance：divisor 和 enable 只設一次
+    if (_instanceBuffer != null) {
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, _instanceBuffer);
+      for (int i = 0; i < 4; i++) {
+        final loc = M3Program.locInstance + i;
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, WebGL.FLOAT, false, 64, i * 16);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+    }
   }
 
   /// Disables all vertex attributes that were enabled by [_bindVertexAttributes].
@@ -523,7 +550,41 @@ abstract class M3Geom {
     if (_tangentBuffer != null) gl.disableVertexAttribArray(M3Program.locTangent);
     if (_jointBuffer != null) gl.disableVertexAttribArray(M3Program.locBoneIndex);
     if (_weightBuffer != null) gl.disableVertexAttribArray(M3Program.locBoneWeight);
+    if (_instanceBuffer != null) {
+      for (int i = 0; i < 4; i++) {
+        final loc = M3Program.locInstance + i;
+        gl.disableVertexAttribArray(loc);
+        gl.vertexAttribDivisor(loc, 0);
+      }
+    }
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
+  }
+
+  /// Sets per-instance model matrices data for instanced rendering.
+  ///
+  /// [matricesData] is a Float32List containing 16 floats (column-major) per instance.
+  /// If [count] is omitted, it defaults to `matricesData.length ~/ 16`.
+  void setInstanceMatrices(Float32List matricesData, {int? count, int usage = WebGL.DYNAMIC_DRAW}) {
+    _instanceCount = count ?? (matricesData.length ~/ 16);
+    _instanceBuffer ??= gl.createBuffer();
+    gl.bindBuffer(WebGL.ARRAY_BUFFER, _instanceBuffer);
+    gl.bufferData(WebGL.ARRAY_BUFFER, toF32List(matricesData), usage);
+
+    // If VAO is used, bind instance attributes into the VAO
+    if (_vao != null) {
+      gl.bindVertexArray(_vao!);
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, _instanceBuffer);
+      for (int i = 0; i < 4; i++) {
+        final loc = M3Program.locInstance + i;
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, WebGL.FLOAT, false, 64, i * 16);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
+      // gl.bindVertexArray(null);
+    } else {
+      gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
+    }
   }
 
   /// Renders the geometry using the specified shader program.
@@ -546,7 +607,28 @@ abstract class M3Geom {
     }
   }
 
-  void drawInstanced() {
-    gl.vertexAttribDivisor(0, 0);
+  /// Renders multiple instances of the geometry using instanced rendering.
+  ///
+  /// If [instanceCount] is null, defaults to the count uploaded via [setInstanceMatrices].
+  void drawInstanced(M3Program prog, {int? instanceCount, M3FillMode fillMode = .solid}) {
+    final count = instanceCount ?? _instanceCount;
+    if (count <= 0) return;
+
+    if (_vao != null) {
+      gl.bindVertexArray(_vao!);
+    } else {
+      _bindVertexAttributes();
+    }
+
+    List<_M3Indices> drawSurfaces = fillMode == .solid ? _faceIndices : _edgeIndices;
+    for (var surface in drawSurfaces) {
+      surface.draw(instanceCount: count);
+    }
+
+    if (_vao != null) {
+      // gl.bindVertexArray(null);
+    } else {
+      _unbindVertexAttributes();
+    }
   }
 }

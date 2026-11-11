@@ -20,6 +20,7 @@ export '08_text_3d.dart';
 export '09_pbr_test.dart';
 export '11_bvh.dart';
 export '12_video_texture.dart';
+export '13_instancing.dart';
 
 class DemoScene extends M3Scene {
   DemoScene({super.physics});

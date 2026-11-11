@@ -9,6 +9,7 @@ layout(location = 2) in mediump vec3 inNormal;
 uniform mediump vec4 uColor;
 
 // eye-space for camera-viewer
+uniform highp mat4 uModel;
 uniform mat4 ModelviewProjection;
 
 // color combined by light and material
@@ -34,10 +35,14 @@ void main(void) {
 	}
 #endif // ENABLE_SKINNING
 
-	// object-space: normal, light-position, eye-position
-	vec3 N = objNormal;
-	vec3 L = uLightDir;								// parallel light source
-	vec3 E = normalize(uEyePos - objVert.xyz);	// vertex to eye
+    // world space position and normal
+    highp vec3 worldPos = (uModel * objVert).xyz;
+    mediump vec3 worldNormal = normalize(mat3(uModel) * objNormal);
+
+	// world-space: normal, light-position, eye-position
+	vec3 N = worldNormal;
+	vec3 L = uLightDir;						// parallel light source
+	vec3 E = normalize(uEyePos - worldPos);	// vertex to eye
 	vec3 H = normalize(L + E);
 
 	float df = max(0.0, dot(N, L));
