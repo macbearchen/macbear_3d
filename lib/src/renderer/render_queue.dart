@@ -5,13 +5,12 @@ abstract final class M3ShaderVariantBits {
   // 影響深度（shadow caster 保留）
   // static const int enableSkinning = 1 << 0; // 0b0001
   static const int enableAlphaTest = 1 << 1; // 0b0010
-  static const int enableInstancing = 1 << 4; // 0b10000
 
   // 只影響著色（shadow caster 去除）
   static const int enableNormalMap = 1 << 2; // 0b0100
   static const int enableShadowReceive = 1 << 3; // 0b1000
 
-  static const int casterMask = enableAlphaTest | enableInstancing; // 0b10010
+  static const int casterMask = enableAlphaTest; // 0b0010
 }
 
 /// Represents a single sub-mesh draw call data for sorting and batching.
@@ -54,10 +53,6 @@ class M3RenderItem {
     final frameUseShadow = M3AppEngine.instance.renderEngine.isShadowEnabled;
     if (subMesh.mtr.receiveShadow && frameUseShadow) {
       bits |= M3ShaderVariantBits.enableShadowReceive;
-    }
-
-    if (entity.isInstanced) {
-      bits |= M3ShaderVariantBits.enableInstancing;
     }
 
     return bits;

@@ -8,6 +8,8 @@ class M3RenderContext {
   late M3Scene _scene;
   late M3Camera _viewer; // scene camera or light (light for shadow map)
 
+  final M3InstanceBuffer instanceBuffer = M3InstanceBuffer();
+
   // opaque, masked, transparent
   final M3RenderQueue opaque = M3RenderQueue(); // M3AlphaMode.opaque
   final M3RenderQueue masked = M3RenderQueue(); // M3AlphaMode.mask
@@ -305,10 +307,32 @@ class M3RenderContext {
       prog.setEnvironmentMap(currentCubemap);
     }
 
+    // Reset dynamic instance buffer and accumulate instance matrices
+    instanceBuffer.reset();
+    final List<int> itemOffsets = [];
+    final List<int> itemCounts = [];
+
+    for (final item in queue.items) {
+      if (item.entity.isInstanced && item.entity is M3InstancedMesh) {
+        final instMesh = item.entity as M3InstancedMesh;
+        final count = instMesh.instanceCount;
+        itemOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count));
+        itemCounts.add(count);
+      } else {
+        itemOffsets.add(instanceBuffer.appendMatrix(item.worldMatrix));
+        itemCounts.add(1);
+      }
+    }
+    instanceBuffer.upload();
+
     // track cull face state (default is cull face enabled)
     bool cullFaceEnabled = true;
 
-    for (final item in queue.items) {
+    for (int i = 0; i < queue.items.length; i++) {
+      final item = queue.items[i];
+      final instOffset = itemOffsets[i];
+      final instCount = itemCounts[i];
+
       // Switch program when variant key changes (items are pre-sorted by variantKey)
       if (useVariant) {
         if (item.variantKey != currentVariantKey || currentProg == null) {
@@ -361,12 +385,15 @@ class M3RenderContext {
         currentCubemap = nextCubemap;
         prog.setEnvironmentMap(currentCubemap);
       }
-      if (entity.isInstanced) {
-        sub.geom.drawInstanced(prog, fillMode: fillMode);
-      } else {
-        sub.geom.draw(prog, fillMode: fillMode);
-      }
+
+      // Bind instance attributes with the proper buffer offset for this item
+
+      // instanceBuffer.bindAttributes(instanceOffset: instOffset);
+      sub.geom.setInstanceBuffer(instanceBuffer.bindAttributes, instanceOffset: instOffset);
+      sub.geom.drawInstanced(prog, instanceCount: instCount, fillMode: fillMode);
     }
+
+    instanceBuffer.unbindAttributes();
 
     // restore default cull face state
     if (!cullFaceEnabled) {

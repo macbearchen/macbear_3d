@@ -2,6 +2,7 @@
 // ignore: constant_identifier_names
 const String TexturedLighting_vert = r"""
 #version 300 es
+invariant gl_Position;
 // TexturedLighting vert-shader: ES3 //////////
 // 1. 'glsl/Skinning.es3.vert' inserted here
 // 2. 'glsl/Shadow.es3.vert' inserted here
@@ -15,10 +16,10 @@ layout(location = 3) in mediump vec2 inTexCoord;
 // 4: bone index, 5: bone weight
 layout(location = 6) in mediump vec4 inTangent; // xyz=tangent, w=handedness
 
-// 7, 8, 9, 10 instance model matrix
-#ifdef ENABLE_INSTANCING
-layout(location = 7) in highp mat4 inInstanceModel;
-#endif
+// 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
+layout(location = 7) in highp vec4 inModelRow0;
+layout(location = 8) in highp vec4 inModelRow1;
+layout(location = 9) in highp vec4 inModelRow2;
 
 // 11: instance color
 uniform mediump vec4 uColor;
@@ -42,11 +43,7 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 out mediump vec4 DestinationColor;
 out mediump vec2 TextureCoordOut;
 
-uniform highp mat4 uModel;
-uniform highp mat4 ModelviewProjection;
-#ifdef ENABLE_INSTANCING
 uniform highp mat4 ViewProjection;
-#endif
 
 #ifdef ENABLE_FOG
 out highp float fogDist;   // distance: eye to world-vertex
@@ -64,11 +61,12 @@ void main(void)
     }
 #endif // ENABLE_SKINNING
 
-#ifdef ENABLE_INSTANCING
-    highp mat4 modelMat = inInstanceModel;
-#else
-    highp mat4 modelMat = uModel;
-#endif
+    highp mat4 modelMat = mat4(
+        vec4(inModelRow0.x, inModelRow1.x, inModelRow2.x, 0.0),
+        vec4(inModelRow0.y, inModelRow1.y, inModelRow2.y, 0.0),
+        vec4(inModelRow0.z, inModelRow1.z, inModelRow2.z, 0.0),
+        vec4(inModelRow0.w, inModelRow1.w, inModelRow2.w, 1.0)
+    );
 
     // world space position and normal
     vWorldPos = (modelMat * objVert).xyz;
@@ -110,10 +108,7 @@ void main(void)
 
     TextureCoordOut = inTexCoord;
 
-#ifdef ENABLE_INSTANCING
     gl_Position = ViewProjection * vec4(vWorldPos, 1.0);
-#else
-    gl_Position = ModelviewProjection * objVert;
-#endif
 }
+
 """;

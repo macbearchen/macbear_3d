@@ -26,6 +26,7 @@ export 'src/program/program_manager.dart';
 export 'src/reflection/planar_reflection.dart';
 export 'src/reflection/reflection_probe.dart';
 export 'src/renderer/framebuffer.dart';
+export 'src/renderer/instance_buffer.dart';
 export 'src/renderer/render_context.dart';
 export 'src/renderer/render_engine.dart';
 export 'src/renderer/render_queue.dart';

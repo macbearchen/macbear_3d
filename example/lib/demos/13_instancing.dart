@@ -24,11 +24,7 @@ class InstancingDemo extends DemoScene {
       ..diffuse = Vector4(0.9, 0.8, 1.0, 1.0)
       ..receiveShadow = true;
 
-    instancedCubes = M3InstancedMesh(
-      M3Resources.unitCube,
-      material: mtr,
-      maxInstances: totalInstances,
-    );
+    instancedCubes = M3InstancedMesh(M3Resources.unitCylinder, material: mtr, maxInstances: totalInstances);
 
     // Initial grid arrangement
     _updateCubeTransforms(0.0);

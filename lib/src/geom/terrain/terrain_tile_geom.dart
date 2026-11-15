@@ -72,7 +72,7 @@ class M3TerrainTileGeom extends M3Geom {
     _edgeIndices.add(lodEdgeIndices[key] ?? lodEdgeIndices[_lodLevel << 4]!);
     name = 'TerrainTile_${tileRow}_$tileCol';
 
-    _setupVAO();
+    _createVAO();
   }
 
   /// Squared distance from the eye to the closest point on the AABB.

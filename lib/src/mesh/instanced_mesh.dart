@@ -1,5 +1,4 @@
 // Macbear3D engine
-import 'dart:typed_data';
 import '../m3_internal.dart';
 
 /// An entity representing multiple instances of a mesh drawn in a single draw call.
@@ -10,7 +9,7 @@ class M3InstancedMesh extends M3Entity {
   int _instanceCount;
   int get instanceCount => _instanceCount;
 
-  /// Packed matrix buffer: 16 floats per instance (column-major).
+  /// Packed matrix buffer: 12 floats per instance (row-major 3x4).
   final Float32List _matricesData;
   Float32List get matricesData => _matricesData;
 
@@ -21,7 +20,7 @@ class M3InstancedMesh extends M3Entity {
 
   M3InstancedMesh(M3Geom geom, {M3Material? material, required this.maxInstances, int? initialCount})
     : _instanceCount = initialCount ?? maxInstances,
-      _matricesData = Float32List(maxInstances * 16),
+      _matricesData = Float32List(maxInstances * 12),
       super(mesh: M3Mesh(geom, material: material)) {
     // Initialize all matrices to identity
     for (int i = 0; i < maxInstances; i++) {
@@ -39,13 +38,30 @@ class M3InstancedMesh extends M3Entity {
   }
 
   /// Sets the model matrix for a specific instance.
+  /// Converts the 4x4 matrix into 3x4 row-major format (12 floats).
   void setMatrixAt(int index, Matrix4 matrix) {
     assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
-    final offset = index * 16;
-    final storage = matrix.storage;
-    for (int i = 0; i < 16; i++) {
-      _matricesData[offset + i] = storage[i];
-    }
+    final offset = index * 12;
+    final storage = matrix.storage; // column-major: [m0, m1, m2, m3, m4, ...]
+
+    // Row 0: storage[0], storage[4], storage[8], storage[12]
+    _matricesData[offset + 0] = storage[0];
+    _matricesData[offset + 1] = storage[4];
+    _matricesData[offset + 2] = storage[8];
+    _matricesData[offset + 3] = storage[12];
+
+    // Row 1: storage[1], storage[5], storage[9], storage[13]
+    _matricesData[offset + 4] = storage[1];
+    _matricesData[offset + 5] = storage[5];
+    _matricesData[offset + 6] = storage[9];
+    _matricesData[offset + 7] = storage[13];
+
+    // Row 2: storage[2], storage[6], storage[10], storage[14]
+    _matricesData[offset + 8] = storage[2];
+    _matricesData[offset + 9] = storage[6];
+    _matricesData[offset + 10] = storage[10];
+    _matricesData[offset + 11] = storage[14];
+
     _isBufferDirty = true;
     markDirty();
   }
@@ -53,30 +69,32 @@ class M3InstancedMesh extends M3Entity {
   /// Gets the model matrix for a specific instance.
   void getMatrixAt(int index, Matrix4 out) {
     assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
-    final offset = index * 16;
-    for (int i = 0; i < 16; i++) {
-      out.storage[i] = _matricesData[offset + i];
-    }
-  }
+    final offset = index * 12;
+    final storage = out.storage;
 
-  /// Uploads GPU instance buffer if dirty.
-  void updateInstanceBuffer({bool force = false}) {
-    if (_isBufferDirty || force) {
-      if (_instanceCount > 0) {
-        for (final sub in mesh.subMeshes) {
-          sub.geom.setInstanceMatrices(_matricesData, count: _instanceCount);
-        }
-      }
-      _isBufferDirty = false;
-    }
-  }
+    // Row 0 -> elements (0, 4, 8, 12)
+    storage[0] = _matricesData[offset + 0];
+    storage[4] = _matricesData[offset + 1];
+    storage[8] = _matricesData[offset + 2];
+    storage[12] = _matricesData[offset + 3];
 
-  @override
-  void update(double dt) {
-    super.update(dt);
-    if (_isBufferDirty) {
-      updateInstanceBuffer();
-    }
+    // Row 1 -> elements (1, 5, 9, 13)
+    storage[1] = _matricesData[offset + 4];
+    storage[5] = _matricesData[offset + 5];
+    storage[9] = _matricesData[offset + 6];
+    storage[13] = _matricesData[offset + 7];
+
+    // Row 2 -> elements (2, 6, 10, 14)
+    storage[2] = _matricesData[offset + 8];
+    storage[6] = _matricesData[offset + 9];
+    storage[10] = _matricesData[offset + 10];
+    storage[14] = _matricesData[offset + 11];
+
+    // Row 3 (affine: 0, 0, 0, 1)
+    storage[3] = 0.0;
+    storage[7] = 0.0;
+    storage[11] = 0.0;
+    storage[15] = 1.0;
   }
 
   @override

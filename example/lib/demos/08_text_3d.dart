@@ -91,6 +91,7 @@ class Text3DScene_08 extends DemoScene {
     super.update(delta);
 
     double sec = totalTime;
+    // _textEntity!.setEuler(0, pi * 0.45, 0);
   }
 
   void _updateText() {

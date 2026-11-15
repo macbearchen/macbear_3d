@@ -59,16 +59,6 @@ class M3ProgramManager {
   late M3ProgramLighting programTextureNormalmapMasked;
   late M3ProgramShadow programShadowNormalmapMasked;
 
-  // instanced variants
-  late M3ProgramLighting programTextureInstanced;
-  late M3ProgramShadow programShadowInstanced;
-  late M3ProgramLighting programTextureNormalmapInstanced;
-  late M3ProgramShadow programShadowNormalmapInstanced;
-  late M3ProgramLighting programTextureMaskedInstanced;
-  late M3ProgramShadow programShadowMaskedInstanced;
-  late M3ProgramLighting programTextureNormalmapMaskedInstanced;
-  late M3ProgramShadow programShadowNormalmapMaskedInstanced;
-
   /// All currently initialized lighting programs
   Iterable<M3ProgramLighting> get lightingPrograms => [
     programTexture,
@@ -79,38 +69,13 @@ class M3ProgramManager {
     programTextureNormalmapMasked,
     programShadowMasked,
     programShadowNormalmapMasked,
-    programTextureInstanced,
-    programTextureNormalmapInstanced,
-    programShadowInstanced,
-    programShadowNormalmapInstanced,
-    programTextureMaskedInstanced,
-    programTextureNormalmapMaskedInstanced,
-    programShadowMaskedInstanced,
-    programShadowNormalmapMaskedInstanced,
   ];
 
-  /// Get the lighting program corresponding to the 16 variant key combinations
+  /// Get the lighting program corresponding to the variant key combinations
   M3ProgramLighting getLightingProgramByVariant(int variantKey) {
     final bool hasAlpha = (variantKey & M3ShaderVariantBits.enableAlphaTest) != 0;
     final bool hasNormal = (variantKey & M3ShaderVariantBits.enableNormalMap) != 0;
     final bool hasShadow = (variantKey & M3ShaderVariantBits.enableShadowReceive) != 0;
-    final bool hasInstancing = (variantKey & M3ShaderVariantBits.enableInstancing) != 0;
-
-    if (hasInstancing) {
-      if (hasShadow) {
-        if (hasNormal) {
-          return hasAlpha ? programShadowNormalmapMaskedInstanced : programShadowNormalmapInstanced;
-        } else {
-          return hasAlpha ? programShadowMaskedInstanced : programShadowInstanced;
-        }
-      } else {
-        if (hasNormal) {
-          return hasAlpha ? programTextureNormalmapMaskedInstanced : programTextureNormalmapInstanced;
-        } else {
-          return hasAlpha ? programTextureMaskedInstanced : programTextureInstanced;
-        }
-      }
-    }
 
     if (hasShadow) {
       if (hasNormal) {
@@ -181,16 +146,6 @@ class M3ProgramManager {
       programShadowNormalmap.dispose();
       programTextureNormalmapMasked.dispose();
       programShadowNormalmapMasked.dispose();
-
-      programTextureInstanced.dispose();
-      programShadowInstanced.dispose();
-      programTextureMaskedInstanced.dispose();
-      programShadowMaskedInstanced.dispose();
-
-      programTextureNormalmapInstanced.dispose();
-      programShadowNormalmapInstanced.dispose();
-      programTextureNormalmapMaskedInstanced.dispose();
-      programShadowNormalmapMaskedInstanced.dispose();
     }
 
     // texture lighting program
@@ -238,21 +193,12 @@ class M3ProgramManager {
     final strFragMasked = "#define ENABLE_ALPHA_TEST \n$strFrag";
     programTextureMasked = M3ProgramLighting(strVert, strFragMasked);
 
-    // Instanced variants (no shadow)
-    final String strVertInstanced = "#define ENABLE_INSTANCING \n$strVert";
-    programTextureInstanced = M3ProgramLighting(strVertInstanced, strFrag);
-    programTextureMaskedInstanced = M3ProgramLighting(strVertInstanced, strFragMasked);
-
     // NormalMap variant programs
     final String strVertNormalmap = "#define ENABLE_NORMALMAP \n$strVert";
     final String strFragNormalmap = "#define ENABLE_NORMALMAP \n$strFrag";
     final String strFragNormalmapMasked = "#define ENABLE_NORMALMAP \n$strFragMasked";
     programTextureNormalmap = M3ProgramLighting(strVertNormalmap, strFragNormalmap);
     programTextureNormalmapMasked = M3ProgramLighting(strVertNormalmap, strFragNormalmapMasked);
-
-    final String strVertNormalmapInstanced = "#define ENABLE_NORMALMAP \n$strVertInstanced";
-    programTextureNormalmapInstanced = M3ProgramLighting(strVertNormalmapInstanced, strFragNormalmap);
-    programTextureNormalmapMaskedInstanced = M3ProgramLighting(strVertNormalmapInstanced, strFragNormalmapMasked);
 
     // PCF: Percentage Closer Filtering
     String strShadowFS = _getShadowFS(options);
@@ -278,19 +224,11 @@ class M3ProgramManager {
       programShadow = M3ProgramShadowmap(vsShadow, fsShadow);
       programShadowMasked = M3ProgramShadowmap(vsShadow, fsShadowMasked);
 
-      final vsShadowInstanced = "#define ENABLE_INSTANCING \n$vsShadow";
-      programShadowInstanced = M3ProgramShadowmap(vsShadowInstanced, fsShadow);
-      programShadowMaskedInstanced = M3ProgramShadowmap(vsShadowInstanced, fsShadowMasked);
-
       String vsShadowNormalmap = "#define ENABLE_NORMALMAP \n$vsShadow";
       String fsShadowNormalmap = "#define ENABLE_NORMALMAP \n$fsShadow";
       programShadowNormalmap = M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmap);
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
       programShadowNormalmapMasked = M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmapMasked);
-
-      String vsShadowNormalmapInstanced = "#define ENABLE_NORMALMAP \n$vsShadowInstanced";
-      programShadowNormalmapInstanced = M3ProgramShadowmap(vsShadowNormalmapInstanced, fsShadowNormalmap);
-      programShadowNormalmapMaskedInstanced = M3ProgramShadowmap(vsShadowNormalmapInstanced, fsShadowNormalmapMasked);
     } else {
       M3Log.i('setLightingProgram', 'prepare shadow CSM (count=${options.csmCount})');
       final String csmDefine = options.csmOnFS ? "#define ENABLE_SHADOW_CSM_FS \n" : "#define ENABLE_SHADOW_CSM_VS \n";
@@ -300,19 +238,11 @@ class M3ProgramManager {
       final fsShadowMasked = "#define ENABLE_ALPHA_TEST \n$fsShadow";
       programShadowMasked = M3ProgramShadowCSM(vsShadow, fsShadowMasked);
 
-      final vsShadowInstanced = "#define ENABLE_INSTANCING \n$vsShadow";
-      programShadowInstanced = M3ProgramShadowCSM(vsShadowInstanced, fsShadow);
-      programShadowMaskedInstanced = M3ProgramShadowCSM(vsShadowInstanced, fsShadowMasked);
-
       String vsShadowNormalmap = "#define ENABLE_NORMALMAP \n$vsShadow";
       String fsShadowNormalmap = "#define ENABLE_NORMALMAP \n$fsShadow";
       programShadowNormalmap = M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmap);
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
       programShadowNormalmapMasked = M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmapMasked);
-
-      String vsShadowNormalmapInstanced = "#define ENABLE_NORMALMAP \n$vsShadowInstanced";
-      programShadowNormalmapInstanced = M3ProgramShadowCSM(vsShadowNormalmapInstanced, fsShadowNormalmap);
-      programShadowNormalmapMaskedInstanced = M3ProgramShadowCSM(vsShadowNormalmapInstanced, fsShadowNormalmapMasked);
     }
 
     _setWaterProgram(options);

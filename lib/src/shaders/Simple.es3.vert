@@ -1,4 +1,6 @@
 #version 300 es
+invariant gl_Position;
+
 // Simple vert-shader ES3 //////////
 // NOTICE: "Skinning.es3.vert" must be added before this file
 #ifndef ENABLE_SKINNING
@@ -7,12 +9,12 @@ layout(location = 0) in highp vec3 inVertex;		// vertex-data
 
 uniform mediump vec4 uColor;
 out mediump vec4 DestinationColor;
-// eye-space for camera-viewer
-uniform highp mat4 ModelviewProjection;
-#ifdef ENABLE_INSTANCING
-layout(location = 7) in highp mat4 inInstanceModel;
+
+// 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
+layout(location = 7) in highp vec4 inModelRow0;
+layout(location = 8) in highp vec4 inModelRow1;
+layout(location = 9) in highp vec4 inModelRow2;
 uniform highp mat4 ViewProjection;
-#endif
 		  
 void main(void)
 {
@@ -26,9 +28,15 @@ void main(void)
 #endif // ENABLE_SKINNING
 
     DestinationColor = uColor; // use uniform color
-#ifdef ENABLE_INSTANCING
-    gl_Position = ViewProjection * inInstanceModel * objVert;
-#else
-    gl_Position = ModelviewProjection * objVert;	// pre-compute Projection * Modelview
-#endif
+
+    highp mat4 modelMat = mat4(
+        vec4(inModelRow0.x, inModelRow1.x, inModelRow2.x, 0.0),
+        vec4(inModelRow0.y, inModelRow1.y, inModelRow2.y, 0.0),
+        vec4(inModelRow0.z, inModelRow1.z, inModelRow2.z, 0.0),
+        vec4(inModelRow0.w, inModelRow1.w, inModelRow2.w, 1.0)
+    );
+    // gl_Position = ViewProjection * (modelMat * objVert);
+    highp vec3 vWorldPos = (modelMat * objVert).xyz;
+    gl_Position = ViewProjection * vec4(vWorldPos, 1.0);
+
 }
