@@ -3,7 +3,7 @@ import '../m3_internal.dart';
 
 class M3ReflectionProbe {
   final _camCapture = M3Camera();
-  M3Entity? owner; // ignore capture entity
+  M3Node? owner; // capture node
 
   final M3RenderContext _context = M3RenderContext();
   late M3Framebuffer _framebuffer;
@@ -25,14 +25,8 @@ class M3ReflectionProbe {
     _framebuffer.dispose();
   }
 
-  void setOwner(M3Entity? owner) {
-    if (this.owner != null && this.owner!.reflectionProbe == this) {
-      this.owner!.reflectionProbe = null;
-    }
+  void setOwner(M3Node? owner) {
     this.owner = owner;
-    if (owner != null) {
-      owner.reflectionProbe = this;
-    }
   }
 
   /// Capture the scene from the probe's position into a cubemap texture.
@@ -100,7 +94,7 @@ class M3ReflectionProbe {
       gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // WebGL.ONE
 
       // render scene for cubemap face
-      _context.prepareRenderQueue(scene, _camCapture, excludeEntities: {owner!});
+      _context.prepareRenderQueue(scene, _camCapture, excludeCubemap: cubemapTexture);
 
       final prog = renderEngine.programs.programTexture;
       _context.renderColorPass(prog);

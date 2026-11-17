@@ -36,18 +36,20 @@ class VideoTextureScene_12 extends DemoScene {
     }
 
     // add plane to show video
-    final planeMesh = M3Mesh(M3PlaneGeom(8, 4.5, uvScale: Vector2.all(1.0)));
+    final mtrPlane = M3Material();
     if (videoTexture != null) {
-      planeMesh.subMeshes[0].mtr.diffuseTexture = videoTexture!;
+      mtrPlane.diffuseTexture = videoTexture!;
     }
+    final planeMesh = M3Mesh(M3PlaneGeom(8, 4.5, uvScale: Vector2.all(1.0)), material: mtrPlane);
 
-    final planeMesh2 = M3Mesh(M3PlaneGeom(8, 4.5, uvScale: Vector2.all(1.0)));
+    final mtrPlane2 = M3Material();
     if (videoTexture2 != null) {
-      planeMesh2.subMeshes[0].mtr
+      mtrPlane2
         ..diffuse = Vector4(0, 0, 0, 1)
         ..emissive = Vector3.all(1.0)
         ..emissiveTexture = videoTexture2!;
     }
+    final planeMesh2 = M3Mesh(M3PlaneGeom(8, 4.5, uvScale: Vector2.all(1.0)), material: mtrPlane2);
 
     // 01: box geometry
     addMesh(M3Mesh(M3Resources.unitSphere), Vector3(1, 0, 2));

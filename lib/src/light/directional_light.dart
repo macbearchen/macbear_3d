@@ -231,7 +231,7 @@ class M3DirectionalLight extends M3Light {
         final frustumMatrix = Matrix4.inverted(crop.projectionMatrix * lightViewer.viewMatrix);
         prog.setMaterial(mtrHelper, color);
         prog.setMatrices(viewer, frustumMatrix);
-        M3Resources.debugFrustum.draw(prog, fillMode: .wireframe);
+        M3Resources.debugFrustum.draw(worldMatrix: frustumMatrix, fillMode: .wireframe);
 
         // far-clip plane
         final clipMatrix = Matrix4.identity()
@@ -239,7 +239,7 @@ class M3DirectionalLight extends M3Light {
           ..setTranslation(Vector3(0, 0, -1));
         final farMatrix = Matrix4.inverted(clipMatrix * crop.projectionMatrix * lightViewer.viewMatrix);
         prog.setMatrices(viewer, farMatrix);
-        M3Resources.debugView.draw(prog, fillMode: .solid);
+        M3Resources.debugView.draw(worldMatrix: farMatrix, fillMode: .solid);
       }
     }
   }

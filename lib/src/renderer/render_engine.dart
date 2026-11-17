@@ -304,7 +304,7 @@ class M3RenderEngine {
 shadow:${options.useShadow ? 'Y' : 'N'}
 $directionalShadowMap
 csm=${scene.camera.csmCount}''';
-        matStats.setTranslation(Vector3(M3AppEngine.instance.appWidth - 90, 190, 0));
+        matStats.setTranslation(Vector3(M3AppEngine.instance.appWidth - 90, 200, 0));
         // Shadow Info
         M3Resources.text2D.drawText(shadowText, matStats, color: Vector4(1, 1, 0, 1));
       }

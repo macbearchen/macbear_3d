@@ -2,6 +2,8 @@
 // ignore: constant_identifier_names
 const String SkyboxReflect_vert = r"""
 #version 300 es
+invariant gl_Position;
+
 // Skybox Reflect vert-shader ES3 //////////
 // NOTICE 1: ENABLE_NORMAL must be defined first
 // NOTICE 2: "Skinning.es3.vert" must be added for skinning

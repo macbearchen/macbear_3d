@@ -34,12 +34,16 @@ class SampleScene extends M3Scene {
     M3Texture texGrid2 = M3Texture.createCheckerboard(size: 6);
     M3Texture texGrid = M3Texture.createCheckerboard(size: 3);
 
-    // ground plane model
-    final posGround = Vector3.zero();
-    final meshPlane = addMesh(M3Mesh(_geomPlane), posGround);
-    meshPlane.mesh.subMeshes[0].mtr
+    final mtrGrid2 = M3Material()..diffuseTexture = texGrid2;
+    final mtrGrid = M3Material()..diffuseTexture = texGrid;
+
+    M3Material mtrGround = M3Material()
       ..diffuseTexture = texGround
       ..setMatte();
+
+    // ground plane model
+    final posGround = Vector3.zero();
+    final meshPlane = addMesh(M3Mesh(_geomPlane, material: mtrGround), posGround);
 
     // axis gizmo
     addMesh(M3Resources.axisGizmoMesh, posGround + Vector3(0, 0, 0));
@@ -69,16 +73,13 @@ class SampleScene extends M3Scene {
           // visual entity, rigid body
           switch (k % 3) {
             case 0:
-              mesh = M3Mesh(_geomSphere);
-              mesh.subMeshes[0].mtr.diffuseTexture = texGrid2;
+              mesh = M3Mesh(_geomSphere, material: mtrGrid2);
               break;
             case 1:
-              mesh = M3Mesh(_geomCube);
-              mesh.subMeshes[0].mtr.diffuseTexture = texGrid;
+              mesh = M3Mesh(_geomCube, material: mtrGrid);
               break;
             default:
-              mesh = M3Mesh(_geomCylinder);
-              mesh.subMeshes[0].mtr.diffuseTexture = texGrid2;
+              mesh = M3Mesh(_geomCylinder, material: mtrGrid2);
               break;
           }
           M3Entity entity = addMesh(mesh, pos);
@@ -125,39 +126,41 @@ class MassiveScene extends M3Scene {
 
     camera.setEuler(-pi * 0.3, -pi * 0.36, 0, distance: 60);
 
+    final mtr = M3Material()..diffuse = Vector4(0.0, 1.0, 0.0, 1.0);
     final sphereGeom = M3Resources.unitSphere;
     final int count = 16;
     for (int i = 0; i < count; i++) {
       for (int j = 0; j < count; j++) {
         for (int k = 0; k < count; k++) {
-          final mesh = M3Mesh(sphereGeom);
-          mesh.subMeshes[0].mtr
-            ..diffuse = Vector4(0.0, 1.0, 0.0, 1.0)
-            ..reflection = i / 9
-            ..metallic = i / 9
-            ..roughness = max(j / 9, 0.05); // Avoid zero roughness for GGX
-
           double x = (i - count / 2) * 2;
           double y = (j - count / 2) * 2;
           double z = (k - 4.5) * 2;
 
-          final ball = addMesh(M3Mesh(M3Resources.unitSphere), Vector3(x, y, z));
+          double roll = pi / 30.0 * i;
+          double pitch = pi / 30.0 * j;
+          double yaw = pi / 30.0 * k;
+
+          final ball = addMesh(M3Mesh(sphereGeom, material: mtr), Vector3(x, y, z));
           final cube = addMesh(M3Mesh(M3Resources.unitCube), Vector3(x + 1, y + 1, z + 1));
-          ball.color = Vector4(0.0, 1.0, 0.0, 1.0);
-          cube.color = Vector4(0.0, 1.0, 1.0, 1.0);
+          ball
+            ..color = Vector4(0.0, 1.0, 0.0, 1.0)
+            ..rotation.setEuler(roll, pitch, yaw);
+          cube
+            ..color = Vector4(0.0, 1.0, 1.0, 1.0)
+            ..rotation.setEuler(roll, pitch, yaw);
         }
       }
     }
 
     // Add a ground plane
     final geomPlane = M3PlaneGeom(50, 50, widthSegments: 10, heightSegments: 10, uvScale: Vector2.all(10.0));
-    final plane = addMesh(M3Mesh(geomPlane), Vector3(0, 0, -10));
     M3Texture texGround = M3Texture.createCheckerboard(
       size: 2,
       lightColor: Vector4(.7, 1, .5, 1),
       darkColor: Vector4(.5, 0.8, .3, 1),
     );
-    plane.mesh.subMeshes[0].mtr.diffuseTexture = texGround;
+    final mtrGround = M3Material()..diffuseTexture = texGround;
+    final plane = addMesh(M3Mesh(geomPlane, material: mtrGround), Vector3(0, 0, -10));
 
     // 02: sample cubemap
     skybox = M3Skybox(M3Texture.createSampleCubemap());

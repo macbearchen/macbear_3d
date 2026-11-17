@@ -54,7 +54,7 @@ class M3Water extends M3Entity {
     return waterMesh;
   }
 
-  M3Material get waterMaterial => mesh.subMeshes[0].mtr;
+  M3Material get waterMaterial => mesh.material!;
 
   // water surface render pass
   final M3PlanarReflection reflectionPass;
@@ -226,7 +226,7 @@ class M3Water extends M3Entity {
       prog.setLightTBN(tangent, binormal, normal);
 
       // reflection for above water, refraction for below water
-      mesh.subMeshes[0].geom.draw(prog);
+      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix);
 
       // Restore depth state
       gl.depthMask(true);
@@ -248,7 +248,7 @@ class M3Water extends M3Entity {
       final progEdge = renderEngine.programs.programSimple;
       progEdge.setMatrices(viewer, waterMatrix);
       progEdge.setMaterial(waterMaterial, colorSurface);
-      mesh.subMeshes[0].geom.draw(progEdge, fillMode: .wireframe);
+      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix, fillMode: .wireframe);
     }
   }
 

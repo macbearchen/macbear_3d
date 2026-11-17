@@ -32,13 +32,13 @@ class AnimatedScene_05 extends DemoScene {
     renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -posZ);
 
     // plane geometry
-    final meshPlane = M3Mesh(M3PlaneGeom(30, 30, uvScale: Vector2.all(4.0)));
-    meshPlane.subMeshes[0].mtr
+    final mtrPlane = M3Material()
       ..reflection = 0.3
       ..roughness = 0.0
       ..metallic = 0.3
       ..planarReflection = renderEngine.planarReflection
       ..diffuseTexture = texGround;
+    final meshPlane = M3Mesh(M3PlaneGeom(30, 30, uvScale: Vector2.all(4.0)), material: mtrPlane);
 
     final plane = addMesh(meshPlane, Vector3(0, 0, posZ));
     renderEngine.renderTargets.get('mirror').setRenderScale(0.5);

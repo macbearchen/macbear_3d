@@ -356,8 +356,8 @@ class _CarVehicle {
 
     // ── Visual Chassis Mesh ─────────────────────────────────────────────────
     final chassisGeom = M3BoxGeom(_chassisHx * 2, _chassisHy * 2, _chassisHz * 2);
-    final chassisMesh = M3Mesh(chassisGeom);
-    chassisMesh.subMeshes[0].mtr.diffuse = Vector4(0.1, 0.45, 0.9, 1.0); // blue body
+    final mtrChassis = M3Material()..diffuse = Vector4(0.1, 0.45, 0.9, 1.0); // blue body
+    final chassisMesh = M3Mesh(chassisGeom, material: mtrChassis);
 
     // Roof / cabin sub-mesh (smaller box on top)
     final cabinSub = M3SubMesh(M3BoxGeom(_chassisHx * 1.0, _chassisHy * 1.8, _chassisHz * 1.6));
@@ -408,10 +408,10 @@ class _CarVehicle {
       height: _wheelWidth * 2,
       axis: M3Axis.y,
     );
-    final baseWheelMesh = M3Mesh(wheelGeom);
-    baseWheelMesh.subMeshes[0].mtr
+    final mtrBaseWheel = M3Material()
       ..diffuseTexture = texGrid
       ..diffuse = Vector4(1.0, 0, 1.0, 1.0);
+    final baseWheelMesh = M3Mesh(wheelGeom, material: mtrBaseWheel);
     final hubSub = M3SubMesh(
       M3CylinderGeom(
         topRadius: _wheelRadius * 0.35,
@@ -419,8 +419,8 @@ class _CarVehicle {
         height: _wheelWidth * 2.1,
         axis: M3Axis.y,
       ),
+      material: M3Material()..diffuse = Vector4(1.0, 0.5, 0.0, 1.0), // silver
     );
-    hubSub.mtr.diffuse = Vector4(1.0, 0.5, 0.0, 1.0); // silver
     baseWheelMesh.subMeshes.add(hubSub);
 
     final List<M3Entity> wheelEntities = [];

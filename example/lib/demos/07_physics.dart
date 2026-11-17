@@ -17,14 +17,10 @@ class PhysicsScene_07 extends DemoScene {
     camera.setEuler(pi / 6, -pi / 6, 0, distance: 12);
 
     M3Texture texGrid = M3Texture.createCheckerboard(size: 6);
-    final cubeMesh = M3Mesh(M3Resources.unitCube);
-    cubeMesh.subMeshes[0].mtr.diffuseTexture = texGrid;
-
-    final ballMesh = M3Mesh(M3Resources.unitSphere);
-    ballMesh.subMeshes[0].mtr.diffuseTexture = texGrid;
-
-    final cylinderMesh = M3Mesh(_geomCylinder);
-    cylinderMesh.subMeshes[0].mtr.diffuseTexture = texGrid;
+    final mtrGrid = M3Material()..diffuseTexture = texGrid;
+    final cubeMesh = M3Mesh(M3Resources.unitCube, material: mtrGrid);
+    final ballMesh = M3Mesh(M3Resources.unitSphere, material: mtrGrid);
+    final cylinderMesh = M3Mesh(_geomCylinder, material: mtrGrid);
 
     // 07-1: physics static ground
     physicsSystem.addBox(5, 5, 2, desc: M3RigidBodyDesc.fixed()..position = Vector3(0, 0, -2));
@@ -90,16 +86,16 @@ class PhysicsScene_07 extends DemoScene {
     skybox = M3Skybox(M3Texture.createDefaultIBLCube());
 
     // plane geometry
-    final plane = addMesh(
-      M3Mesh(M3PlaneGeom(10, 10, widthSegments: 16, heightSegments: 16, uvScale: Vector2.all(5.0))),
-      Vector3(0, 0, 0),
-    );
     M3Texture texGround = M3Texture.createCheckerboard(
       size: 2,
       lightColor: Vector4(.8, 1, .9, 1),
       darkColor: Vector4(.6, 0.8, .7, 1),
     );
-    plane.mesh.subMeshes[0].mtr.diffuseTexture = texGround;
+    final mtrGround = M3Material()..diffuseTexture = texGround;
+    final plane = addMesh(
+      M3Mesh(M3PlaneGeom(10, 10, widthSegments: 16, heightSegments: 16, uvScale: Vector2.all(5.0)), material: mtrGround),
+      Vector3(0, 0, 0),
+    );
   }
 
   @override

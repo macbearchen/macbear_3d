@@ -24,6 +24,13 @@ class M3InstanceBuffer {
   int get instanceCount => _instanceCount;
   int get capacity => _capacity;
 
+  /// Sets and uploads a single 4x4 matrix (defaults to identity).
+  void setSingleMatrix([Matrix4? mat]) {
+    reset();
+    appendMatrix(mat ?? Matrix4.identity());
+    upload();
+  }
+
   /// Resets the buffer pointer at the start of a render pass.
   void reset() {
     _instanceCount = 0;

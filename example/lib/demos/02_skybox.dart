@@ -19,19 +19,27 @@ class SkyboxScene_02 extends DemoScene {
     _gpuInfo ??= PlatformInfo.getGraphicsInfo();
     PlatformInfo.checkGLExtensions();
 
-    // 02-1: nvlobby cubemap
+    // 02-0: nvlobby cubemap
     skybox = await createCubemapLobby(); // nvlobby cubemap
+
+    // 02-1: reflection probe
+    _probe = M3ReflectionProbe(near: 0.2, far: 50.0);
+    renderEngine.probes.add(_probe);
 
     // 02-2: ball geometry
     M3Texture texGrid = M3Texture.createCheckerboard(size: 10);
-    final ballMesh = M3Mesh(M3Resources.unitSphere);
-    ballMesh.subMeshes[0].mtr
+    final mtrBall = M3Material()
       ..diffuseTexture = texGrid
       ..reflection = 0.4
+      ..reflectionCubemap = _probe.cubemapTexture
       ..metallic = 0.8
       ..roughness = 0.1;
+    final ballMesh = M3Mesh(M3Resources.unitSphere, material: mtrBall);
     _center = addMesh(ballMesh, Vector3.zero());
     _center.scale = Vector3.all(3);
+
+    // set probe owner
+    _probe.setOwner(_center);
 
     M3Texture texGround = M3Texture.createCheckerboard(
       size: 8,
@@ -44,7 +52,7 @@ class SkyboxScene_02 extends DemoScene {
     renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -posZ);
     // renderEngine.planarReflection.setRenderScale(0.3);
 
-    // 06-1: plane geometry
+    // 02-3: plane geometry
     final geomPlane = M3PlaneGeom(
       100,
       100,
@@ -57,21 +65,18 @@ class SkyboxScene_02 extends DemoScene {
       },
     );
 
-    final meshPlane = M3Mesh(geomPlane);
-    meshPlane.subMeshes[0].mtr
+    final mtrPlane = M3Material()
       ..setMatte()
       // ..planarReflection = renderEngine.planarReflection
       ..diffuseTexture = texGround;
+    final meshPlane = M3Mesh(geomPlane, material: mtrPlane);
 
     final plane = addMesh(meshPlane, Vector3(0, 0, posZ));
 
-    // 02-3: orbit around
+    final mtr2 = M3Material();
+    // 02-4: orbit around
     final meshCube = createCompoundMesh();
-    final meshTorus = M3Mesh(M3TorusGeom(1, 0.33));
-    meshCube.subMeshes[0].mtr
-      ..reflection = 0.0
-      ..metallic = 0.0
-      ..roughness = 1.0;
+    final meshTorus = M3Mesh(M3TorusGeom(1, 0.33), material: mtr2);
 
     _orbit1 = addMesh(meshCube, Vector3(5, 2, 1));
     _orbit1
@@ -82,11 +87,6 @@ class SkyboxScene_02 extends DemoScene {
     _orbit2
       ..rotation.setEuler(0, pi / 7, 0)
       ..color = Vector4(1.0, 0.0, 1.0, 1.0);
-
-    // 02-4: reflection probe
-    _probe = M3ReflectionProbe(near: 0.2, far: 50.0);
-    _probe.setOwner(_center);
-    renderEngine.probes.add(_probe);
   }
 
   @override

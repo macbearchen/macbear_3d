@@ -38,7 +38,7 @@ abstract class M3Light extends M3Node {
     targetMatrix.setTranslation(worldMatrix.getTranslation());
     targetMatrix.scaleByVector3(Vector3.all(0.1));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugPointLight.draw(prog, fillMode: .wireframe);
+    M3Resources.debugPointLight.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
   }
 }
 

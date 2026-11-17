@@ -35,6 +35,7 @@ class M3Material {
   M3Texture? ormTexture; // AmbientOcclusion(R), Roughness(G), Metallic(B)
   double occlusionStrength = 1.0;
   Vector3 emissive = Vector3.zero();
+
   /// KHR_materials_emissive_strength multiplier (default 1.0).
   /// The final emissive value sent to the shader is [emissive] × [emissiveStrength].
   double emissiveStrength = 1.0;
@@ -42,6 +43,7 @@ class M3Material {
   Matrix3 texMatrix = Matrix3.identity();
 
   M3PlanarReflection? planarReflection; // planar reflection
+  M3Texture? reflectionCubemap; // reflection by probe
 
   M3Material();
 
@@ -94,6 +96,7 @@ class M3Material {
     emissiveTexture = other.emissiveTexture;
     texMatrix.setFrom(other.texMatrix);
     planarReflection = other.planarReflection;
+    reflectionCubemap = other.reflectionCubemap;
   }
 
   factory M3Material.fromGltf(GltfMaterial gltfMat, GltfDocument doc) {

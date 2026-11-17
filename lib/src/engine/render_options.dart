@@ -206,6 +206,7 @@ class M3RenderStats {
   int maskedSubmeshes = 0;
   int normalmapSubmeshes = 0;
   int occlusionSubmeshes = 0;
+  int batchDrawCalls = 0;
   int reflection = 0;
 
   // light counts: visible (frustum-culled, ≤ 8 active) / total in scene
@@ -225,6 +226,7 @@ class M3RenderStats {
     maskedSubmeshes = 0;
     normalmapSubmeshes = 0;
     occlusionSubmeshes = 0;
+    batchDrawCalls = 0;
     reflection = 0;
     visiblePointLights = 0;
     totalPointLights = 0;
@@ -238,6 +240,7 @@ class M3RenderStats {
 frame${frames.toString().padLeft(6)}
 ecs:$entities/$totalEntities
 sub:$submeshes/$totalSubmeshes
+batch:$batchDrawCalls
 mask:$maskedSubmeshes nrm:$normalmapSubmeshes
 refl:$reflection ao:$occlusionSubmeshes
  pt:$visiblePointLights/$totalPointLights

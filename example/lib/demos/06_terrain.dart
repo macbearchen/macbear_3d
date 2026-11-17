@@ -81,9 +81,7 @@ class TerrainScene_06 extends DemoScene {
       final double posZ = _terrainSurfaceZ(posX, posY) + 10;
       final rot = i * pi / 15;
       // 06-2: sphere geometry
-      final meshSphere = M3Mesh(geomSphere);
-      meshSphere.name = 'SphereMesh';
-      meshSphere.subMeshes[0].mtr
+      final mtrSphere = M3Material()
         ..diffuse = Vector4(1, 0.3, 0, 1)
         ..specular = Vector3.all(0.6)
         ..shininess = i * 10 + 8
@@ -91,6 +89,8 @@ class TerrainScene_06 extends DemoScene {
         // ..metallic = i * 0.1
         // ..roughness = 1.0 - i * 0.1
         ..diffuseTexture = texGrid2;
+      final meshSphere = M3Mesh(geomSphere, material: mtrSphere);
+      meshSphere.name = 'SphereMesh';
 
       addMesh(meshSphere, Vector3(posX, posY, posZ));
 
@@ -111,9 +111,9 @@ class TerrainScene_06 extends DemoScene {
       box.rotation.setEuler(0, 0, rot);
 
       // 06-4: torus geometry
-      final torus = addMesh(M3Mesh(geomTorus), Vector3(posX, posY + 15, posZ + 1));
+      final mtrTorus = M3Material()..diffuseTexture = texGrid2;
+      final torus = addMesh(M3Mesh(geomTorus, material: mtrTorus), Vector3(posX, posY + 15, posZ + 1));
       torus.mesh.name = 'TorusMesh';
-      torus.mesh.subMeshes[0].mtr.diffuseTexture = texGrid2;
       torus.rotation.setEuler(0, rot, 0);
     }
   }
@@ -142,7 +142,7 @@ class TerrainScene_06 extends DemoScene {
       _terrainEntity = null;
     }
 
-    final terrainMtr = M3Material()..setMatte();
+    final mtrTerrain = M3Material()..setMatte();
     M3Mesh terrainMesh;
 
     final terrainSegments = 512;
@@ -154,7 +154,7 @@ class TerrainScene_06 extends DemoScene {
       final image = img.decodeImage(buffer.asUint8List());
       if (image == null) throw Exception('Failed to decode heightmap');
       final texTerrain = await M3Texture.fromPath('example/HeightDiffuse.jpg');
-      terrainMtr.diffuseTexture = texTerrain;
+      mtrTerrain.diffuseTexture = texTerrain;
 
       final hf = M3HeightField.fromHeightmap(
         image,
@@ -175,18 +175,18 @@ class TerrainScene_06 extends DemoScene {
           tileWidthSegments: tileSegments,
           tileHeightSegments: tileSegments,
           maxHeight: maxHeight,
-          material: terrainMtr,
+          material: mtrTerrain,
         );
         terrainMesh = _tiledTerrain!.mesh;
       } else {
         // Mode 2: Single Mesh + Heightmap
         _tiledTerrain = null;
         final terrainGeom = M3TerrainGeom.fromHeightField(hf, _terrainSize, _terrainSize, maxHeight: maxHeight);
-        terrainMesh = M3Mesh(terrainGeom, material: terrainMtr);
+        terrainMesh = M3Mesh(terrainGeom, material: mtrTerrain);
       }
     } else {
       _heightField = null; // procedural noise — no height field
-      terrainMtr.diffuse = Vector4(0.4, 0.6, 0.3, 1.0); // Grass green
+      mtrTerrain.diffuse = Vector4(0.4, 0.6, 0.3, 1.0); // Grass green
 
       if (_useTiled) {
         // Mode 3: Tiled + Procedural Noise
@@ -199,7 +199,7 @@ class TerrainScene_06 extends DemoScene {
           tileHeightSegments: tileSegments,
           maxHeight: 16.0,
           noiseScale: 0.08,
-          material: terrainMtr,
+          mtrTile: mtrTerrain,
         );
         terrainMesh = _tiledTerrain!.mesh;
       } else {
@@ -213,7 +213,7 @@ class TerrainScene_06 extends DemoScene {
           maxHeight: 16.0,
           noiseScale: 0.08,
         );
-        terrainMesh = M3Mesh(terrainGeom, material: terrainMtr);
+        terrainMesh = M3Mesh(terrainGeom, material: mtrTerrain);
       }
     }
 

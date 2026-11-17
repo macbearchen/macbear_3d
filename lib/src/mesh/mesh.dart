@@ -20,7 +20,7 @@ class M3SubMesh {
   /// World bounding volume (AABB and Sphere) for culling
   final M3Bounding worldBounding = M3Bounding();
 
-  M3SubMesh(this.geom, {M3Material? material}) : mtr = material ?? M3Material();
+  M3SubMesh(this.geom, {M3Material? material}) : mtr = material ?? M3Constants.mtrDefault;
 }
 
 /// Skeletal animation skin data containing bone matrices and inverse bind matrices.
@@ -109,6 +109,14 @@ class M3Mesh {
     }
   }
 
+  /// Primary material for single-material meshes.
+  M3Material? get material => subMeshes.isNotEmpty ? subMeshes[0].mtr : null;
+  set material(M3Material? value) {
+    if (subMeshes.isNotEmpty && value != null) {
+      subMeshes[0].mtr = value;
+    }
+  }
+
   /// Loads a model from a file path or URL.
   ///
   /// Automatically detects the file format by extension (.obj, .gltf, .glb)
@@ -129,7 +137,8 @@ class M3Mesh {
       // OBJ is a text-based format, decode as UTF-8
       final bytes = buffer.asUint8List();
       final geom = M3ObjLoader.parse(utf8.decode(bytes), path);
-      return M3Mesh(geom);
+      final mtr = M3Material();
+      return M3Mesh(geom, material: mtr);
     } else if (ext == 'gltf' || ext == 'glb') {
       // glTF/GLB are parsed as JSON or binary documents
       final doc = await M3GltfLoader.loadFromBytes(buffer.asUint8List(), path);
@@ -160,6 +169,8 @@ class M3Mesh {
           M3Material? mtr;
           if (primitive.materialIndex != null && primitive.materialIndex! < doc.materials.length) {
             mtr = M3Material.fromGltf(doc.materials[primitive.materialIndex!], doc);
+          } else {
+            mtr = M3Material();
           }
           final subMesh = M3SubMesh(geom, material: mtr);
           subMesh.nodeIndex = i;

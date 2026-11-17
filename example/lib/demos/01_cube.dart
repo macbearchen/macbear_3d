@@ -11,6 +11,8 @@ class CubeScene_01 extends DemoScene {
     camera.setEuler(-pi / 9, -pi / 4, 0, distance: 24);
     skybox = await createCubemapLobby(); // nvlobby cubemap
 
+    final sz = 1.0;
+    final boxGeom = M3BoxGeom(sz, sz, sz);
     final num = 7;
     final spacingX = 2.5;
     final spacingY = 2.5;
@@ -19,9 +21,8 @@ class CubeScene_01 extends DemoScene {
       for (int j = 0; j < num; j++) {
         for (int k = 0; k < 2; k++) {
           final pos = Vector3((i - num * 0.5) * spacingX, (j - num * 0.5) * spacingY, k * 1.2);
-          final sz = 1.0;
           if (k % 2 == 0) {
-            addMesh(M3Mesh(M3BoxGeom(sz, sz, sz)), pos);
+            addMesh(M3Mesh(boxGeom), pos);
           } else {
             addMesh(M3Mesh(M3Resources.unitSphere), pos);
           }

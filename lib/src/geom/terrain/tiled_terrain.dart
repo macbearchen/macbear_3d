@@ -143,7 +143,7 @@ class M3TiledTerrain {
   ///   widthSegments: 1024, heightSegments: 1024,
   ///   tileWidthSegments: 32, tileHeightSegments: 32,
   ///   maxHeight: 16.0, noiseScale: 0.08,
-  ///   material: terrainMtr,
+  ///   material: mtrTerrain,
   /// );
   /// addMesh(terrain.mesh, Vector3(0, 0, -13));
   /// ```
@@ -158,7 +158,7 @@ class M3TiledTerrain {
     double noiseScale = 0.05,
     int octaves = 4,
     Vector2? uvScale,
-    M3Material? material,
+    M3Material? mtrTile,
   }) {
     return _buildImpl(
       width,
@@ -172,7 +172,7 @@ class M3TiledTerrain {
       tileHeightSegments: tileHeightSegments,
       maxHeight: maxHeight,
       uvScale: uvScale,
-      material: material,
+      mtrTile: mtrTile,
     );
   }
 
@@ -189,7 +189,7 @@ class M3TiledTerrain {
   /// final terrain = M3TiledTerrain.fromHeightField(
   ///   hf, 200.0, 200.0,
   ///   tileWidthSegments: 32, tileHeightSegments: 32,
-  ///   material: terrainMtr,
+  ///   material: mtrTerrain,
   /// );
   /// ```
   static M3TiledTerrain fromHeightField(
@@ -216,7 +216,7 @@ class M3TiledTerrain {
       tileHeightSegments: tileHeightSegments,
       maxHeight: maxHeight,
       uvScale: uvScale,
-      material: material,
+      mtrTile: material,
     );
   }
 
@@ -235,7 +235,7 @@ class M3TiledTerrain {
     required int tileHeightSegments,
     required double maxHeight,
     Vector2? uvScale,
-    M3Material? material,
+    M3Material? mtrTile,
   }) {
     assert(
       widthSegments % tileWidthSegments == 0,
@@ -392,7 +392,7 @@ class M3TiledTerrain {
         );
         tile.localBounding = tb;
 
-        mesh.subMeshes.add(M3SubMesh(tile, material: material ?? M3Material()));
+        mesh.subMeshes.add(M3SubMesh(tile, material: mtrTile ?? M3Material()));
       }
     }
 

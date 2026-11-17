@@ -217,6 +217,7 @@ abstract class M3Scene {
     // pre-draw
     gl.useProgram(progSimple.program);
     gl.uniform1i(progSimple.uniformBoneCount, 0);
+    progSimple.applyFrameUniforms(camera);
 
     final showEntity = helperType == M3HelperType.entity || helperType == M3HelperType.both;
     final showSubMesh = helperType == M3HelperType.subMesh || helperType == M3HelperType.both;
@@ -237,7 +238,7 @@ abstract class M3Scene {
           matSphere.scaleByVector3(Vector3.all(worldSphere.radius * 1.03));
           progSimple.setMaterial(mtr, Colors.magenta);
           progSimple.setMatrices(camera, matSphere);
-          M3Resources.debugSphere.draw(progSimple);
+          M3Resources.debugSphere.draw(worldMatrix: matSphere);
         }
         // AABB
         final matAabb = Matrix4.identity();
@@ -247,7 +248,7 @@ abstract class M3Scene {
         matAabb.scaleByVector3(extents);
         progSimple.setMaterial(mtr, Colors.lime);
         progSimple.setMatrices(camera, matAabb);
-        M3Resources.debugFrustum.draw(progSimple, fillMode: .wireframe);
+        M3Resources.debugFrustum.draw(worldMatrix: matAabb, fillMode: .wireframe);
       }
 
       if (showSubMesh) {
@@ -265,7 +266,7 @@ abstract class M3Scene {
             matSphere.scaleByVector3(Vector3.all(subSphere.radius * 1.01));
             progSimple.setMaterial(mtr, Colors.cyan);
             progSimple.setMatrices(camera, matSphere);
-            M3Resources.debugSphere.draw(progSimple);
+            M3Resources.debugSphere.draw(worldMatrix: matSphere);
           }
           // AABB
           final matAabb = Matrix4.identity();
@@ -275,7 +276,7 @@ abstract class M3Scene {
           matAabb.scaleByVector3(extents);
           progSimple.setMaterial(mtr, Colors.yellow);
           progSimple.setMatrices(camera, matAabb);
-          M3Resources.debugFrustum.draw(progSimple, fillMode: .wireframe);
+          M3Resources.debugFrustum.draw(worldMatrix: matAabb, fillMode: .wireframe);
         }
       }
     }
@@ -287,6 +288,7 @@ abstract class M3Scene {
 
     gl.useProgram(progSimple.program);
     gl.uniform1i(progSimple.uniformBoneCount, 0);
+    progSimple.applyFrameUniforms(camera);
 
     progSimple.setMaterial(mtr, Colors.white);
 
@@ -319,6 +321,7 @@ abstract class M3Scene {
     M3Program progSimple = renderEngine.programs.programSimple;
     gl.useProgram(progSimple.program);
     gl.uniform1i(progSimple.uniformBoneCount, 0);
+    progSimple.applyFrameUniforms(camera);
 
     for (final cam in cameras) {
       cam.drawHelper(progSimple, camera);

@@ -43,6 +43,6 @@ class M3PointLight extends M3Light {
     targetMatrix.setTranslation(worldMatrix.getTranslation());
     targetMatrix.scaleByVector3(Vector3.all(range));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugPointLight.draw(prog, fillMode: .wireframe);
+    M3Resources.debugPointLight.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
   }
 }

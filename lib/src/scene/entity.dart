@@ -18,11 +18,6 @@ class M3Entity extends M3Node {
 
   M3Entity({required this.mesh});
 
-  /// Optional reflection probe assigned to this entity
-  M3ReflectionProbe? reflectionProbe;
-
-  M3ReflectionProbe? getProbe() => reflectionProbe;
-
   /// Mark this entity as dirty, invalidating its world matrix and bounds.
   @override
   void markDirty() {

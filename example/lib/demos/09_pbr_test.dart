@@ -26,12 +26,12 @@ class PbrTestScene_09 extends DemoScene {
       for (int j = 0; j < cols; j++) {
         double roughness = j / (cols - 1);
 
-        final mesh = M3Mesh(sphereGeom);
-        mesh.subMeshes[0].mtr
+        final mtr = M3Material()
           ..diffuse = Vector4(1.0, 1.0, 0.8, 1.0)
           ..reflection = metallic
           ..metallic = metallic
           ..roughness = max(roughness, 0.05); // Avoid zero roughness for GGX
+        final mesh = M3Mesh(sphereGeom, material: mtr);
 
         double x = (i - (rows - 1) / 2) * spacing;
         double y = (j - (cols - 1) / 2) * spacing;

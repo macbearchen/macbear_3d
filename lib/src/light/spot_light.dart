@@ -106,7 +106,7 @@ class M3SpotLight extends M3PointLight {
     targetMatrix.setFrom(worldMatrix);
     targetMatrix.scaleByVector3(Vector3.all(0.2));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugSpotLight.draw(prog, fillMode: .wireframe);
+    M3Resources.debugSpotLight.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
   }
 
   @override
@@ -116,6 +116,6 @@ class M3SpotLight extends M3PointLight {
     // Frustum model matrix: inverse of (projection × view), same as M3Camera.drawHelper.
     final Matrix4 frustumMatrix = Matrix4.inverted(lightViewer.projectionMatrix * lightViewer.viewMatrix);
     prog.setMatrices(viewer, frustumMatrix);
-    M3Resources.debugFrustum.draw(prog, fillMode: .wireframe);
+    M3Resources.debugFrustum.draw(worldMatrix: frustumMatrix, fillMode: .wireframe);
   }
 }

@@ -21,20 +21,26 @@ class ObjTeapotScene_04 extends DemoScene {
     if (isLoaded) return;
     await super.load();
 
-    // 04-1: sample cubemap
+    // 04-0: sample cubemap
     skybox = await createCubemapLobby(); // nvlobby cubemap
+
+    // 04-1: reflection probe
+    _probe = M3ReflectionProbe(near: 0.2, far: 50.0);
+    renderEngine.probes.add(_probe);
 
     // 04-2: obj model - using M3Mesh.load()
     final meshTeapot = await M3Mesh.load('example/teapot.obj');
     meshTeapot.subMeshes[0].localMatrix.setTranslation(Vector3(0, -1.0, 0));
-    mtrTeapot = meshTeapot.subMeshes[0].mtr;
+    mtrTeapot = meshTeapot.material;
     mtrTeapot!
       ..reflection = 0.5
+      ..reflectionCubemap = _probe.cubemapTexture
       ..metallic = 1.0
       ..roughness = 0.2;
 
     _teapot = addMesh(meshTeapot, Vector3(0, 0, 0));
     _teapot!.color = Vector4(1.0, 0.6, 0.5, 1);
+    _probe.setOwner(_teapot);
 
     // 04-3: plane geometry
     // Apply mirror shader to ground
@@ -47,7 +53,8 @@ class ObjTeapotScene_04 extends DemoScene {
 
     for (int i = 0; i < planeMesh.subMeshes.length; i++) {
       double roughness = i / (planeMesh.subMeshes.length - 1);
-      planeMesh.subMeshes[i].mtr
+      final mtrTile = planeMesh.subMeshes[i].mtr;
+      mtrTile
         ..reflection = 0.5
         ..metallic = 0.5
         ..roughness = roughness
@@ -63,8 +70,8 @@ class ObjTeapotScene_04 extends DemoScene {
     // 04-4: orbit around
     final meshCube = createCompoundMesh();
     final meshTorus = M3Mesh(M3TorusGeom(0.6, 0.2));
-    meshCube.subMeshes[0].mtr
-      ..reflection = 0.0
+    meshCube.material
+      ?..reflection = 0.0
       ..metallic = 0.0
       ..roughness = 1.0;
 
@@ -78,18 +85,14 @@ class ObjTeapotScene_04 extends DemoScene {
       ..rotation.setEuler(0, pi / 7, 0)
       ..color = Vector4(0.2, 0.3, 0.96, 1.0);
 
-    // 04-5: reflection probe
-    _probe = M3ReflectionProbe(near: 0.2, far: 50.0);
-    renderEngine.probes.add(_probe);
-    _probe.setOwner(_teapot);
-
     // reflection setting
     setReflectionProbe(true);
   }
 
   void setReflectionProbe(bool enable) {
     isEnableProbe = enable;
-    _probe.setOwner(enable ? _teapot : null);
+    final mtrTeapot = _teapot?.mesh.material;
+    mtrTeapot?.reflectionCubemap = enable ? _probe.cubemapTexture : null;
   }
 
   void setPlanarReflection(bool enable) {
@@ -141,15 +144,15 @@ class ObjTeapotScene_04 extends DemoScene {
 
     M3Skybox.drawCube(camera, boxMatrix, skybox!.cubemapTexture, writeDepth: true);
 
-    final probe = _teapot?.getProbe();
-    if (probe != null) {
-      // test for probe
+    final probeCubemap = _teapot?.mesh.material?.reflectionCubemap;
+    if (probeCubemap != null) {
+      // test for probe cubemap
       Matrix4 probeMatrix = Matrix4.identity();
       probeMatrix.setRotation(M3Constants.rotXPos90);
       probeMatrix.setTranslation(Vector3(5, 5, 5));
       probeMatrix.scaleByVector3(Vector3.all(3));
 
-      M3Skybox.drawCube(camera, probeMatrix, probe.cubemapTexture, writeDepth: true);
+      M3Skybox.drawCube(camera, probeMatrix, probeCubemap, writeDepth: true);
     }
   }
 

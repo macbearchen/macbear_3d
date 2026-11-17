@@ -69,21 +69,22 @@ class Text3DScene_08 extends DemoScene {
     );
     // 08-2: plane geometry
     final groundZ = -0.3;
-    final plane = addMesh(
-      M3Mesh(M3PlaneGeom(20, 20, widthSegments: 20, heightSegments: 20, uvScale: Vector2.all(5.0))),
-      Vector3(0, 0, groundZ),
-    );
 
     // 08-3: Apply mirror shader to ground
     renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -groundZ);
     renderEngine.renderTargets.get('mirror').setRenderScale(0.5);
 
-    plane.mesh.subMeshes[0].mtr
+    final mtrGround = M3Material()
       ..reflection = 0.2
       ..roughness = 0.0
       ..metallic = 0.2
       ..planarReflection = renderEngine.planarReflection
       ..diffuseTexture = texGround;
+
+    final plane = addMesh(
+      M3Mesh(M3PlaneGeom(20, 20, widthSegments: 20, heightSegments: 20, uvScale: Vector2.all(5.0)), material: mtrGround),
+      Vector3(0, 0, groundZ),
+    );
   }
 
   @override

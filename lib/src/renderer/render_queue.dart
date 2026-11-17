@@ -18,14 +18,14 @@ class M3RenderItem {
   final M3Entity entity;
   final M3SubMesh subMesh;
   final Matrix4 worldMatrix;
-  late Matrix4 worldMatrixInv;
+  // late Matrix4 worldMatrixInv;
   final double depth;
   int variantKey = 0;
   // List<M3PointLight> pointLights = [];
   // List<M3SpotLight> spotLights = [];
 
   M3RenderItem({required this.entity, required this.subMesh, required this.worldMatrix, required this.depth}) {
-    worldMatrixInv = Matrix4.inverted(worldMatrix);
+    // worldMatrixInv = Matrix4.inverted(worldMatrix);
     variantKey = buildVariantKey();
   }
 
@@ -59,11 +59,31 @@ class M3RenderItem {
   }
 }
 
+/// batch items for instance
+class M3RenderBatch {
+  final List<M3RenderItem> items = [];
+  final M3Material mtr;
+  final M3Geom geom;
+  final int variantKey;
+
+  M3RenderBatch({
+    required this.geom,
+    required this.mtr,
+    required this.variantKey,
+  });
+
+  int get instanceCount => items.length;
+}
+
 /// A queue of render items to be processed in a specific order.
 class M3RenderQueue {
   final List<M3RenderItem> items = [];
+  final List<M3RenderBatch> batches = [];
 
-  void clear() => items.clear();
+  void clear() {
+    items.clear();
+    batches.clear();
+  }
 
   void add(M3RenderItem item) => items.add(item);
 
@@ -106,5 +126,48 @@ class M3RenderQueue {
       // 3. Shader variant key
       return a.variantKey.compareTo(b.variantKey);
     });
+  }
+
+  /// Build batches for instanced rendering.
+  /// Items sharing the same [M3Geom], [M3Material], and [variantKey] are grouped together into [M3RenderBatch].
+  /// Skinned meshes and pre-instanced meshes remain in their own individual batch.
+  void buildBatches() {
+    batches.clear();
+    if (items.isEmpty) return;
+
+    final Map<int, M3RenderBatch> batchMap = {};
+
+    for (final item in items) {
+      final sub = item.subMesh;
+
+      // Items that cannot be batched with others:
+      // - Skinned meshes (animated bones)
+      // - Already pre-instanced mesh entities (e.g. M3InstancedMesh)
+      final bool canBatch = item.entity.mesh.skin == null && !item.entity.isInstanced;
+
+      if (!canBatch) {
+        final singleBatch = M3RenderBatch(
+          geom: sub.geom,
+          mtr: sub.mtr,
+          variantKey: item.variantKey,
+        )..items.add(item);
+        batches.add(singleBatch);
+        continue;
+      }
+
+      // Group by (geom, material, variantKey)
+      final key = Object.hash(sub.geom, sub.mtr, item.variantKey);
+      var batch = batchMap[key];
+      if (batch == null) {
+        batch = M3RenderBatch(
+          geom: sub.geom,
+          mtr: sub.mtr,
+          variantKey: item.variantKey,
+        );
+        batchMap[key] = batch;
+        batches.add(batch);
+      }
+      batch.items.add(item);
+    }
   }
 }

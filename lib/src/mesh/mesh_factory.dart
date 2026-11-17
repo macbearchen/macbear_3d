@@ -163,7 +163,7 @@ extension M3MeshFactory on M3Mesh {
       Matrix4 subMatrix = worldMatrix * sub.localMatrix;
       prog.setMatrices(camera, subMatrix);
       prog.setMaterial(sub.mtr, color);
-      sub.geom.draw(prog, fillMode: fillMode);
+      sub.geom.draw(worldMatrix: subMatrix, fillMode: fillMode);
     }
   }
 }

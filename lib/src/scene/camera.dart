@@ -98,8 +98,7 @@ class M3Camera extends M3Projection {
     final c6 = Vector3.zero();
     final c7 = Vector3.zero();
 
-    final spotFrustum = Frustum()
-      ..setFromMatrix(light.lightViewer.projectionMatrix * light.lightViewer.viewMatrix);
+    final spotFrustum = Frustum()..setFromMatrix(light.lightViewer.projectionMatrix * light.lightViewer.viewMatrix);
     spotFrustum.calculateCorners(c0, c1, c2, c3, c4, c5, c6, c7);
 
     // For each of the camera's 6 planes, check if ALL 8 spot corners are
@@ -323,7 +322,7 @@ $euler
     targetMatrix.setTranslation(target);
     prog.setMaterial(mtrHelper, Vector4.all(1.0));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugDot.draw(prog, fillMode: .wireframe);
+    M3Resources.debugDot.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
 
     Matrix4 frustumMatrix = Matrix4.inverted(projectionMatrix * viewMatrix);
     prog.setMatrices(viewer, frustumMatrix);
@@ -352,7 +351,7 @@ $euler
         Matrix4 splitMatrix = Matrix4.inverted(proj.projectionMatrix * viewMatrix);
         splitMatrix.translateByVector3(Vector3(0, -0.1, 1));
         prog.setMatrices(viewer, splitMatrix);
-        M3Resources.debugView.draw(prog, fillMode: .wireframe);
+        M3Resources.debugView.draw(worldMatrix: splitMatrix, fillMode: .wireframe);
       }
     }
   }

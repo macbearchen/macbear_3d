@@ -544,17 +544,22 @@ abstract class M3Geom {
     }
   }
 
-  /// Renders the geometry using the specified shader program.
+  /// Renders the geometry.
   ///
   /// In the unified VBO instancing model, this draws 1 instance by default.
-  void draw(M3Program prog, {M3FillMode fillMode = .solid}) {
-    drawInstanced(prog, instanceCount: 1, fillMode: fillMode);
+  /// If [worldMatrix] is provided, it configures the single-instance model matrix.
+  void draw({Matrix4? worldMatrix, M3FillMode fillMode = .solid}) {
+    if (worldMatrix != null) {
+      M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.setSingleMatrix(worldMatrix);
+      setInstanceBuffer(M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.bindAttributes);
+    }
+    drawInstanced(instanceCount: 1, fillMode: fillMode);
   }
 
   /// Renders multiple instances of the geometry using instanced rendering.
   ///
   /// If [instanceCount] is null, defaults to 1.
-  void drawInstanced(M3Program prog, {int instanceCount = 1, M3FillMode fillMode = .solid}) {
+  void drawInstanced({int instanceCount = 1, M3FillMode fillMode = .solid}) {
     if (instanceCount <= 0) return;
 
     if (_vao != null) {

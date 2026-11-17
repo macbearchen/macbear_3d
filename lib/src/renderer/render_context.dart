@@ -10,14 +10,14 @@ class M3RenderContext {
 
   final M3InstanceBuffer instanceBuffer = M3InstanceBuffer();
 
-  // opaque, masked, transparent
-  final M3RenderQueue opaque = M3RenderQueue(); // M3AlphaMode.opaque
-  final M3RenderQueue masked = M3RenderQueue(); // M3AlphaMode.mask
-  final M3RenderQueue transparent = M3RenderQueue(); // M3AlphaMode.blend
+  // render queue: opaque, masked, transparent
+  final M3RenderQueue queueOpaque = M3RenderQueue(); // M3AlphaMode.opaque
+  final M3RenderQueue queueMasked = M3RenderQueue(); // M3AlphaMode.mask
+  final M3RenderQueue queueTransparent = M3RenderQueue(); // M3AlphaMode.blend
 
   // reflection queue
-  final M3RenderQueue planarReflection = M3RenderQueue();
-  final M3RenderQueue reflectionProbe = M3RenderQueue();
+  final M3RenderQueue queuePlanarReflection = M3RenderQueue();
+  final M3RenderQueue queueReflectionProbe = M3RenderQueue();
 
   /// Lights whose sphere of influence intersects the camera frustum.
   /// Computed once per [prepareRenderQueue] call and shared by all render items.
@@ -30,15 +30,15 @@ class M3RenderContext {
     M3Camera viewer, {
     bool bOnlyOpaque = false,
     M3PlanarReflection? excludeReflection,
-    Set<M3Entity>? excludeEntities,
+    M3Texture? excludeCubemap,
   }) {
     // reset queues
-    opaque.clear();
-    masked.clear();
-    transparent.clear();
+    queueOpaque.clear();
+    queueMasked.clear();
+    queueTransparent.clear();
 
-    planarReflection.clear();
-    reflectionProbe.clear();
+    queuePlanarReflection.clear();
+    queueReflectionProbe.clear();
 
     // store scene, viewer
     _scene = scene;
@@ -72,7 +72,7 @@ class M3RenderContext {
     // 1. Collect phase: Cull and categorize into queues
     for (final entity in scene.entities) {
       // exclude specific entities
-      if (excludeEntities != null && excludeEntities.contains(entity)) {
+      if (excludeCubemap != null && entity.mesh.subMeshes.any((sub) => sub.mtr.reflectionCubemap == excludeCubemap)) {
         continue;
       }
 
@@ -130,41 +130,59 @@ class M3RenderContext {
         // 1-1. Collect for opacity / masked / transparency
         if (sub.mtr.alphaMode == M3AlphaMode.blend) {
           if (!bOnlyOpaque) {
-            transparent.add(item);
+            queueTransparent.add(item);
           }
         } else if (sub.mtr.alphaMode == M3AlphaMode.mask) {
-          masked.add(item);
+          queueMasked.add(item);
         } else {
-          opaque.add(item);
+          queueOpaque.add(item);
         }
 
         // 1-2. Collect for reflection
         if (sub.mtr.reflection > 0.0) {
           if (sub.mtr.planarReflection != null) {
-            planarReflection.add(item); // planar mode: for mirror
+            queuePlanarReflection.add(item); // planar mode: for mirror
           } else {
-            reflectionProbe.add(item); // cubemap mode: for reflection probe
+            queueReflectionProbe.add(item); // cubemap mode: for reflection probe
           }
         }
       }
     }
     // 2. Sort opaque and masked (Front-to-Back for Early-Z)
-    opaque.sortOpaque();
-    masked.sortOpaque();
+    queueOpaque.sortOpaque();
+    queueMasked.sortOpaque();
+
+    // Build instanced batches for opaque and masked queues
+    queueOpaque.buildBatches();
+    queueMasked.buildBatches();
+
     if (bOnlyOpaque) {
       return; // remark it: produce some shore effect
     }
 
     // 3. Sort transparent
-    transparent.sortTransparent();
+    queueTransparent.sortTransparent();
+    queueTransparent.buildBatches();
+
+    // 4. reflection batch
+    queuePlanarReflection.buildBatches();
+    queueReflectionProbe.buildBatches();
+
+    if (stats.enabled) {
+      stats.batchDrawCalls += queueOpaque.batches.length;
+      stats.batchDrawCalls += queueMasked.batches.length;
+      stats.batchDrawCalls += queueTransparent.batches.length;
+      stats.batchDrawCalls += queuePlanarReflection.batches.length;
+      stats.batchDrawCalls += queueReflectionProbe.batches.length;
+    }
   }
 
   bool needsPlanarReflectionPass() {
-    return planarReflection.items.any((item) => item.subMesh.mtr.planarReflection != null);
+    return queuePlanarReflection.items.any((item) => item.subMesh.mtr.planarReflection != null);
   }
 
   bool needsReflectionProbePass() {
-    return reflectionProbe.items.any((item) => item.entity.getProbe() != null);
+    return queueReflectionProbe.items.any((item) => item.subMesh.mtr.reflectionCubemap != null);
   }
 
   /// render all render queues: solid color pass
@@ -178,18 +196,18 @@ class M3RenderContext {
     gl.depthMask(true);
 
     // (1/3) Opaque objects
-    _executeQueue(opaque, defaultProg: fallbackProg);
+    _executeQueue(queueOpaque, defaultProg: fallbackProg);
 
     // (2/3) Masked objects (alpha test / cutoff)
-    _executeQueue(masked, defaultProg: fallbackProg);
+    _executeQueue(queueMasked, defaultProg: fallbackProg);
 
     // 2. Transparent objects: Enable alpha blending, disable depth writing
-    if (!transparent.isEmpty) {
+    if (!queueTransparent.isEmpty) {
       gl.enable(WebGL.BLEND);
       gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       // (3/3) Transparent objects
-      _executeQueue(transparent, defaultProg: fallbackProg);
+      _executeQueue(queueTransparent, defaultProg: fallbackProg);
       gl.depthMask(true);
       gl.disable(WebGL.BLEND);
     }
@@ -207,17 +225,17 @@ class M3RenderContext {
     gl.depthMask(true);
 
     // (1/3) Opaque objects
-    _executeQueue(opaque, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueOpaque, defaultProg: prog, fillMode: .wireframe, useVariant: false);
 
     // (2/3) Masked objects (alpha test / cutoff)
-    _executeQueue(masked, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueMasked, defaultProg: prog, fillMode: .wireframe, useVariant: false);
 
     // 2. Transparent objects: Enable alpha blending, disable depth writing
     gl.enable(WebGL.BLEND);
     gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     // (3/3) Transparent objects
-    _executeQueue(transparent, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueTransparent, defaultProg: prog, fillMode: .wireframe, useVariant: false);
     gl.depthMask(true);
     gl.disable(WebGL.BLEND);
   }
@@ -227,11 +245,11 @@ class M3RenderContext {
   void renderDepthPass() {
     final progManager = M3AppEngine.instance.renderEngine.programs;
     // Opaque: write depth, no blending
-    _executeQueue(opaque, defaultProg: progManager.programSimple, useVariant: false);
+    _executeQueue(queueOpaque, defaultProg: progManager.programSimple, useVariant: false);
     // Masked: same depth shader but with alpha cutoff
     final progMasked = progManager.programDepthMasked;
-    if (!masked.isEmpty) {
-      _executeQueue(masked, defaultProg: progMasked, useVariant: false);
+    if (!queueMasked.isEmpty) {
+      _executeQueue(queueMasked, defaultProg: progMasked, useVariant: false);
     }
     // transparent: intentionally skipped for shadow depth
   }
@@ -252,14 +270,14 @@ class M3RenderContext {
     M3Program progProbe = progManager.programSkyboxReflect;
     final options = renderEngine.options;
     if (!options.shader.ibl) {
-      _executeQueue(reflectionProbe, defaultProg: progProbe, useVariant: false); // reflection cubemap
-      stats.reflection += reflectionProbe.items.length;
+      _executeQueue(queueReflectionProbe, defaultProg: progProbe, useVariant: false); // reflection cubemap
+      stats.reflection += queueReflectionProbe.items.length;
     }
 
     // (2/2) render planar reflection objects
     M3Program progPlanar = progManager.programMirror;
-    _executeQueue(planarReflection, defaultProg: progPlanar, useVariant: false); // planar reflection
-    stats.reflection += planarReflection.items.length;
+    _executeQueue(queuePlanarReflection, defaultProg: progPlanar, useVariant: false); // planar reflection
+    stats.reflection += queuePlanarReflection.items.length;
 
     // Restore depth state
     gl.depthMask(true);
@@ -309,18 +327,24 @@ class M3RenderContext {
 
     // Reset dynamic instance buffer and accumulate instance matrices
     instanceBuffer.reset();
-    final List<int> itemOffsets = [];
-    final List<int> itemCounts = [];
+    final List<int> batchOffsets = [];
+    final List<int> batchCounts = [];
 
-    for (final item in queue.items) {
-      if (item.entity.isInstanced && item.entity is M3InstancedMesh) {
-        final instMesh = item.entity as M3InstancedMesh;
+    for (final batch in queue.batches) {
+      final firstItem = batch.items.first;
+      if (firstItem.entity.isInstanced && firstItem.entity is M3InstancedMesh) {
+        final instMesh = firstItem.entity as M3InstancedMesh;
         final count = instMesh.instanceCount;
-        itemOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count));
-        itemCounts.add(count);
+        batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count));
+        batchCounts.add(count);
       } else {
-        itemOffsets.add(instanceBuffer.appendMatrix(item.worldMatrix));
-        itemCounts.add(1);
+        int firstOffset = -1;
+        for (final item in batch.items) {
+          final offset = instanceBuffer.appendMatrix(item.worldMatrix);
+          if (firstOffset == -1) firstOffset = offset;
+        }
+        batchOffsets.add(firstOffset);
+        batchCounts.add(batch.items.length);
       }
     }
     instanceBuffer.upload();
@@ -328,15 +352,16 @@ class M3RenderContext {
     // track cull face state (default is cull face enabled)
     bool cullFaceEnabled = true;
 
-    for (int i = 0; i < queue.items.length; i++) {
-      final item = queue.items[i];
-      final instOffset = itemOffsets[i];
-      final instCount = itemCounts[i];
+    for (int i = 0; i < queue.batches.length; i++) {
+      final batch = queue.batches[i];
+      final instOffset = batchOffsets[i];
+      final instCount = batchCounts[i];
+      final representativeItem = batch.items.first;
 
-      // Switch program when variant key changes (items are pre-sorted by variantKey)
+      // Switch program when variant key changes
       if (useVariant) {
-        if (item.variantKey != currentVariantKey || currentProg == null) {
-          currentVariantKey = item.variantKey;
+        if (batch.variantKey != currentVariantKey || currentProg == null) {
+          currentVariantKey = batch.variantKey;
           final prog = progManager.getLightingProgramByVariant(currentVariantKey);
           bindProgram(prog);
           prog.setEnvironmentMap(currentCubemap);
@@ -344,9 +369,9 @@ class M3RenderContext {
       }
 
       final prog = currentProg!;
-      final sub = item.subMesh;
-      final entity = item.entity;
-      final nextCubemap = entity.getProbe()?.cubemapTexture ?? defaultCubemap;
+      final sub = representativeItem.subMesh;
+      final entity = representativeItem.entity;
+      final nextCubemap = sub.mtr.reflectionCubemap ?? defaultCubemap;
 
       // toggle CULL_FACE per material
       final shouldCull = !sub.mtr.doubleSided;
@@ -377,7 +402,7 @@ class M3RenderContext {
         }
       }
 
-      prog.setMatrices(_viewer, item.worldMatrix);
+      prog.setMatrices(_viewer, representativeItem.worldMatrix);
       prog.setMaterial(mtrOverride, colorOverride);
       prog.setSkinning(entity.mesh.skin);
 
@@ -386,11 +411,9 @@ class M3RenderContext {
         prog.setEnvironmentMap(currentCubemap);
       }
 
-      // Bind instance attributes with the proper buffer offset for this item
-
-      // instanceBuffer.bindAttributes(instanceOffset: instOffset);
-      sub.geom.setInstanceBuffer(instanceBuffer.bindAttributes, instanceOffset: instOffset);
-      sub.geom.drawInstanced(prog, instanceCount: instCount, fillMode: fillMode);
+      // Bind instance attributes with the proper buffer offset for this batch
+      batch.geom.setInstanceBuffer(instanceBuffer.bindAttributes, instanceOffset: instOffset);
+      batch.geom.drawInstanced(instanceCount: instCount, fillMode: fillMode);
     }
 
     instanceBuffer.unbindAttributes();
