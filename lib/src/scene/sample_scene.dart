@@ -126,7 +126,7 @@ class MassiveScene extends M3Scene {
 
     camera.setEuler(-pi * 0.3, -pi * 0.36, 0, distance: 60);
 
-    final mtr = M3Material()..diffuse = Vector4(0.0, 1.0, 0.0, 1.0);
+    final mtr = M3Material();
     final sphereGeom = M3Resources.unitSphere;
     final int count = 16;
     for (int i = 0; i < count; i++) {
@@ -141,12 +141,15 @@ class MassiveScene extends M3Scene {
           double yaw = pi / 30.0 * k;
 
           final ball = addMesh(M3Mesh(sphereGeom, material: mtr), Vector3(x, y, z));
-          final cube = addMesh(M3Mesh(M3Resources.unitCube), Vector3(x + 1, y + 1, z + 1));
+          final cube = addMesh(M3Mesh(M3Resources.unitCube, material: mtr), Vector3(x + 1, y + 1, z + 1));
+          double r = (i.toDouble() + 1) / count;
+          double g = (j.toDouble() + 1) / count;
+          double b = (k.toDouble() + 1) / count;
           ball
-            ..color = Vector4(0.0, 1.0, 0.0, 1.0)
+            ..color = Vector4(r, g, b, 1.0)
             ..rotation.setEuler(roll, pitch, yaw);
           cube
-            ..color = Vector4(0.0, 1.0, 1.0, 1.0)
+            ..color = Vector4(b, g, r, 1.0)
             ..rotation.setEuler(roll, pitch, yaw);
         }
       }
@@ -164,5 +167,19 @@ class MassiveScene extends M3Scene {
 
     // 02: sample cubemap
     skybox = M3Skybox(M3Texture.createSampleCubemap());
+  }
+
+  @override
+  void update(double delta) {
+    super.update(delta);
+
+    double sec = totalTime;
+    for (final entity in entities) {
+      final yaw = pi / 120;
+      if (entity.mesh.subMeshes[0].geom.name == "Box") {
+        Quaternion quatRot = Quaternion.identity()..setEuler(yaw, 0, 0);
+        entity.rotation = entity.rotation * quatRot;
+      }
+    }
   }
 }

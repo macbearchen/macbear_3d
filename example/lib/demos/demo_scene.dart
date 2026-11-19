@@ -118,8 +118,7 @@ class DemoScene extends M3Scene {
       ..setMatte();
     // 02-3: orbit around
     final meshCube = M3Mesh(M3Resources.unitCube, material: mtrCube);
-    final cylinder = M3SubMesh(M3Resources.unitCylinder, material: mtrRed);
-    cylinder.localMatrix.scaleByVector3(Vector3(0.5, 0.5, 4));
+    final cylinder = M3SubMesh(M3CylinderGeom(topRadius: 0.2, bottomRadius: 0.3, height: 2), material: mtrRed);
     meshCube.subMeshes.add(cylinder);
     return meshCube;
   }

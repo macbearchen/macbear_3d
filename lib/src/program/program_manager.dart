@@ -42,6 +42,7 @@ class M3ProgramManager {
   late M3ProgramEye programSkyboxReflect;
 
   // depth-only masked: skinning + alpha test (for shadow depth pass)
+  late M3Program programDepth;
   late M3Program programDepthMasked;
   // with lighting
   late M3ProgramLighting programSimpleLighting;
@@ -109,7 +110,11 @@ class M3ProgramManager {
     programMirror = M3Program(SkinningVS_glsl + Simple_vert, Mirror_frag, reflectionType: M3ReflectionType.planar);
 
     // depth-only masked: skinning + alpha test (for shadow depth pass)
-    programDepthMasked = M3Program(SkinningVS_glsl + DepthMasked_vert, '#define ENABLE_ALPHA_TEST \n$DepthMasked_frag');
+    String vsDepth = SkinningVS_glsl + DepthMasked_vert;
+    String fsDepth = DepthMasked_frag;
+    programDepth = M3Program(vsDepth, fsDepth);
+    programDepth.name = 'Depth';
+    programDepthMasked = M3Program('#define ENABLE_ALPHA_TEST \n$vsDepth', '#define ENABLE_ALPHA_TEST \n$fsDepth');
     programDepthMasked.name = 'DepthMasked';
 
     // lighting related programs
@@ -299,8 +304,10 @@ class M3ProgramManager {
     programWater.dispose();
     programWaterCSM.dispose();
     programSkyboxReflect.dispose();
-    programDepthMasked.dispose();
     programSimpleLighting.dispose();
+    // shadow depth programs
+    programDepth.dispose();
+    programDepthMasked.dispose();
 
     // lighting related programs
     programTexture.dispose();

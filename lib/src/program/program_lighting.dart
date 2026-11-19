@@ -1,7 +1,7 @@
 part of 'program.dart';
 
 /// lighting program: lighting + fog
-class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3FogShader {
+class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3MaterialShader, M3FogShader {
   M3ProgramLighting(super.strVert, super.strFrag, {super.reflectionType});
 
   @override
@@ -9,6 +9,7 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3FogShader 
     super.initLocation();
 
     initLightingLocation(program);
+    initMaterialLocation(program);
     initFogLocation(program);
   }
 
@@ -32,7 +33,10 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3FogShader 
   void setMaterial(M3Material mtr, Vector4 color) {
     super.setMaterial(mtr, color);
 
-    Vector4 outDiffuse = M3Light.blendRGBA(mtr.diffuse, color);
+    setMaterialShader(mtr, color);
+
+    // Vector4 outDiffuse = M3Light.blendRGBA(mtr.diffuse, color);
+    Vector4 outDiffuse = mtr.diffuse;
 
     // ambient: RGB
     if (M3Program.isLocationValid(uniformAmbient)) {

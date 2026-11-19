@@ -149,8 +149,9 @@ class M3RenderContext {
       }
     }
     // 2. Sort opaque and masked (Front-to-Back for Early-Z)
-    queueOpaque.sortOpaque();
-    queueMasked.sortOpaque();
+    // Macbear note: For Instancing, NOT call sortOpaque() to improve performance.
+    // queueOpaque.sortOpaque();
+    // queueMasked.sortOpaque();
 
     // Build instanced batches for opaque and masked queues
     queueOpaque.buildBatches();
@@ -186,9 +187,10 @@ class M3RenderContext {
   }
 
   /// render all render queues: solid color pass
-  void renderColorPass([M3Program? fallbackProg]) {
+  void renderColorPass(M3Program prog) {
     final renderEngine = M3AppEngine.instance.renderEngine;
     final gl = renderEngine.gl;
+    final bool useVariant = prog is M3ProgramLighting;
 
     // 1. Opaque & Masked: Disable blending, enable depth writing
     gl.disable(WebGL.BLEND);
@@ -196,10 +198,10 @@ class M3RenderContext {
     gl.depthMask(true);
 
     // (1/3) Opaque objects
-    _executeQueue(queueOpaque, defaultProg: fallbackProg);
+    _executeQueue(queueOpaque, prog, useVariant: useVariant);
 
     // (2/3) Masked objects (alpha test / cutoff)
-    _executeQueue(queueMasked, defaultProg: fallbackProg);
+    _executeQueue(queueMasked, prog, useVariant: useVariant);
 
     // 2. Transparent objects: Enable alpha blending, disable depth writing
     if (!queueTransparent.isEmpty) {
@@ -207,7 +209,7 @@ class M3RenderContext {
       gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       // (3/3) Transparent objects
-      _executeQueue(queueTransparent, defaultProg: fallbackProg);
+      _executeQueue(queueTransparent, prog, useVariant: useVariant);
       gl.depthMask(true);
       gl.disable(WebGL.BLEND);
     }
@@ -225,17 +227,17 @@ class M3RenderContext {
     gl.depthMask(true);
 
     // (1/3) Opaque objects
-    _executeQueue(queueOpaque, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueOpaque, prog, fillMode: .wireframe, useVariant: false);
 
     // (2/3) Masked objects (alpha test / cutoff)
-    _executeQueue(queueMasked, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueMasked, prog, fillMode: .wireframe, useVariant: false);
 
     // 2. Transparent objects: Enable alpha blending, disable depth writing
     gl.enable(WebGL.BLEND);
     gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     // (3/3) Transparent objects
-    _executeQueue(queueTransparent, defaultProg: prog, fillMode: .wireframe, useVariant: false);
+    _executeQueue(queueTransparent, prog, fillMode: .wireframe, useVariant: false);
     gl.depthMask(true);
     gl.disable(WebGL.BLEND);
   }
@@ -243,14 +245,11 @@ class M3RenderContext {
   /// Depth-only pass: opaque + masked with skinning + alpha test.
   /// Used by shadow map rendering — transparent objects are intentionally excluded.
   void renderDepthPass() {
-    final progManager = M3AppEngine.instance.renderEngine.programs;
+    final progs = M3AppEngine.instance.renderEngine.programs;
     // Opaque: write depth, no blending
-    _executeQueue(queueOpaque, defaultProg: progManager.programSimple, useVariant: false);
+    _executeQueue(queueOpaque, progs.programDepth, useVariant: false);
     // Masked: same depth shader but with alpha cutoff
-    final progMasked = progManager.programDepthMasked;
-    if (!queueMasked.isEmpty) {
-      _executeQueue(queueMasked, defaultProg: progMasked, useVariant: false);
-    }
+    _executeQueue(queueMasked, progs.programDepthMasked, useVariant: false);
     // transparent: intentionally skipped for shadow depth
   }
 
@@ -270,13 +269,13 @@ class M3RenderContext {
     M3Program progProbe = progManager.programSkyboxReflect;
     final options = renderEngine.options;
     if (!options.shader.ibl) {
-      _executeQueue(queueReflectionProbe, defaultProg: progProbe, useVariant: false); // reflection cubemap
+      _executeQueue(queueReflectionProbe, progProbe, useVariant: false); // reflection cubemap
       stats.reflection += queueReflectionProbe.items.length;
     }
 
     // (2/2) render planar reflection objects
     M3Program progPlanar = progManager.programMirror;
-    _executeQueue(queuePlanarReflection, defaultProg: progPlanar, useVariant: false); // planar reflection
+    _executeQueue(queuePlanarReflection, progPlanar, useVariant: false); // planar reflection
     stats.reflection += queuePlanarReflection.items.length;
 
     // Restore depth state
@@ -286,12 +285,7 @@ class M3RenderContext {
   }
 
   /// execute queue with shader, switching among the 8 variant keys when [useVariant] is true.
-  void _executeQueue(
-    M3RenderQueue queue, {
-    M3Program? defaultProg,
-    M3FillMode fillMode = .solid,
-    bool useVariant = true,
-  }) {
+  void _executeQueue(M3RenderQueue queue, M3Program prog, {M3FillMode fillMode = .solid, bool useVariant = true}) {
     if (queue.isEmpty) return;
 
     final renderEngine = M3AppEngine.instance.renderEngine;
@@ -301,13 +295,13 @@ class M3RenderContext {
     M3Program? currentProg;
     int currentVariantKey = -1;
 
-    void bindProgram(M3Program prog) {
-      if (currentProg == prog) return;
-      currentProg = prog;
-      gl.useProgram(prog.program);
-      prog.applyFrameUniforms(_viewer);
-      if (prog is M3ProgramLighting) {
-        prog.applyFog(_scene); // fog supported
+    void bindProgram(M3Program p) {
+      if (currentProg == p) return;
+      currentProg = p;
+      gl.useProgram(p.program);
+      p.applyFrameUniforms(_viewer);
+      if (p is M3ProgramLighting) {
+        p.applyFog(_scene); // fog supported
       }
     }
 
@@ -320,7 +314,6 @@ class M3RenderContext {
 
     // If not using dynamic variants, bind default program upfront
     if (!useVariant) {
-      final prog = defaultProg ?? progManager.programTexture;
       bindProgram(prog);
       prog.setEnvironmentMap(currentCubemap);
     }
@@ -335,12 +328,41 @@ class M3RenderContext {
       if (firstItem.entity.isInstanced && firstItem.entity is M3InstancedMesh) {
         final instMesh = firstItem.entity as M3InstancedMesh;
         final count = instMesh.instanceCount;
-        batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count));
+        final meshColors = instMesh.colorsData;
+        if (meshColors != null) {
+          // Pre-interleave 12 floats matrix + 4 floats color
+          final interleaved = Float32List(count * M3InstanceBuffer.floatsPerInstance);
+          final mats = instMesh.matricesData;
+          for (int c = 0; c < count; c++) {
+            final srcM = c * 12;
+            final srcC = c * 4;
+            final dst = c * M3InstanceBuffer.floatsPerInstance;
+            for (int m = 0; m < 12; m++) {
+              interleaved[dst + m] = mats[srcM + m];
+            }
+            interleaved[dst + 12] = meshColors[srcC + 0];
+            interleaved[dst + 13] = meshColors[srcC + 1];
+            interleaved[dst + 14] = meshColors[srcC + 2];
+            interleaved[dst + 15] = meshColors[srcC + 3];
+          }
+          batchOffsets.add(instanceBuffer.appendInstancesData(interleaved, count));
+        } else {
+          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: instMesh.color));
+        }
         batchCounts.add(count);
       } else {
         int firstOffset = -1;
+        double alpha = 1.0;
+        Vector4 colorItem = Vector4.all(1.0);
+        if (prog.reflectionType != M3ReflectionType.none) {
+          alpha = batch.mtr.reflection;
+        }
+
         for (final item in batch.items) {
-          final offset = instanceBuffer.appendMatrix(item.worldMatrix);
+          colorItem.setFrom(item.entity.color);
+          colorItem.multiply(batch.mtr.diffuse);
+          colorItem.a *= alpha;
+          final offset = instanceBuffer.appendMatrix(item.worldMatrix, color: colorItem);
           if (firstOffset == -1) firstOffset = offset;
         }
         batchOffsets.add(firstOffset);

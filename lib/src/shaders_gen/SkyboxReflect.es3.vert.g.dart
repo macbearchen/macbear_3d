@@ -13,9 +13,9 @@ layout(location = 2) in mediump vec3 inNormal;
 #endif // ENABLE_SKINNING
 
 // 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
-layout(location = 7) in highp vec4 inModelRow0;
-layout(location = 8) in highp vec4 inModelRow1;
-layout(location = 9) in highp vec4 inModelRow2;
+layout(location = 7) in highp vec4 instModelRow0;
+layout(location = 8) in highp vec4 instModelRow1;
+layout(location = 9) in highp vec4 instModelRow2;
 
 // object space
 uniform mediump vec3 uEyePos;	// eye as camera origin
@@ -40,10 +40,10 @@ void main(void)
 #endif // ENABLE_SKINNING
 
     highp mat4 modelMat = mat4(
-        vec4(inModelRow0.x, inModelRow1.x, inModelRow2.x, 0.0),
-        vec4(inModelRow0.y, inModelRow1.y, inModelRow2.y, 0.0),
-        vec4(inModelRow0.z, inModelRow1.z, inModelRow2.z, 0.0),
-        vec4(inModelRow0.w, inModelRow1.w, inModelRow2.w, 1.0)
+        vec4(instModelRow0.x, instModelRow1.x, instModelRow2.x, 0.0),
+        vec4(instModelRow0.y, instModelRow1.y, instModelRow2.y, 0.0),
+        vec4(instModelRow0.z, instModelRow1.z, instModelRow2.z, 0.0),
+        vec4(instModelRow0.w, instModelRow1.w, instModelRow2.w, 1.0)
     );
 
     // world space position and normal

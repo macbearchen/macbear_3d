@@ -20,6 +20,8 @@ class BaseScene extends M3Scene {
   late final RapierWorld world;
   late final M3RigidBody rbGround;
 
+  final mtr = M3Material();
+
   // 通用的靜態工廠方法
   static T createPhysicsScene<T extends BaseScene>(T Function(M3PhysicsSystem) sceneFactory) {
     final rapierEngine = M3RapierPhysicsEngine();
@@ -53,10 +55,10 @@ class BaseScene extends M3Scene {
   }
 
   M3Mesh createPendulum(double radius, double length) {
-    final pendulumMesh = M3Mesh(M3Resources.unitSphere);
+    final pendulumMesh = M3Mesh(M3Resources.unitSphere, material: mtr);
     pendulumMesh.subMeshes[0].localMatrix.scaleByVector3(Vector3.all(radius / 0.5));
 
-    final rodPart = M3SubMesh(M3Resources.unitCube);
+    final rodPart = M3SubMesh(M3Resources.unitCube, material: mtr);
     rodPart.localMatrix = Matrix4.compose(Vector3(0, 0, length / 2), Quaternion.identity(), Vector3(0.1, 0.1, length));
     pendulumMesh.subMeshes.add(rodPart);
 
@@ -66,13 +68,13 @@ class BaseScene extends M3Scene {
   // ── Ground ──────────────────────────────────────────────────────────────────
   M3RigidBody addGround() {
     M3Texture texGrid = M3Texture.createCheckerboard(size: 10);
-    M3Material mtr = M3Material();
-    mtr.diffuseTexture = texGrid;
+    M3Material mtrGround = M3Material();
+    mtrGround.diffuseTexture = texGrid;
 
     const hs = 10.0;
     // Fixed physics floor — top surface sits at z = 0
     final rb = physicsSystem.addBox(hs, hs, 0.5, desc: M3RigidBodyDesc.fixed()..position = Vector3(0, 0, -0.5));
-    final floor = addMesh(M3Mesh(M3PlaneGeom(hs * 2, hs * 2), material: mtr), Vector3(0, 0, 0));
+    final floor = addMesh(M3Mesh(M3PlaneGeom(hs * 2, hs * 2), material: mtrGround), Vector3(0, 0, 0));
     floor.mesh.subMeshes[0].localMatrix.setTranslation(Vector3(0, 0, 0.5));
     floor.color = Colors.limeGreen;
     physicsSystem.attachEntity(floor, rb);
@@ -100,7 +102,7 @@ class BaseScene extends M3Scene {
 
   void addRope(int numSegments, Vector3 startPos) {
     final List<RigidBody> rbRopes = [];
-    final ropeMesh = M3Mesh(M3BoxGeom(1, 0.4, 0.4));
+    final ropeMesh = M3Mesh(M3BoxGeom(1, 0.4, 0.4), material: mtr);
     // Rope Joint
     final hookPos = Vector3(-0.5, 0, 0);
     for (int i = 0; i < numSegments; i++) {

@@ -3,7 +3,8 @@ import '../m3_internal.dart';
 
 /// An entity representing multiple instances of a mesh drawn in a single draw call.
 ///
-/// Each instance has its own transform matrix stored in a contiguous [Float32List] buffer.
+/// Each instance has its own transform matrix stored in a contiguous [Float32List] buffer,
+/// and an optional per-instance color stored in [colorsData].
 class M3InstancedMesh extends M3Entity {
   final int maxInstances;
   int _instanceCount;
@@ -12,6 +13,11 @@ class M3InstancedMesh extends M3Entity {
   /// Packed matrix buffer: 12 floats per instance (row-major 3x4).
   final Float32List _matricesData;
   Float32List get matricesData => _matricesData;
+
+  /// Packed color buffer: 4 floats per instance (RGBA).
+  /// Null if uniform entity color is used for all instances.
+  Float32List? _colorsData;
+  Float32List? get colorsData => _colorsData;
 
   bool _isBufferDirty = true;
 
@@ -25,6 +31,35 @@ class M3InstancedMesh extends M3Entity {
     // Initialize all matrices to identity
     for (int i = 0; i < maxInstances; i++) {
       setMatrixAt(i, Matrix4.identity());
+    }
+  }
+
+  /// Sets the color for a specific instance.
+  /// Allocates [_colorsData] on first use and initializes to white if not yet allocated.
+  void setColorAt(int index, Vector4 color) {
+    assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
+    if (_colorsData == null) {
+      _colorsData = Float32List(maxInstances * 4);
+      for (int i = 0; i < maxInstances * 4; i++) {
+        _colorsData![i] = 1.0;
+      }
+    }
+    final offset = index * 4;
+    _colorsData![offset + 0] = color.r;
+    _colorsData![offset + 1] = color.g;
+    _colorsData![offset + 2] = color.b;
+    _colorsData![offset + 3] = color.a;
+    _isBufferDirty = true;
+  }
+
+  /// Gets the color of a specific instance.
+  void getColorAt(int index, Vector4 out) {
+    assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
+    if (_colorsData != null) {
+      final offset = index * 4;
+      out.setValues(_colorsData![offset + 0], _colorsData![offset + 1], _colorsData![offset + 2], _colorsData![offset + 3]);
+    } else {
+      out.setFrom(color);
     }
   }
 

@@ -169,6 +169,14 @@ abstract class M3Scene {
     entities.add(entity);
   }
 
+  void removeEntity(M3Entity entity) {
+    entities.remove(entity);
+  }
+
+  void removeAllEntities() {
+    entities.clear();
+  }
+
   void setWater(M3Water water) {
     this.water = water;
     water.scene = this;

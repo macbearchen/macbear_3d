@@ -17,12 +17,11 @@ layout(location = 3) in mediump vec2 inTexCoord;
 layout(location = 6) in mediump vec4 inTangent; // xyz=tangent, w=handedness
 
 // 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
-layout(location = 7) in highp vec4 inModelRow0;
-layout(location = 8) in highp vec4 inModelRow1;
-layout(location = 9) in highp vec4 inModelRow2;
-
-// 11: instance color
-uniform mediump vec4 uColor;
+layout(location = 7) in highp vec4 instModelRow0;
+layout(location = 8) in highp vec4 instModelRow1;
+layout(location = 9) in highp vec4 instModelRow2;
+// 10: instance color
+layout(location = 10) in mediump vec4 instColor;
 
 out highp vec3 vWorldPos;       // World Space Position
 out mediump vec3 vWorldNormal;  // World Space Normal
@@ -62,10 +61,10 @@ void main(void)
 #endif // ENABLE_SKINNING
 
     highp mat4 modelMat = mat4(
-        vec4(inModelRow0.x, inModelRow1.x, inModelRow2.x, 0.0),
-        vec4(inModelRow0.y, inModelRow1.y, inModelRow2.y, 0.0),
-        vec4(inModelRow0.z, inModelRow1.z, inModelRow2.z, 0.0),
-        vec4(inModelRow0.w, inModelRow1.w, inModelRow2.w, 1.0)
+        vec4(instModelRow0.x, instModelRow1.x, instModelRow2.x, 0.0),
+        vec4(instModelRow0.y, instModelRow1.y, instModelRow2.y, 0.0),
+        vec4(instModelRow0.z, instModelRow1.z, instModelRow2.z, 0.0),
+        vec4(instModelRow0.w, instModelRow1.w, instModelRow2.w, 1.0)
     );
 
     // world space position and normal
@@ -78,7 +77,8 @@ void main(void)
 
     mediump vec3 eyeToVert = uEyePos - vWorldPos;
     highp float eyeToVertDist = length(eyeToVert);
-
+    DestinationColor = instColor;
+    
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
     mediump vec3 L = uLightDir;
     mediump vec3 E = eyeToVert / max(eyeToVertDist, 1e-4);
@@ -95,7 +95,8 @@ void main(void)
     SpecularOut = vec4(ColorSpecular.rgb * sf, 0.0);
     
     mediump float df = max(0.0, dot(vWorldNormal, L));
-    DestinationColor = vec4(ColorAmbient + ColorDiffuse.rgb * df, ColorDiffuse.a);
+    // DestinationColor = vec4(ColorAmbient + ColorDiffuse.rgb * df, ColorDiffuse.a);
+    DestinationColor = vec4(ColorAmbient + ColorDiffuse.rgb * df, ColorDiffuse.a) * DestinationColor;
 #endif // ENABLE_PIXEL_LIGHTING
     
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS)

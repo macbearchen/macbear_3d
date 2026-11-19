@@ -20,7 +20,7 @@ class M3SubMesh {
   /// World bounding volume (AABB and Sphere) for culling
   final M3Bounding worldBounding = M3Bounding();
 
-  M3SubMesh(this.geom, {M3Material? material}) : mtr = material ?? M3Constants.mtrDefault;
+  M3SubMesh(this.geom, {M3Material? material}) : mtr = material ?? M3Material();
 }
 
 /// Skeletal animation skin data containing bone matrices and inverse bind matrices.

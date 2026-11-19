@@ -33,6 +33,7 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 in highp vec3 vWorldPos;     	// World Space Position
 in mediump vec3 vWorldNormal;   // World Space Normal
 
+in mediump vec4 DestinationColor;
 
 #ifdef ENABLE_PIXEL_LIGHTING
 
@@ -42,16 +43,15 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
 #else
 // per-vertex lighting
 in mediump vec4 SpecularOut;	// separate specular added
-in mediump vec4 DestinationColor;
 
 // no pre-multiply alpha
 // lit result by per-vertex
 mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump float litFactor)
 {
 	// unlit = ambient only
-	mediump vec4 ambient = diffuse * vec4(ColorAmbient, DestinationColor.a);
+	mediump vec4 ambient = vec4(diffuse.rgb * ColorAmbient, diffuse.a);
 	// lit = diffuse + specular
-	mediump vec4 resultLit = diffuse * DestinationColor;
+	mediump vec4 resultLit = diffuse;
 	resultLit.rgb += SpecularOut.rgb;
 	return mix(ambient, resultLit, litFactor);
 }
@@ -111,7 +111,7 @@ void main(void)
 #endif // ENABLE_NORMALMAP
 
 	SurfaceGeometry geo = SurfaceGeometry(vWorldPos, N);
-    mediump vec4 diffuse = ColorDiffuse * texResult;
+    mediump vec4 diffuse = texResult * DestinationColor;
 
 	////////// shadow map //////////
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS) || defined(ENABLE_SHADOW_CSM_FS)

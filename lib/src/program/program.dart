@@ -11,6 +11,7 @@ part 'program_shadowmap.dart';
 part 'program_water.dart';
 part 'shader/fog_shader.dart';
 part 'shader/lighting_shader.dart';
+part 'shader/material_shader.dart';
 part 'shader/shadow_shader.dart';
 part 'shader/water_shader.dart';
 
@@ -71,11 +72,7 @@ class M3Program {
 
   late UniformLocation uniformTexMatrix; // "uTexMatrix" for texture-matrix
   late UniformLocation uniformSamplerDiffuse; // texture "SamplerDiffuse"
-  late UniformLocation uniformSamplerNormal; // texture "SamplerNormal"
-  late UniformLocation uniformSamplerORM; // texture "SamplerORM"
-  late UniformLocation uniformSamplerEmissive; // texture "SamplerEmissive"
-  late UniformLocation uniformColorEmissive; // "ColorEmissive" for emissive factor
-  late UniformLocation uniformNormalScale; // "uNormalScale" for normal-scale factor
+  // Physically Based Rendering
   late UniformLocation uniformParamPBR; // x: Metallic, y: Roughness, z: Mipmap-level, w: Ambient-Occlusion-strength
   late UniformLocation uniformSamplerEnvironment;
 
@@ -107,6 +104,7 @@ class M3Program {
   static const int locBoneWeight = 5;
   static const int locTangent = 6;
   static const int locInstance = 7; // 7, 8, 9
+  static const int locInstanceColor = 10; // 10: instance color
 
   /// Compiles and links a shader program from vertex and fragment sources.
   M3Program(String strVert, String strFrag, {this.reflectionType = M3ReflectionType.none}) {
@@ -223,11 +221,6 @@ class M3Program {
 
     uniformTexMatrix = gl.getUniformLocation(program, "uTexMatrix");
     uniformSamplerDiffuse = gl.getUniformLocation(program, "SamplerDiffuse");
-    uniformSamplerNormal = gl.getUniformLocation(program, "SamplerNormal");
-    uniformSamplerORM = gl.getUniformLocation(program, "SamplerORM");
-    uniformSamplerEmissive = gl.getUniformLocation(program, "SamplerEmissive");
-    uniformColorEmissive = gl.getUniformLocation(program, "ColorEmissive");
-    uniformNormalScale = gl.getUniformLocation(program, "uNormalScale");
     uniformParamPBR = gl.getUniformLocation(program, "uParamPBR");
     uniformSamplerEnvironment = gl.getUniformLocation(program, "SamplerEnvironment");
 
@@ -240,10 +233,6 @@ class M3Program {
 
     if (M3Program.isLocationValid(uniformAlphaCutoff)) {
       gl.uniform1f(uniformAlphaCutoff, 0.5);
-    }
-
-    if (M3Program.isLocationValid(uniformColorEmissive)) {
-      gl.uniform3f(uniformColorEmissive, 0.0, 0.0, 0.0);
     }
 
     // vertex-attrib
@@ -265,24 +254,6 @@ class M3Program {
       // defaults to zero anyway, but good practice.
       gl.activeTexture(WebGL.TEXTURE0);
       gl.uniform1i(uniformSamplerDiffuse, 0); // GL_TEXTURE0 for active-texture
-    }
-
-    if (isLocationValid(uniformSamplerNormal)) {
-      gl.activeTexture(WebGL.TEXTURE1);
-      gl.uniform1i(uniformSamplerNormal, 1); // GL_TEXTURE1 for normal map
-      gl.activeTexture(WebGL.TEXTURE0);
-    }
-
-    if (isLocationValid(uniformSamplerORM)) {
-      gl.activeTexture(WebGL.TEXTURE5);
-      gl.uniform1i(uniformSamplerORM, 5); // GL_TEXTURE5 for ORM map
-      gl.activeTexture(WebGL.TEXTURE0);
-    }
-
-    if (isLocationValid(uniformSamplerEmissive)) {
-      gl.activeTexture(WebGL.TEXTURE6);
-      gl.uniform1i(uniformSamplerEmissive, 6); // GL_TEXTURE6 for emissive map
-      gl.activeTexture(WebGL.TEXTURE0);
     }
   }
 
@@ -368,33 +339,6 @@ class M3Program {
     if (isLocationValid(uniformSamplerDiffuse)) {
       gl.activeTexture(WebGL.TEXTURE0);
       mtr.diffuseTexture.bind(); // 2D texture only; Cubemap use setEnvironmentMap()
-    }
-
-    // normal-texture: GL_TEXTURE1
-    if (isLocationValid(uniformSamplerNormal)) {
-      gl.activeTexture(WebGL.TEXTURE1);
-      (mtr.normalTexture ?? M3Resources.texDefaultNormal).bind();
-      gl.activeTexture(WebGL.TEXTURE0);
-    }
-    if (isLocationValid(uniformNormalScale)) {
-      gl.uniform1f(uniformNormalScale, mtr.normalScale);
-    }
-
-    // ORM-texture: GL_TEXTURE5
-    if (isLocationValid(uniformSamplerORM)) {
-      gl.activeTexture(WebGL.TEXTURE5);
-      (mtr.ormTexture ?? M3Resources.texDefaultORM).bind();
-      gl.activeTexture(WebGL.TEXTURE0);
-    }
-
-    // Emissive-texture: GL_TEXTURE6
-    if (isLocationValid(uniformSamplerEmissive)) {
-      gl.activeTexture(WebGL.TEXTURE6);
-      (mtr.emissiveTexture ?? M3Resources.texBlack).bind();
-      gl.activeTexture(WebGL.TEXTURE0);
-    }
-    if (isLocationValid(uniformColorEmissive)) {
-      gl.uniform3fv(uniformColorEmissive, (mtr.emissive * mtr.emissiveStrength).storage);
     }
 
     // PBR

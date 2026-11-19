@@ -74,6 +74,14 @@ class TerrainScene_06 extends DemoScene {
     final geomCylinder = M3CylinderGeom(topRadius: 0.5, bottomRadius: 1.5, height: 6, heightSegments: 2);
     final geomTorus = M3TorusGeom(2, 0.6);
 
+    // 06-3: cylinder geometry
+    final mtrCylinder = M3Material()
+      ..setMatte()
+      ..diffuseTexture = texGrid;
+
+    final mtrBox = M3Material()..diffuseTexture = texGrid;
+    final mtrTorus = M3Material()..diffuseTexture = texGrid2;
+
     for (int i = 0; i <= 10; i++) {
       final double posX = i * 10 - 50;
       final double posY = 5;
@@ -94,24 +102,17 @@ class TerrainScene_06 extends DemoScene {
 
       addMesh(meshSphere, Vector3(posX, posY, posZ));
 
-      // 06-3: cylinder geometry
-      final mtrCylinder = M3Material()
-        ..setMatte()
-        ..diffuseTexture = texGrid;
-
       final meshCylinder = M3Mesh(geomCylinder, material: mtrCylinder);
       meshCylinder.name = 'CylinderMesh';
       final cylinder = addMesh(meshCylinder, Vector3(posX, posY + 5, posZ + 3))..color = Vector4(1, 1, 0, 1);
       cylinder.rotation.setEuler(rot, 0, 0);
 
       // 06-3: box geometry
-      final mtrBox = M3Material()..diffuseTexture = texGrid;
       final box = addMesh(M3Mesh(geomBox, material: mtrBox), Vector3(posX / 2, posY + 10, posZ + 2));
       box.mesh.name = 'BoxMesh';
       box.rotation.setEuler(0, 0, rot);
 
       // 06-4: torus geometry
-      final mtrTorus = M3Material()..diffuseTexture = texGrid2;
       final torus = addMesh(M3Mesh(geomTorus, material: mtrTorus), Vector3(posX, posY + 15, posZ + 1));
       torus.mesh.name = 'TorusMesh';
       torus.rotation.setEuler(0, rot, 0);

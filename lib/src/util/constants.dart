@@ -28,9 +28,6 @@ class M3Constants {
     Vector4(0.5, 0.5, 0.5, 1),
   );
 
-  // default material
-  static final M3Material mtrDefault = M3Material();
-
   // 高反射、高光集中的銀色金屬
   static final M3Material mtrMetal = M3Material()
     ..diffuse = Vector4(0.4, 0.4, 0.4, 1.0)

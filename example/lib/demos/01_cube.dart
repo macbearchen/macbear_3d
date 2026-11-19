@@ -16,15 +16,18 @@ class CubeScene_01 extends DemoScene {
     final num = 7;
     final spacingX = 2.5;
     final spacingY = 2.5;
+
+    final mtr = M3Material();
+
     // 01: box geometry
     for (int i = 0; i < num; i++) {
       for (int j = 0; j < num; j++) {
         for (int k = 0; k < 2; k++) {
           final pos = Vector3((i - num * 0.5) * spacingX, (j - num * 0.5) * spacingY, k * 1.2);
           if (k % 2 == 0) {
-            addMesh(M3Mesh(boxGeom), pos);
+            addMesh(M3Mesh(boxGeom, material: mtr), pos);
           } else {
-            addMesh(M3Mesh(M3Resources.unitSphere), pos);
+            addMesh(M3Mesh(M3Resources.unitSphere, material: mtr), pos);
           }
         }
       }

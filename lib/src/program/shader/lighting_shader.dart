@@ -4,10 +4,6 @@ part of '../program.dart';
 mixin M3LightingShader {
   RenderingContext gl = M3AppEngine.instance.renderEngine.gl;
 
-  late UniformLocation uniformAmbient; // "ColorAmbient" = inColor * LightAmbient * MaterialDiffuse
-  late UniformLocation uniformDiffuse; // "ColorDiffuse" = inColor * LightDiffuse * MaterialDiffuse
-  late UniformLocation uniformSpecular; // "ColorSpecular" = inColor * LightDiffuse * MaterialSpecular (w: Shininess)
-
   // directional light related:
   late UniformLocation uniformLightDirection; // light direction "uLightDir" (per object-space)
   late UniformLocation uniformLightColor; // light color "uLightColor"
@@ -24,10 +20,6 @@ mixin M3LightingShader {
   Vector3 _ambient = Vector3.all(0.3); // scene ambient
 
   void initLightingLocation(Program prog) {
-    uniformAmbient = gl.getUniformLocation(prog, "ColorAmbient");
-    uniformDiffuse = gl.getUniformLocation(prog, "ColorDiffuse");
-    uniformSpecular = gl.getUniformLocation(prog, "ColorSpecular");
-
     uniformLightDirection = gl.getUniformLocation(prog, "uLightDir");
     uniformLightColor = gl.getUniformLocation(prog, "uLightColor");
 
