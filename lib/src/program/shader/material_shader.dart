@@ -4,9 +4,8 @@ part of '../program.dart';
 mixin M3MaterialShader {
   RenderingContext get gl => M3AppEngine.instance.renderEngine.gl;
 
-  late UniformLocation uniformAmbient; // "ColorAmbient" = inColor * LightAmbient * MaterialDiffuse
-  late UniformLocation uniformDiffuse; // "ColorDiffuse" = inColor * LightDiffuse * MaterialDiffuse
-  late UniformLocation uniformSpecular; // "ColorSpecular" = inColor * LightDiffuse * MaterialSpecular (w: Shininess)
+  late UniformLocation uniformAmbient; // "ColorAmbient" = LightAmbient
+  late UniformLocation uniformSpecular; // "ColorSpecular" = inColor * MaterialSpecular (w: Shininess)
 
   late UniformLocation uniformSamplerNormal; // texture "SamplerNormal"
   late UniformLocation uniformSamplerORM; // texture "SamplerORM"
@@ -16,7 +15,6 @@ mixin M3MaterialShader {
 
   void initMaterialLocation(Program prog) {
     uniformAmbient = gl.getUniformLocation(prog, "ColorAmbient");
-    uniformDiffuse = gl.getUniformLocation(prog, "ColorDiffuse");
     uniformSpecular = gl.getUniformLocation(prog, "ColorSpecular");
 
     uniformSamplerNormal = gl.getUniformLocation(prog, "SamplerNormal");

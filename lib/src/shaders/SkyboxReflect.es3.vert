@@ -18,7 +18,6 @@ layout(location = 9) in highp vec4 instModelRow2;
 uniform mediump vec3 uEyePos;	// eye as camera origin
 uniform mediump vec4 uColor;
 
-out mediump vec4 DestinationColor;
 out mediump vec3 TexCoordDirOut;
 
 // space transformation
@@ -55,8 +54,6 @@ void main(void)
 	TexCoordDirOut.x = -reflectDir.x;
 	TexCoordDirOut.y = reflectDir.z;
 	TexCoordDirOut.z = -reflectDir.y;
-
-	DestinationColor = uColor;
 
     gl_Position = ViewProjection * vec4(worldPos, 1.0);
 }

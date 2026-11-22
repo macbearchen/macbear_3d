@@ -6,7 +6,7 @@ class BvhJoint {
   final Vector3 offset;
   final List<String> channels;
   final List<BvhJoint> children;
-  
+
   /// The index in the motion data row where this joint's channel values begin.
   int? channelOffset;
 
@@ -29,10 +29,10 @@ class BvhData {
   final BvhJoint root;
   final int frameCount;
   final double frameTime;
-  
+
   /// All joints in a flattened list (depth-first order).
   final List<BvhJoint> allJoints;
-  
+
   /// Motion data: frames x channel_values.
   final List<List<double>> frames;
 
@@ -47,5 +47,6 @@ class BvhData {
   double get duration => frameCount * frameTime;
 
   @override
-  String toString() => 'BvhData(joints: ${allJoints.length}, frames: $frameCount, duration: ${duration.toStringAsFixed(2)}s)';
+  String toString() =>
+      'BvhData(joints: ${allJoints.length}, frames: $frameCount, duration: ${duration.toStringAsFixed(2)}s)';
 }

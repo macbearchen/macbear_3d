@@ -138,7 +138,7 @@ class M3TerrainGeom extends M3Geom {
     localBounding.sphere.radius = Vector3(hx, hy, maxHeight).length;
   }
 
-// -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
   // fromHeightField / fromHeightmap / fromHeightmapAsset
   // -------------------------------------------------------------------------
 

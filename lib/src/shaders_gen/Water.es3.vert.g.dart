@@ -10,8 +10,6 @@ layout(location = 0) in highp vec3 inVertex;		// vertex-data
 // layout(location = 1) in lowp vec4 inColor;		// for water-color as fog in water
 layout(location = 3) in mediump vec2 inTexCoord;
 
-uniform mediump vec4 uColor;
-
 uniform highp mat4 uModel;
 // eye-space for camera-viewer
 uniform highp mat4 ModelviewProjection;
@@ -33,16 +31,12 @@ out highp vec3 eyeToObj;		// interpolate from vert to frag: must be highp in iPa
 out highp float eyeToObjDist;
 out highp vec3 vWorldPos;       // World Space Position
 
-out mediump vec4 DestinationColor;
-
 #ifdef ENABLE_FOG
 out highp float fogDist;   // distance: eye to obj-vertex
 #endif // ENABLE_FOG
 
 void main(void)
 {
-	DestinationColor = uColor;
-	
 	highp vec4 objVert = vec4(inVertex, 1.0);
 #ifdef ENABLE_SKINNING
 	if (BoneCount > 0)

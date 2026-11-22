@@ -30,16 +30,15 @@ out mediump vec4 vWorldTangent;  // xyz=world tangent, w=handedness
 #endif // ENABLE_NORMALMAP
 
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
-uniform mediump vec4 ColorDiffuse;
 uniform mediump vec4 ColorSpecular;
-out mediump vec4 SpecularOut;
 uniform mediump vec3 uLightDir; // parallel light in world space
+out mediump vec4 vLightingVert; // per-vertex lighting: rgb = specular RGB, a = diffuse factor
 #endif // ENABLE_PIXEL_LIGHTING
 
 uniform mediump vec3 ColorAmbient;
 uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 
-out mediump vec4 DestinationColor;
+flat out mediump vec4 vInstColor;
 out mediump vec2 TextureCoordOut;
 
 uniform highp mat4 ViewProjection;
@@ -77,7 +76,7 @@ void main(void)
 
     mediump vec3 eyeToVert = uEyePos - vWorldPos;
     highp float eyeToVertDist = length(eyeToVert);
-    DestinationColor = instColor;
+    vInstColor = instColor;
     
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
     mediump vec3 L = uLightDir;
@@ -92,11 +91,8 @@ void main(void)
     #endif
 
     sf = pow(sf, ColorSpecular.w);
-    SpecularOut = vec4(ColorSpecular.rgb * sf, 0.0);
-    
     mediump float df = max(0.0, dot(vWorldNormal, L));
-    // DestinationColor = vec4(ColorAmbient + ColorDiffuse.rgb * df, ColorDiffuse.a);
-    DestinationColor = vec4(ColorAmbient + ColorDiffuse.rgb * df, ColorDiffuse.a) * DestinationColor;
+    vLightingVert = vec4(ColorSpecular.rgb * sf, df);
 #endif // ENABLE_PIXEL_LIGHTING
     
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS)

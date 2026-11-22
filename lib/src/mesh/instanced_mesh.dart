@@ -57,7 +57,12 @@ class M3InstancedMesh extends M3Entity {
     assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
     if (_colorsData != null) {
       final offset = index * 4;
-      out.setValues(_colorsData![offset + 0], _colorsData![offset + 1], _colorsData![offset + 2], _colorsData![offset + 3]);
+      out.setValues(
+        _colorsData![offset + 0],
+        _colorsData![offset + 1],
+        _colorsData![offset + 2],
+        _colorsData![offset + 3],
+      );
     } else {
       out.setFrom(color);
     }

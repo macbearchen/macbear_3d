@@ -2,10 +2,10 @@
 precision mediump float;
 // Simple frag-shader ES3 //////////
 
-in mediump vec4 DestinationColor;
+flat in mediump vec4 vInstColor;
 out vec4 fragColor;
 
 void main(void)
 {
-    fragColor = DestinationColor;
+    fragColor = vInstColor;
 }

@@ -329,8 +329,9 @@ class M3RenderContext {
         final instMesh = firstItem.entity as M3InstancedMesh;
         final count = instMesh.instanceCount;
         final meshColors = instMesh.colorsData;
+        final mtrDiffuse = batch.mtr.diffuse;
         if (meshColors != null) {
-          // Pre-interleave 12 floats matrix + 4 floats color
+          // Pre-interleave 12 floats matrix + 4 floats color (pre-multiplied with material diffuse)
           final interleaved = Float32List(count * M3InstanceBuffer.floatsPerInstance);
           final mats = instMesh.matricesData;
           for (int c = 0; c < count; c++) {
@@ -340,14 +341,15 @@ class M3RenderContext {
             for (int m = 0; m < 12; m++) {
               interleaved[dst + m] = mats[srcM + m];
             }
-            interleaved[dst + 12] = meshColors[srcC + 0];
-            interleaved[dst + 13] = meshColors[srcC + 1];
-            interleaved[dst + 14] = meshColors[srcC + 2];
-            interleaved[dst + 15] = meshColors[srcC + 3];
+            interleaved[dst + 12] = meshColors[srcC + 0] * mtrDiffuse.r;
+            interleaved[dst + 13] = meshColors[srcC + 1] * mtrDiffuse.g;
+            interleaved[dst + 14] = meshColors[srcC + 2] * mtrDiffuse.b;
+            interleaved[dst + 15] = meshColors[srcC + 3] * mtrDiffuse.a;
           }
           batchOffsets.add(instanceBuffer.appendInstancesData(interleaved, count));
         } else {
-          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: instMesh.color));
+          final effectiveColor = (instMesh.color ?? Vector4.all(1.0)).clone()..multiply(mtrDiffuse);
+          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: effectiveColor));
         }
         batchCounts.add(count);
       } else {

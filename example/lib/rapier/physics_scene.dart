@@ -110,7 +110,7 @@ class PhysicsScene extends BaseScene {
         }
       }
     }
-  }  
+  }
 
   void addFan(Vector3 pos) {
     // Motorized Fan (Revolute)

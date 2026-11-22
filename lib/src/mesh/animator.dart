@@ -3,12 +3,22 @@ import 'dart:typed_data';
 import 'package:vector_math/vector_math.dart';
 import '../gltf/gltf_document.dart';
 
+class _NodeTransform {
+  final Vector3 translation;
+  final Quaternion rotation;
+  final Vector3 scale;
+
+  _NodeTransform(this.translation, this.rotation, this.scale);
+}
+
 /// Handles skeletal animation playback and keyframe interpolation.
 class M3Animator {
   final List<GltfAnimation> animations;
   final Map<int, GltfNode> nodes; // target node index to node
   final List<GltfNode>? allNodes; // optional full node list for cloned instances
+  final Map<int, _NodeTransform> _bindTransforms = {};
   int _currentAnimationIndex = 0;
+  int get currentAnimationIndex => _currentAnimationIndex;
   double _currentTime = 0.0;
   bool isPlaying = false;
   bool loop = true;
@@ -21,9 +31,43 @@ class M3Animator {
   double _fadeDuration = 0.0;
   bool get isFading => _fadeDuration > 0 && _fadeTime < _fadeDuration;
 
-  M3Animator(this.animations, this.nodes, {this.allNodes});
+  M3Animator(this.animations, this.nodes, {this.allNodes}) {
+    for (final entry in nodes.entries) {
+      _bindTransforms[entry.key] = _NodeTransform(
+        entry.value.translation.clone(),
+        entry.value.rotation.clone(),
+        entry.value.scale.clone(),
+      );
+    }
+  }
+
+  /// Restores all nodes to their original bind pose.
+  void resetPose() {
+    for (final entry in nodes.entries) {
+      final bind = _bindTransforms[entry.key];
+      if (bind != null) {
+        entry.value.translation.setFrom(bind.translation);
+        entry.value.rotation.setFrom(bind.rotation);
+        entry.value.scale.setFrom(bind.scale);
+      }
+    }
+    _updateHierarchy();
+  }
+
+  /// Stops playback, clears fade states, and resets nodes to the bind pose.
+  void stop() {
+    isPlaying = false;
+    _currentAnimationIndex = -1;
+    _prevAnimationIndex = null;
+    _fadeDuration = 0.0;
+    resetPose();
+  }
 
   void play(int index) {
+    if (index < 0 || index >= animations.length) {
+      stop();
+      return;
+    }
     _currentAnimationIndex = index;
     _currentTime = 0.0;
     isPlaying = true;
@@ -31,10 +75,15 @@ class M3Animator {
   }
 
   /// Smoothly transition to another animation over the specified duration.
+  /// If [index] is negative (e.g. -1), transitions to the idle bind pose.
   void crossFade(int index, double duration) {
     if (index == _currentAnimationIndex && !isFading) return;
     if (duration <= 0) {
-      play(index);
+      if (index < 0 || index >= animations.length) {
+        stop();
+      } else {
+        play(index);
+      }
       return;
     }
 
@@ -63,15 +112,26 @@ class M3Animator {
 
       // 1. Update previous animation (if fading)
       if (isFading && _prevAnimationIndex != null) {
-        _updateAnimation(_prevAnimationIndex!, _prevTime, weight: 1.0);
-        final anim = animations[_prevAnimationIndex!];
-        _prevTime = _advanceTime(anim, _prevTime, deltaTime);
+        if (_prevAnimationIndex! >= 0 && _prevAnimationIndex! < animations.length) {
+          _updateAnimation(_prevAnimationIndex!, _prevTime, weight: 1.0);
+          final anim = animations[_prevAnimationIndex!];
+          _prevTime = _advanceTime(anim, _prevTime, deltaTime);
+        } else {
+          _applyBindPose(weight: 1.0);
+        }
       }
 
       // 2. Update current animation (with blendWeight)
-      _updateAnimation(_currentAnimationIndex, _currentTime, weight: blendWeight);
-      final anim = animations[_currentAnimationIndex];
-      _currentTime = _advanceTime(anim, _currentTime, deltaTime);
+      if (_currentAnimationIndex >= 0 && _currentAnimationIndex < animations.length) {
+        _updateAnimation(_currentAnimationIndex, _currentTime, weight: blendWeight);
+        final anim = animations[_currentAnimationIndex];
+        _currentTime = _advanceTime(anim, _currentTime, deltaTime);
+      } else {
+        _applyBindPose(weight: blendWeight);
+        if (!isFading) {
+          isPlaying = false;
+        }
+      }
 
       if (!isFading) {
         _prevAnimationIndex = null;
@@ -79,6 +139,33 @@ class M3Animator {
     }
 
     _updateHierarchy();
+  }
+
+  void _applyBindPose({double weight = 1.0}) {
+    for (final entry in nodes.entries) {
+      final bind = _bindTransforms[entry.key];
+      if (bind == null) continue;
+      final node = entry.value;
+
+      if (weight >= 1.0) {
+        node.translation.setFrom(bind.translation);
+        node.rotation.setFrom(bind.rotation);
+        node.scale.setFrom(bind.scale);
+      } else {
+        node.translation.setValues(
+          node.translation.x + (bind.translation.x - node.translation.x) * weight,
+          node.translation.y + (bind.translation.y - node.translation.y) * weight,
+          node.translation.z + (bind.translation.z - node.translation.z) * weight,
+        );
+        node.rotation.setFrom(_slerp(node.rotation, bind.rotation, weight));
+        node.rotation.normalize();
+        node.scale.setValues(
+          node.scale.x + (bind.scale.x - node.scale.x) * weight,
+          node.scale.y + (bind.scale.y - node.scale.y) * weight,
+          node.scale.z + (bind.scale.z - node.scale.z) * weight,
+        );
+      }
+    }
   }
 
   double _advanceTime(GltfAnimation anim, double time, double deltaTime) {

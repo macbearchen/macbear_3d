@@ -8,12 +8,7 @@ class GltfAnimation {
   final List<GltfAnimationChannel> channels;
   final List<GltfAnimationSampler> samplers;
 
-  GltfAnimation({
-    required this.document,
-    required this.name,
-    required this.channels,
-    required this.samplers,
-  });
+  GltfAnimation({required this.document, required this.name, required this.channels, required this.samplers});
 
   static GltfAnimation parse(GltfDocument doc, Map<String, dynamic> json) {
     final name = json['name'] as String? ?? 'Animation';

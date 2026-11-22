@@ -8,7 +8,7 @@ layout(location = 0) in highp vec3 inVertex;		// vertex-data
 #endif // ENABLE_SKINNING
 
 uniform mediump vec4 uColor;
-out mediump vec4 DestinationColor;
+flat out mediump vec4 vInstColor;
 
 // 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
 layout(location = 7) in highp vec4 instModelRow0;
@@ -30,7 +30,7 @@ void main(void)
 	}
 #endif // ENABLE_SKINNING
 
-    DestinationColor = instColor;
+    vInstColor = instColor;
 
     highp mat4 modelMat = mat4(
         vec4(instModelRow0.x, instModelRow1.x, instModelRow2.x, 0.0),

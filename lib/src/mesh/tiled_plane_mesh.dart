@@ -133,18 +133,18 @@ class M3TiledPlaneMesh extends M3Mesh {
     bool flipFace = false,
     M3ShadingMode shading = M3ShadingMode.smooth,
   }) : this(
-          tilesX: tilesX,
-          tilesY: tilesY,
-          tileWidth: totalWidth / tilesX,
-          tileHeight: totalHeight / tilesY,
-          segmentsPerTileX: segmentsPerTileX,
-          segmentsPerTileY: segmentsPerTileY,
-          axis: axis,
-          materialBuilder: materialBuilder,
-          onVertex: onVertex,
-          flipFace: flipFace,
-          shading: shading,
-        );
+         tilesX: tilesX,
+         tilesY: tilesY,
+         tileWidth: totalWidth / tilesX,
+         tileHeight: totalHeight / tilesY,
+         segmentsPerTileX: segmentsPerTileX,
+         segmentsPerTileY: segmentsPerTileY,
+         axis: axis,
+         materialBuilder: materialBuilder,
+         onVertex: onVertex,
+         flipFace: flipFace,
+         shading: shading,
+       );
 
   /// Helper to get the submesh at tile coordinate ([tileX], [tileY]).
   M3SubMesh? getTileSubMesh(int tileX, int tileY) {

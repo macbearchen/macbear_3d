@@ -6,8 +6,7 @@ precision mediump float;
 // TexturedLighting frag-shader: ES3 //////////
 
 uniform mediump vec3 ColorAmbient;	// ambient RGB
-// material color: diffuse and specular
-uniform mediump vec4 ColorDiffuse;	// diffuse RGBA
+// material color: specular
 uniform mediump vec4 ColorSpecular;	// specular RGB, w: shininess
 uniform mediump vec3 ColorEmissive;	// emissive factor RGB
 
@@ -33,7 +32,7 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 in highp vec3 vWorldPos;     	// World Space Position
 in mediump vec3 vWorldNormal;   // World Space Normal
 
-in mediump vec4 DestinationColor;
+flat in mediump vec4 vInstColor;
 
 #ifdef ENABLE_PIXEL_LIGHTING
 
@@ -42,18 +41,17 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
 
 #else
 // per-vertex lighting
-in mediump vec4 SpecularOut;	// separate specular added
+in mediump vec4 vLightingVert; // per-vertex lighting: rgb = specular RGB, a = diffuse factor
 
 // no pre-multiply alpha
 // lit result by per-vertex
 mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump float litFactor)
 {
-	// unlit = ambient only
-	mediump vec4 ambient = vec4(diffuse.rgb * ColorAmbient, diffuse.a);
-	// lit = diffuse + specular
-	mediump vec4 resultLit = diffuse;
-	resultLit.rgb += SpecularOut.rgb;
-	return mix(ambient, resultLit, litFactor);
+	mediump vec3 ambient = diffuse.rgb * ColorAmbient;
+	mediump vec3 diffuseVert = diffuse.rgb * (vLightingVert.a * uLightColor);
+	mediump vec3 specular = vLightingVert.rgb;
+	mediump vec3 resultLit = ambient + (diffuseVert + specular) * litFactor;
+	return vec4(resultLit, diffuse.a);
 }
 #endif // ENABLE_PIXEL_LIGHTING
 
@@ -111,7 +109,7 @@ void main(void)
 #endif // ENABLE_NORMALMAP
 
 	SurfaceGeometry geo = SurfaceGeometry(vWorldPos, N);
-    mediump vec4 diffuse = texResult * DestinationColor;
+    mediump vec4 diffuse = texResult * vInstColor;
 
 	////////// shadow map //////////
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS) || defined(ENABLE_SHADOW_CSM_FS)

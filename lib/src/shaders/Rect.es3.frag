@@ -3,12 +3,12 @@ precision mediump float;
 // Rect frag-shader ES3 //////////
 
 in mediump vec2 TextureCoordOut;
-in mediump vec4 DestinationColor;
 
 uniform sampler2D SamplerDiffuse;	// GL_TEXTURE0
+uniform mediump vec4 uColor;
 out vec4 fragColor;
 
 void main(void)
 {
-    fragColor = texture(SamplerDiffuse, TextureCoordOut) * DestinationColor;
+    fragColor = texture(SamplerDiffuse, TextureCoordOut) * uColor;
 }

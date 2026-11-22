@@ -141,5 +141,4 @@ class M3PyramidGeom extends M3Geom {
       ),
     );
   }
-
 }

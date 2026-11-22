@@ -31,11 +31,7 @@ class M3BloomPass {
 
     // 1. Bright Pass extraction into bloom_ping
     _targetPing.bind();
-    M3PostProcess.drawBrightPass(
-      sceneTexture,
-      threshold: threshold,
-      softKnee: softKnee,
-    );
+    M3PostProcess.drawBrightPass(sceneTexture, threshold: threshold, softKnee: softKnee);
 
     // 2. Ping-pong Gaussian Blur (Horizontal & Vertical)
     for (int i = 0; i < blurIterations; i++) {

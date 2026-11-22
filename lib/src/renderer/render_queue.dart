@@ -66,11 +66,7 @@ class M3RenderBatch {
   final M3Geom geom;
   final int variantKey;
 
-  M3RenderBatch({
-    required this.geom,
-    required this.mtr,
-    required this.variantKey,
-  });
+  M3RenderBatch({required this.geom, required this.mtr, required this.variantKey});
 
   int get instanceCount => items.length;
 }
@@ -146,11 +142,7 @@ class M3RenderQueue {
       final bool canBatch = item.entity.mesh.skin == null && !item.entity.isInstanced;
 
       if (!canBatch) {
-        final singleBatch = M3RenderBatch(
-          geom: sub.geom,
-          mtr: sub.mtr,
-          variantKey: item.variantKey,
-        )..items.add(item);
+        final singleBatch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item);
         batches.add(singleBatch);
         continue;
       }
@@ -159,11 +151,7 @@ class M3RenderQueue {
       final key = Object.hash(sub.geom, sub.mtr, item.variantKey);
       var batch = batchMap[key];
       if (batch == null) {
-        batch = M3RenderBatch(
-          geom: sub.geom,
-          mtr: sub.mtr,
-          variantKey: item.variantKey,
-        );
+        batch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey);
         batchMap[key] = batch;
         batches.add(batch);
       }

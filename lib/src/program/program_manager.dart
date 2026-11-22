@@ -7,6 +7,7 @@ import '../shaders_gen/Rect.es3.frag.g.dart';
 import '../shaders_gen/Rect.es3.vert.g.dart';
 import '../shaders_gen/Simple.es3.frag.g.dart';
 import '../shaders_gen/Simple.es3.vert.g.dart';
+import '../shaders_gen/SimpleLighting.es3.frag.g.dart';
 import '../shaders_gen/SimpleLighting.es3.vert.g.dart';
 import '../shaders_gen/Skybox.es3.frag.g.dart';
 import '../shaders_gen/Skybox.es3.vert.g.dart';
@@ -103,7 +104,7 @@ class M3ProgramManager {
       Skybox_frag,
       reflectionType: M3ReflectionType.cubemap,
     );
-    programSimpleLighting = M3ProgramLighting(_SkinNormalVS_glsl + SimpleLighting_vert, Simple_frag);
+    programSimpleLighting = M3ProgramLighting(_SkinNormalVS_glsl + SimpleLighting_vert, SimpleLighting_frag);
 
     // plane reflection (mirror / water)
     // programMirror = M3Program(Mirror_vert, Mirror_frag);

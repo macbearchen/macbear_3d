@@ -100,6 +100,7 @@ class M3Texture {
   void allocateStorage(int width, int height) {
     texW = width;
     texH = height;
+    bind(); // ensure this texture is bound before texStorage2D
     gl.texStorage2D(target, mipLevelCount, _internalFormat, width, height);
   }
 
@@ -458,6 +459,9 @@ class M3Texture {
       return;
     }
     final pixels = byteData.buffer.asUint8List();
+    // Re-bind after the async gap — the GL binding state may have changed
+    // during the await above (e.g., the render loop bound a different texture).
+    bind();
     gl.texSubImage2D(faceTarget, 0, 0, 0, image.width, image.height, WebGL.RGBA, WebGL.UNSIGNED_BYTE, toU8List(pixels));
   }
 

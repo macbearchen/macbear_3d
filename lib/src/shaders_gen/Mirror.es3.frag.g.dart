@@ -5,7 +5,7 @@ const String Mirror_frag = r"""
 precision mediump float;
 // Mirror frag-shader //////////
 
-in mediump vec4 DestinationColor;
+flat in mediump vec4 vInstColor;
 
 uniform mediump vec4 uParamPBR; // x: Metallic, y: Roughness, z: Mipmap-level, w: Occlusion-strength
 uniform sampler2D SamplerDiffuse; // GL_TEXTURE0
@@ -18,7 +18,7 @@ void main(void)
     mediump float mipLevel = uParamPBR.y * uParamPBR.z; // Roughness * MaxMipLevel
 	mediump vec2 vTexCoord = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
 
-    fragColor = textureLod(SamplerDiffuse, vTexCoord, mipLevel) * DestinationColor;
+    fragColor = textureLod(SamplerDiffuse, vTexCoord, mipLevel) * vInstColor;
 }
 
 """;

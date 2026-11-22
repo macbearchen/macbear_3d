@@ -23,7 +23,6 @@ uniform highp mat4 ViewProjection;
 
 // color combined by light and material
 uniform mediump vec3 ColorAmbient;	// ambient RGB 
-uniform mediump vec4 ColorDiffuse;	// diffuse RGBA
 uniform mediump vec4 ColorSpecular;	// specular RGB, w: shininess
 
 // world-space
@@ -32,7 +31,7 @@ uniform mediump vec3 uLightDir; // parallel light
 uniform mediump vec3 uLightColor;  // light color RGB
 
 // shader variable: from vert to frag
-out mediump vec4 DestinationColor;
+out mediump vec4 vGouraudColor;
 
 void main(void) {
 	highp vec4 objVert = vec4(inVertex, 1.0);
@@ -66,8 +65,8 @@ void main(void) {
 	float sf = max(0.0, dot(N, H));
 	sf = pow(sf, ColorSpecular.w);
 
-	DestinationColor = instColor;
-	DestinationColor.rgb *= (ColorAmbient + ColorDiffuse.rgb * df + ColorSpecular.rgb * sf);
+	vGouraudColor = instColor;
+	vGouraudColor.rgb = vGouraudColor.rgb * (ColorAmbient + vec3(df)) + ColorSpecular.rgb * sf;
 
 	gl_Position = ViewProjection * vec4(worldPos, 1.0);
 }

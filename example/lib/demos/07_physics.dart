@@ -93,7 +93,10 @@ class PhysicsScene_07 extends DemoScene {
     );
     final mtrGround = M3Material()..diffuseTexture = texGround;
     final plane = addMesh(
-      M3Mesh(M3PlaneGeom(10, 10, widthSegments: 16, heightSegments: 16, uvScale: Vector2.all(5.0)), material: mtrGround),
+      M3Mesh(
+        M3PlaneGeom(10, 10, widthSegments: 16, heightSegments: 16, uvScale: Vector2.all(5.0)),
+        material: mtrGround,
+      ),
       Vector3(0, 0, 0),
     );
   }

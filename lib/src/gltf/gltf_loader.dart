@@ -8,9 +8,9 @@ import '../m3_internal.dart';
 /// This loader supports parsing the main glTF JSON structure, handling
 /// embedded or external binary data (GLB), and loading associated textures.
 class M3GltfLoader {
-  /// Loads a glTF or GLB file from the assets folder.
-  static Future<GltfDocument> load(String path) async {
-    final bytes = await M3ResourceManager.loadBuffer(path);
+  /// Loads a glTF or GLB file from the assets folder or URL.
+  static Future<GltfDocument> load(String path, {M3DownloadProgressCallback? onProgress}) async {
+    final bytes = await M3ResourceManager.loadBuffer(path, onProgress: onProgress);
     return loadFromBytes(bytes.asUint8List(), path);
   }
 
@@ -151,8 +151,9 @@ class M3GltfLoader {
             }
           }
         }
-      } catch (e) {
+      } catch (e, st) {
         // Silent fail for textures to allow model loading even if some textures fail
+        M3Log.e('M3GltfLoader', 'Failed to load texture[$texIndex]: $e\n$st');
       }
       doc.runtimeTextures.add(tex);
     }

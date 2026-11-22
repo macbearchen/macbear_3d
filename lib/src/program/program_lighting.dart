@@ -35,18 +35,9 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3MaterialSh
 
     setMaterialShader(mtr, color);
 
-    // Vector4 outDiffuse = M3Light.blendRGBA(mtr.diffuse, color);
-    Vector4 outDiffuse = mtr.diffuse;
-
-    // ambient: RGB
+    // ambient: RGB (pure ambient light; material diffuse is pre-multiplied into instance color)
     if (M3Program.isLocationValid(uniformAmbient)) {
-      Vector3 outAmbient = M3Light.blendRGB(_ambient, outDiffuse.rgb);
-      gl.uniform3fv(uniformAmbient, outAmbient.storage);
-    }
-
-    // diffuse: RGBA
-    if (M3Program.isLocationValid(uniformDiffuse)) {
-      gl.uniform4fv(uniformDiffuse, outDiffuse.storage);
+      gl.uniform3fv(uniformAmbient, _ambient.storage);
     }
 
     // specular: RGB

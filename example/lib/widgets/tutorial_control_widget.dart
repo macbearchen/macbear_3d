@@ -160,6 +160,13 @@ class _M3TutorialControlWidgetState extends State<M3TutorialControlWidget> {
             onPressed: () => _selectAndLoad(13, InstancingDemo()),
             child: const Text('Inst', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
           ),
+          separateWidget,
+          FloatingActionButton.small(
+            heroTag: 'scene_14',
+            backgroundColor: _selectedSceneIndex == 14 ? Colors.cyan : null,
+            onPressed: () => _selectAndLoad(14, GltfDownloadScene_14()),
+            child: const Icon(Icons.cloud_download),
+          ),
         ],
       ),
     );

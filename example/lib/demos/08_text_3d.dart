@@ -82,7 +82,10 @@ class Text3DScene_08 extends DemoScene {
       ..diffuseTexture = texGround;
 
     final plane = addMesh(
-      M3Mesh(M3PlaneGeom(20, 20, widthSegments: 20, heightSegments: 20, uvScale: Vector2.all(5.0)), material: mtrGround),
+      M3Mesh(
+        M3PlaneGeom(20, 20, widthSegments: 20, heightSegments: 20, uvScale: Vector2.all(5.0)),
+        material: mtrGround,
+      ),
       Vector3(0, 0, groundZ),
     );
   }

@@ -7,7 +7,7 @@ layout(location = 0) in highp vec3 inVertex;		// vertex-data
 //in lowp vec4 inColor;		// for mirror-color
 
 uniform mediump vec4 uColor;
-out mediump vec4 DestinationColor;
+flat out mediump vec4 vInstColor;
 
 // eye-space for camera-viewer
 //uniform mat4 Projection;
@@ -31,7 +31,7 @@ void main(void)
 	}
 #endif // ENABLE_SKINNING
 
-    DestinationColor = instColor;
+    vInstColor = instColor;
 
     highp mat4 modelMat = mat4(
         vec4(instModelRow0.x, instModelRow1.x, instModelRow2.x, 0.0),

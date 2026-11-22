@@ -9,12 +9,7 @@ class GltfSkin {
   final int? inverseBindMatricesAccessor;
   final List<int> joints;
 
-  GltfSkin({
-    required this.document,
-    required this.name,
-    this.inverseBindMatricesAccessor,
-    required this.joints,
-  });
+  GltfSkin({required this.document, required this.name, this.inverseBindMatricesAccessor, required this.joints});
 
   static GltfSkin parse(GltfDocument doc, Map<String, dynamic> json) {
     return GltfSkin(

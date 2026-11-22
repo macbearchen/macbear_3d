@@ -72,8 +72,7 @@ class M3KeyboardManager {
     final primaryFocus = FocusManager.instance.primaryFocus;
     if (primaryFocus != null && primaryFocus.context != null) {
       final context = primaryFocus.context!;
-      return context.widget is EditableText ||
-          context.findAncestorWidgetOfExactType<EditableText>() != null;
+      return context.widget is EditableText || context.findAncestorWidgetOfExactType<EditableText>() != null;
     }
     return false;
   }

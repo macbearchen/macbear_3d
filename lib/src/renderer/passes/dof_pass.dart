@@ -53,4 +53,3 @@ class M3DofPass {
     );
   }
 }
-

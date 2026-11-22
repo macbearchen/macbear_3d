@@ -28,11 +28,7 @@ class GltfTexture {
   GltfTexture({this.sampler, this.source, this.name});
 
   static GltfTexture parse(Map<String, dynamic> json) {
-    return GltfTexture(
-      sampler: json['sampler'] as int?,
-      source: json['source'] as int?,
-      name: json['name'] as String?,
-    );
+    return GltfTexture(sampler: json['sampler'] as int?, source: json['source'] as int?, name: json['name'] as String?);
   }
 }
 

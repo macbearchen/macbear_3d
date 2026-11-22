@@ -121,9 +121,9 @@ class M3Mesh {
   ///
   /// Automatically detects the file format by extension (.obj, .gltf, .glb)
   /// and the source (asset or remote URL).
-  static Future<M3Mesh> load(String path) async {
+  static Future<M3Mesh> load(String path, {M3DownloadProgressCallback? onProgress}) async {
     // Centrally fetch raw bytes via ResourceManager
-    final buffer = await M3ResourceManager.loadBuffer(path);
+    final buffer = await M3ResourceManager.loadBuffer(path, onProgress: onProgress);
     if (buffer.lengthInBytes == 0) {
       M3Log.e('M3Mesh', 'Failed to load model: $path');
       final mtr = M3Material()..diffuseTexture = M3Texture.createWarningTexture();

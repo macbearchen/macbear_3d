@@ -45,12 +45,18 @@ class PrimitivesScene_03 extends DemoScene {
       Vector3(0, 2, 0),
     );
     addMesh(
-      M3Mesh(M3CylinderGeom(topRadius: 0.2, bottomRadius: 0.5, height: 1, heightSegments: 2, axis: M3Axis.x), material: mtrGrid),
+      M3Mesh(
+        M3CylinderGeom(topRadius: 0.2, bottomRadius: 0.5, height: 1, heightSegments: 2, axis: M3Axis.x),
+        material: mtrGrid,
+      ),
       Vector3(0, 2, 2),
     );
 
     addMesh(
-      M3Mesh(M3CylinderGeom(topRadius: 0.2, bottomRadius: 0.5, height: 1, heightSegments: 2, creaseAngle: 1), material: mtrGrid),
+      M3Mesh(
+        M3CylinderGeom(topRadius: 0.2, bottomRadius: 0.5, height: 1, heightSegments: 2, creaseAngle: 1),
+        material: mtrGrid,
+      ),
       Vector3(-1, 2, 0),
     );
 

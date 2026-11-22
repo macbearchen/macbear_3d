@@ -2,7 +2,7 @@ import 'demo_scene.dart';
 
 enum InstancingMode {
   instancedMesh, // Mode 1: Single M3InstancedMesh entity
-  multiEntities,  // Mode 2: Multiple M3Entity objects sharing M3Mesh
+  multiEntities, // Mode 2: Multiple M3Entity objects sharing M3Mesh
 }
 
 /// Demo demonstrating hardware instanced rendering (`drawInstanced`)
@@ -60,8 +60,7 @@ class InstancingDemo extends DemoScene {
           _instancedMesh.setColorAt(colorIdx, tempColor);
 
           // Set color for M3Entity (Mode 2)
-          final entity = M3Entity(mesh: _sharedMesh)
-            ..color = Vector4(r, g, b, 1.0);
+          final entity = M3Entity(mesh: _sharedMesh)..color = Vector4(r, g, b, 1.0);
           _multiEntities.add(entity);
 
           colorIdx++;
@@ -87,9 +86,7 @@ class InstancingDemo extends DemoScene {
   }
 
   void toggleMode() {
-    final next = mode == InstancingMode.instancedMesh
-        ? InstancingMode.multiEntities
-        : InstancingMode.instancedMesh;
+    final next = mode == InstancingMode.instancedMesh ? InstancingMode.multiEntities : InstancingMode.instancedMesh;
     _applyMode(next);
   }
 
