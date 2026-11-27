@@ -154,13 +154,13 @@ class _M3TutorialControlWidgetState extends State<M3TutorialControlWidget> {
             child: const Icon(Icons.video_library),
           ),
           separateWidget,
-          FloatingActionButton.small(
+          /*          FloatingActionButton.small(
             heroTag: 'scene_13',
             backgroundColor: _selectedSceneIndex == 13 ? Colors.cyan : null,
             onPressed: () => _selectAndLoad(13, InstancingDemo()),
             child: const Text('Inst', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
           ),
-          separateWidget,
+          separateWidget, */
           FloatingActionButton.small(
             heroTag: 'scene_14',
             backgroundColor: _selectedSceneIndex == 14 ? Colors.cyan : null,

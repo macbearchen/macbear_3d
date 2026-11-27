@@ -2,7 +2,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'demo_scene.dart';
-import 'package:macbear_3d/macbear_3d.dart';
 
 // ignore: camel_case_types
 class StarterScene_00 extends DemoScene {

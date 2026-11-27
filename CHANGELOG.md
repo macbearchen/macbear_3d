@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.0
+#### 2026-11-27
+* Add:
+  * **GPU Instanced Rendering (`M3InstancedMesh`)**: Hardware instanced rendering using `glDrawElementsInstanced` / `drawArraysInstanced`. Supports tens of thousands of instances in a single draw call with per-instance dynamic transformation matrix updates and world bounding volume calculations computed across all instances.
+  * **Dynamic Instance Buffer (`M3InstanceBuffer`)**: Unified dynamic GPU instance buffer streaming packed 3x4 affine transform matrices (`instModelRow0..2`, locations 7–9) and per-instance RGBA vertex color (`instColor`, location 10) in a 16-float stride layout.
+  * **Automatic Draw Call Batching (`M3RenderBatch`)**: Automatic instancing batching in `M3RenderQueue` for scene items sharing identical geometry, material, and shader variant key, with `batchDrawCalls` metric tracked in `M3RenderStats`.
+  * **Per-Instance Color Support**: Added `setColorAt`, `getColorAt`, and `colorsData` to `M3InstancedMesh`, allowing individual instance tinting without rebinding material uniforms.
+  * **Vertex Array Object (VAO) Management**: Full VAO lifecycle management in `M3Geom` (`_setupVAO`, `_bindVertexAttributes`, `_unbindVertexAttributes`) and standardized attribute locations across all shaders, dramatically minimizing per-frame state changes.
+  * **Uniform Buffer Object (UBO) Foundations (`M3UniformBuffer`)**: Foundations for uniform buffer objects with uniform block lookup and binding support across native FFI/EGL and WebGL 2.0.
+  * **Streaming Model Download with Progress**: Added `M3DownloadProgressCallback` to `M3ResourceManager` and `GltfLoader` with chunked HTTP streaming and real-time received/total download tracking.
+  * **Skeletal Animation Bind-Pose CrossFade**: Added bind pose caching and idle transitions in `M3Animator.crossFade` when animation index < 0, smoothly blending back to rest pose with spherical linear interpolation (`_slerp`).
+  * **Simple Lighting Shader (`SimpleLighting.es3.frag/.vert`)**: Dedicated Gouraud-shaded untextured geometry shader program and generated Dart wrapper classes.
+  * **Instancing & glTF Download Demos**: Added Demo 13 (`13_instancing.dart`, 10k animated cubes) and Demo 14 (`14_gltf_download.dart` with curated `gltf_models_data.dart` catalog).
+
+* Optimize / Refactor:
+  * **Synchronous Texture Loading (`package:image`)**: Migrated texture image loading and decoding from `ui.decodeImageFromList` to `package:image` (`img.decodeImage`), eliminating UI thread async gaps during GPU uploads. Added `M3Texture.fromPackageImages`, `updateFromPackageImage`, and direct RGBA buffer decoding in `createWoodTexture`.
+  * **World-Space Lighting Pipeline**: Migrated vertex and fragment lighting calculations from object space to world space (`vWorldPos`, `vWorldNormal`, `uEyePos`). Removed `uInvObjScale` uniform dependency across shaders and Dart program wrappers.
+  * **Water Shader & Foam Optimization**: Precomputed depth constants (z = near*far, w = far-near) in `CameraNearFar` uniform for depth linearization in `Water.es3.frag`, improved wave normal calculation, and refined shoreline foam lighting blend.
+  * **Material Shader Mixin (`M3MaterialShader`)**: Extracted common PBR and material uniform handling into reusable shader mixin.
+  * **Render Context & Canvas Viewport**: Exposed `viewport` getter in `M3RenderContext` and `renderEngine` for canvas dimension queries, and added `colorMask` protection in `M3AppEngine._render`.
+  * **Geom Drawing API Cleanup**: Simplified `M3Geom.draw` and `drawInstanced` API, and renamed `M3Geom.numIndices` to `indexCount`.
+  * **Dependencies**: Upgraded `rapier_physics` dependency to `^0.6.1`.
+
 ## 0.13.0
 #### 2026-11-04
 * Add:

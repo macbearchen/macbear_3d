@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.0
+#### 2026-11-27
+* 新增功能 (Add):
+  * **GPU 實例化渲染 (`M3InstancedMesh`)**：基於 `glDrawElementsInstanced` / `drawArraysInstanced` 實作硬體級 GPU 實例化繪製。支援在單次 Draw Call 繪製數萬個實體，具備動態變換矩陣更新與所有實體的合併包圍體計算。
+  * **動態實例緩衝區 (`M3InstanceBuffer`)**：統一動態 GPU 實例緩衝區，串流封裝 3x4 仿射變換矩陣（`instModelRow0..2`，位置 7–9）與逐實例 RGBA 頂點顏色（`instColor`，位置 10），採用 16 個浮點數步長佈局。
+  * **自動繪製批次合併 (`M3RenderBatch`)**：在 `M3RenderQueue` 中為共用幾何體、材質與著色器變體鍵的物件自動進行實例化合併繪製，並於 `M3RenderStats` 記錄 `batchDrawCalls` 效能統計。
+  * **逐實例頂點顏色支援**：在 `M3InstancedMesh` 中新增 `setColorAt`、`getColorAt` 與 `colorsData`，無需重新綁定材質 Uniform 即可為個別實例著色。
+  * **頂點陣列物件 (VAO) 生命週期管理**：在 `M3Geom` 導入完整的 VAO 管理（`_setupVAO`、`_bindVertexAttributes`、`_unbindVertexAttributes`），並標準化著色器頂點屬性位置代號，大幅減少每幀 GL 狀態切換。
+  * **Uniform 緩衝區物件 (UBO) 基礎架構 (`M3UniformBuffer`)**：建立 UBO 基礎架構，支援 Native (FFI/EGL) 與 WebGL 2.0 平台上的 Uniform Block 索引查詢與資料綁定。
+  * **串流模型下載與即時進度**：在 `M3ResourceManager` 與 `GltfLoader` 中加入 `M3DownloadProgressCallback`，支援 HTTP 分塊串流下載與即時進度追蹤。
+  * **骨架動畫綁定姿勢淡出過渡**：在 `M3Animator.crossFade` 中加入綁定姿勢快取與靜態過渡（動畫索引 < 0 時），透過球形線性插值 (`_slerp`) 平滑回歸初始綁定姿勢。
+  * **Simple Lighting 著色器 (`SimpleLighting.es3.frag/.vert`)**：新增專屬無紋理幾何體的 Gouraud 光照著色器程式與 Dart 包裝類別。
+  * **實例化與模型下載範例**：新增 Demo 13（`13_instancing.dart`，10,000 個動態方塊）與 Demo 14（`14_gltf_download.dart` 搭配精選 `gltf_models_data.dart` 模型庫）。
+
+* 優化與重構 (Optimize / Refactor):
+  * **同步紋理載入與解碼 (`package:image`)**：將紋理圖像載入與解碼自 `ui.decodeImageFromList` 遷移至 `package:image` (`img.decodeImage`)，消除 GPU 上傳期間因 UI 執行緒非同步間隔造成的延遲與狀態問題。新增 `M3Texture.fromPackageImages`、`updateFromPackageImage` 與 `createWoodTexture` 的直接 RGBA 解碼。
+  * **世界座標系光照管線**：頂點與片段著色器光照計算由物件座標空間遷移至世界座標空間（`vWorldPos`、`vWorldNormal`、`uEyePos`），移除著色器與 Dart 程式包裝中的 `uInvObjScale` 依賴。
+  * **水面著色器與泡沫優化**：在 `CameraNearFar` Uniform 預先計算深度常數（z = near*far, w = far-near）優化深度線性化，改善波浪法線計算與岸線泡沫光照混合。
+  * **材質著色器 Mixin (`M3MaterialShader`)**：將 PBR 與材質 Uniform 處理邏輯提取為通用 Mixin。
+  * **視口與畫布尺寸查詢**：在 `M3RenderContext` 與 `renderEngine` 提供 `viewport` getter，並在 `M3AppEngine._render` 加入 `colorMask` 保護避免透明合成污染。
+  * **幾何繪製 API 清理**：簡化 `M3Geom.draw` 與 `drawInstanced` API，並將 `M3Geom.numIndices` 更名為 `indexCount`。
+  * **依賴升級**：範例專案 `rapier_physics` 依賴升級至 `^0.6.1`。
+
 ## 0.13.0
 #### 2026-11-04
 * 新增功能 (Add):

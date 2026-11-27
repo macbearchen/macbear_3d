@@ -24,6 +24,14 @@ Preview the `main_all.dart` example live in your browser!
 ## Key Features
 
 ### 🚀 Core Engine
+- **GPU Instanced Rendering & Auto-Batching**: Full GPU hardware instancing support via `M3InstancedMesh` and dynamic streaming `M3InstanceBuffer`. Renders tens of thousands of instances in a single draw call with per-instance 3x4 affine transform matrices and per-instance vertex colors (`instColor`). Automatically batches items sharing identical geometry, material, and shader variant in `M3RenderQueue` (`M3RenderBatch`) with `batchDrawCalls` tracking.
+- **Vertex Array Object (VAO) Management**: Complete VAO lifecycle management in `M3Geom` and standardized shader attribute locations (`locVertex`, `locColor`, `locNormal`, `locUV`, `locBoneIndex`, `locBoneWeight`, `locTangent`, `locInstModelRow0..2`, `locInstColor`), significantly reducing per-frame GL state switching and driver overhead.
+- **Uniform Buffer Object (UBO) Foundations**: Added `M3UniformBuffer` class with uniform block lookup support across native (FFI/EGL) and Web (WebGL 2.0).
+- **Synchronous Texture Loading**: Migrated texture image loading and decoding to `package:image` (`img.decodeImage`), eliminating UI thread async gaps during GPU uploads with direct RGBA buffer decoding (`M3Texture.fromPackageImages`, `updateFromPackageImage`, `createWoodTexture`).
+- **Streaming Model Download**: Support chunked streaming model download over HTTP with real-time `M3DownloadProgressCallback` tracking (`M3ResourceManager`, glTF loader).
+- **Bind Pose Cross-Fading**: Skeletal animation transitions support smooth blending towards the rest/bind pose via spherical linear interpolation (`_slerp`).
+- **World-Space Lighting Pipeline**: Lighting calculations migrated from object space to world space (`vWorldPos`, `vWorldNormal`, `uEyePos`), simplifying vertex/fragment shader pipelines and removing `uInvObjScale` dependencies.
+- **Simple Lighting Shader**: Added dedicated `SimpleLighting.es3.frag/.vert` program for untextured geometries with Gouraud shading.
 - **Powered by ANGLE**: Direct **OpenGL ES 3.0** access via Google's ANGLE for high performance.
 - **Scene Graph**: Hierarchical architecture with **M3Node** for flexible entity transformations and multi-camera support.
 - **Resource Management**: Efficient centralized loading and caching for textures, meshes, and fonts, including `M3Resources.axisMesh` for coordinate systems.
@@ -90,7 +98,7 @@ Add `macbear_3d` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  macbear_3d: ^0.13.0
+  macbear_3d: ^0.14.0
 ```
 
 ## Usage

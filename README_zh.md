@@ -24,6 +24,14 @@
 ## 主要特性
 
 ### 🚀 核心引擎
+- **GPU 實例化渲染與自動批次處理 (GPU Instancing & Auto-Batching)**：透過 `M3InstancedMesh` 與動態串流 `M3InstanceBuffer` 實現完整的硬體級 GPU 實例化 (Instancing) 繪製。支援單次 Draw Call 繪製數萬個實體，具備逐實例 3x4 仿射變換矩陣與逐實例頂點顏色 (`instColor`)。並在 `M3RenderQueue` 中對共用幾何體、材質與著色器變體的物件進行自動合併批次處理 (`M3RenderBatch`)，並提供 `batchDrawCalls` 計數統計。
+- **頂點陣列物件 (VAO) 管理**：在 `M3Geom` 中全面導入 VAO 生命週期管理，並標準化著色器頂點屬性位置代號 (`locVertex`, `locColor`, `locNormal`, `locUV`, `locBoneIndex`, `locBoneWeight`, `locTangent`, `locInstModelRow0..2`, `locInstColor`)，大幅降低每幀 GL 狀態切換與驅動層開銷。
+- **Uniform 緩衝區物件 (UBO) 基礎架構**：新增 `M3UniformBuffer` 類別，在 Native (FFI/EGL) 與 Web (WebGL 2.0) 平台支援 Uniform Block 索引查詢與資料綁定。
+- **同步紋理載入與解碼 (Synchronous Texture Loading)**：將紋理圖像載入與解碼遷移至 `package:image` (`img.decodeImage`)，直接解碼為 RGBA 位元組緩衝區 (`M3Texture.fromPackageImages`, `updateFromPackageImage`, `createWoodTexture`)，消除 GPU 上傳期間因 UI 執行緒非同步間隔造成的延遲與狀態問題。
+- **串流模型下載與進度追蹤 (Streaming Model Download)**：支援透過 HTTP 進行分塊串流模型下載，提供即時 `M3DownloadProgressCallback` 下載進度回調 (`M3ResourceManager`、glTF 載入器)。
+- **綁定姿勢淡出過渡 (Bind Pose Cross-Fading)**：骨架動畫過渡支援球形線性插值 (`_slerp`)，當動畫切換至負索引時平滑淡出回歸初始綁定姿勢 (Bind Pose)。
+- **世界座標系光照管線 (World-Space Lighting Pipeline)**：光照計算由物件座標空間遷移至世界座標空間 (`vWorldPos`, `vWorldNormal`, `uEyePos`)，簡化著色器管線並移除 `uInvObjScale` 依賴。
+- **Simple Lighting 著色器**：新增專屬 `SimpleLighting.es3.frag/.vert` 程式，針對無紋理幾何體提供高效能 Gouraud 光照渲染。
 - **ANGLE 驅動**: 透過 Google ANGLE 直接整合 **OpenGL ES 3.0**，確保卓越性能。
 - **場景圖 (Scene Graph)**: 基於 **M3Node** 的階層式架構，提供靈活的實體轉換與多攝影機系統。
 - **資源管理**: 預建的高效集中式加載與快取機制（紋理、模型、字體），包含用於座標系的 `M3Resources.axisMesh`。
@@ -73,7 +81,7 @@
 
 ```yaml
 dependencies:
-  macbear_3d: ^0.13.0
+  macbear_3d: ^0.14.0
 ```
 
 ## 快速上手
