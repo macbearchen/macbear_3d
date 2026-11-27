@@ -1,5 +1,6 @@
 part of 'texture.dart';
 
+/// text texture, size depends on text content
 class M3TextTexture extends M3Texture {
   String text;
   TextStyle style;

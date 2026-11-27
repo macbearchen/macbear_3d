@@ -194,7 +194,7 @@ class M3RenderContext {
 
     // 1. Opaque & Masked: Disable blending, enable depth writing
     gl.disable(WebGL.BLEND);
-    gl.blendFunc(WebGL.ONE, WebGL.ONE);
+    gl.blendFunc(WebGL.ONE, WebGL.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(true);
 
     // (1/3) Opaque objects
@@ -262,7 +262,7 @@ class M3RenderContext {
     gl.depthFunc(WebGL.EQUAL); // Match exactly from 1st pass
     gl.depthMask(false); // Don't write to depth buffer in blending pass
     gl.enable(WebGL.BLEND);
-    gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // alpha blending
+    gl.blendFunc(WebGL.ONE, WebGL.ONE_MINUS_SRC_ALPHA); // alpha blending
 
     final stats = renderEngine.stats;
     // (1/2) render reflection probe objects

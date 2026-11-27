@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart' hide Matrix4;
 
 // Macbear3D engine
@@ -358,25 +359,34 @@ class M3Texture {
 
   /// Create a texture from bytes.
   static Future<M3Texture> fromBytes(Uint8List bytes, String name, {bool isSrgb = false}) async {
-    final img = await M3ResourceManager.createImageFromBytes(bytes);
-    M3Texture tex = await fromImages([img], isSrgb: isSrgb);
-    tex.name = name;
-    M3Log.i('M3Texture', tex.toString());
-    return tex;
+    try {
+      final decoded = img.decodeImage(bytes);
+      if (decoded != null) {
+        return fromPackageImages([decoded], isSrgb: isSrgb)..name = name;
+      }
+    } catch (e) {
+      M3Log.e('M3Texture', 'decodeImage failed for $name: $e');
+    }
+
+    M3Log.e('M3Texture', 'Failed to create texture from bytes for $name');
+    return M3Texture.createWarningTexture();
   }
 
-  static Future<M3Texture> fromImages(List<ui.Image> images, {bool mipmaps = true, bool isSrgb = false}) async {
+  /// Create a texture from package:image Image list (e.g. for Cubemap or 2D).
+  static M3Texture fromPackageImages(List<img.Image> images, {bool mipmaps = true, bool isSrgb = false}) {
     final fmt = isSrgb ? WebGL.SRGB8_ALPHA8 : WebGL.RGBA8;
     final int target = (images.length == 6) ? WebGL.TEXTURE_CUBE_MAP : WebGL.TEXTURE_2D;
+    final first = images[0].convert(numChannels: 4);
     M3Texture tex = M3Texture(target: target, mipmaps: mipmaps, internalFormat: fmt)
-      ..name = "images(${images.length})"
-      ..allocateStorage(images[0].width, images[0].height);
+      ..name = "package_images(${images.length})"
+      ..allocateStorage(first.width, first.height);
 
     if (target == WebGL.TEXTURE_2D) {
-      await tex.updateFromImage(images[0]);
+      tex.updateFromPackageImage(first);
     } else if (target == WebGL.TEXTURE_CUBE_MAP) {
       for (int i = 0; i < images.length; i++) {
-        await tex.updateFromImage(images[i], faceTarget: _cubeMapFaceTargets[i]);
+        final imgRgba = images[i].numChannels == 4 ? images[i] : images[i].convert(numChannels: 4);
+        tex.updateFromPackageImage(imgRgba, faceTarget: _cubeMapFaceTargets[i]);
       }
     }
 
@@ -405,8 +415,8 @@ class M3Texture {
         // } else if (lowerName.endsWith('.pvr')) {
         // PVR compressed texture
       } else {
-        final img = await M3ResourceManager.loadImage(url);
-        tex = await fromImages([img], isSrgb: isSrgb);
+        final image = await M3ResourceManager.loadImage(url);
+        tex = fromPackageImages([image], isSrgb: isSrgb);
       }
     } catch (e) {
       M3Log.e('M3Texture', 'Asset not found: $url');
@@ -458,11 +468,29 @@ class M3Texture {
       M3Log.e('M3Texture', 'M3Texture.toByteData returned null');
       return;
     }
+    M3Log.h('M3Texture(straightRGBA)', 'updateFromImage');
     final pixels = byteData.buffer.asUint8List();
     // Re-bind after the async gap — the GL binding state may have changed
     // during the await above (e.g., the render loop bound a different texture).
     bind();
     gl.texSubImage2D(faceTarget, 0, 0, 0, image.width, image.height, WebGL.RGBA, WebGL.UNSIGNED_BYTE, toU8List(pixels));
+  }
+
+  /// Update texture from package:image Image synchronously without GPU/Flutter async gap.
+  void updateFromPackageImage(img.Image image, {int faceTarget = WebGL.TEXTURE_2D}) {
+    final rgba = image.numChannels == 4 ? image : image.convert(numChannels: 4);
+    bind();
+    gl.texSubImage2D(
+      faceTarget,
+      0,
+      0,
+      0,
+      rgba.width,
+      rgba.height,
+      WebGL.RGBA,
+      WebGL.UNSIGNED_BYTE,
+      toU8List(rgba.getBytes()),
+    );
   }
 
   /// Create a procedural water normal map texture of a specified size and strength.
@@ -613,19 +641,20 @@ class M3Texture {
   }
 
   /// Create a wood texture with specified size.
-  static Future<M3Texture> createWoodTexture({int size = 512}) async {
-    final img = await _generateWoodImage(size: size);
+  static M3Texture createWoodTexture({int size = 512}) {
+    final pixels = _generateWoodPixels(size: size);
     M3Texture tex = M3Texture(internalFormat: WebGL.SRGB8_ALPHA8)
       ..name = "procedural_wood"
-      ..allocateStorage(img.width, img.height);
+      ..allocateStorage(size, size);
 
-    await tex.updateFromImage(img);
+    tex.bind();
+    tex.gl.texSubImage2D(WebGL.TEXTURE_2D, 0, 0, 0, size, size, WebGL.RGBA, WebGL.UNSIGNED_BYTE, toU8List(pixels));
     tex.generateMipmap();
     return tex;
   }
 
   // 生成高品質木紋紋理 (Advanced Procedural Wood)
-  static Future<ui.Image> _generateWoodImage({int size = 512}) async {
+  static Uint8List _generateWoodPixels({int size = 512}) {
     final Uint8List pixels = Uint8List(size * size * 4);
 
     // 核心噪點函數 (Deterministic Hash)
@@ -711,11 +740,7 @@ class M3Texture {
       }
     }
 
-    final completer = Completer<ui.Image>();
-    ui.decodeImageFromPixels(pixels, size, size, ui.PixelFormat.rgba8888, (ui.Image img) {
-      completer.complete(img);
-    });
-    return completer.future;
+    return pixels;
   }
 
   /// debug draw on screen

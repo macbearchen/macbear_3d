@@ -1,7 +1,7 @@
 import 'dart:typed_data';
-import 'dart:ui';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 
 // Macbear3D engine
 import '../m3_internal.dart';
@@ -131,16 +131,13 @@ class M3ResourceManager {
     }
   }
 
-  /// Load image from path
-  static Future<Image> loadImage(String path, {M3DownloadProgressCallback? onProgress}) async {
+  /// Load image from path using package:image (preserves straight alpha)
+  static Future<img.Image> loadImage(String path, {M3DownloadProgressCallback? onProgress}) async {
     final buffer = await loadBuffer(path, onProgress: onProgress);
-    return createImageFromBytes(buffer.asUint8List());
-  }
-
-  /// Create image from byte buffer
-  static Future<Image> createImageFromBytes(Uint8List bytes) async {
-    final codec = await instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    return frame.image;
+    final decoded = img.decodeImage(buffer.asUint8List());
+    if (decoded == null) {
+      throw Exception('Failed to decode image: $path');
+    }
+    return decoded;
   }
 }

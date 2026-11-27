@@ -1,15 +1,20 @@
 #version 300 es
+invariant gl_Position;
 // Water vert-shader ES3 //////////
 #ifndef ENABLE_SKINNING
 layout(location = 0) in highp vec3 inVertex;		// vertex-data
 #endif // ENABLE_SKINNING
 
-// layout(location = 1) in lowp vec4 inColor;		// for water-color as fog in water
 layout(location = 3) in mediump vec2 inTexCoord;
 
-uniform highp mat4 uModel;
-// eye-space for camera-viewer
-uniform highp mat4 ModelviewProjection;
+// 7, 8, 9 instance model matrix (3x4 affine, rows 0..2)
+layout(location = 7) in highp vec4 instModelRow0;
+layout(location = 8) in highp vec4 instModelRow1;
+layout(location = 9) in highp vec4 instModelRow2;
+// 10: instance color
+layout(location = 10) in mediump vec4 instColor;
+
+uniform highp mat4 ViewProjection;
 // object-space (same as world-space here)
 uniform mediump vec3 uEyePos;	// eye as camera origin
 
@@ -42,14 +47,21 @@ void main(void)
 	}
 #endif // ENABLE_SKINNING
 
+    highp mat4 modelMat = mat4(
+        vec4(instModelRow0.x, instModelRow1.x, instModelRow2.x, 0.0),
+        vec4(instModelRow0.y, instModelRow1.y, instModelRow2.y, 0.0),
+        vec4(instModelRow0.z, instModelRow1.z, instModelRow2.z, 0.0),
+        vec4(instModelRow0.w, instModelRow1.w, instModelRow2.w, 1.0)
+    );
+
     // world space position and normal
-    vWorldPos = (uModel * objVert).xyz;
+    vWorldPos = (modelMat * objVert).xyz;
 
 #if defined(ENABLE_SHADOW_MAP) || defined(ENABLE_SHADOW_CSM_VS)
     ComputeShadowPosition(vWorldPos.xyz, AxisNormal);
 #endif // ENABLE_SHADOW_MAP or ENABLE_SHADOW_CSM_VS
 
-    gl_Position = ModelviewProjection * objVert;	// pre-compute Projection * Modelview
+    gl_Position = ViewProjection * vec4(vWorldPos, 1.0);
 	
 	// Scale and translate texture coordinates used to sample the normal map - section 2.2 of white paper
 	BumpCoord0 = (inTexCoord * BumpTranslateScale0.zw) + BumpTranslateScale0.xy;

@@ -548,9 +548,9 @@ abstract class M3Geom {
   ///
   /// In the unified VBO instancing model, this draws 1 instance by default.
   /// If [worldMatrix] is provided, it configures the single-instance model matrix.
-  void draw({Matrix4? worldMatrix, M3FillMode fillMode = .solid}) {
+  void draw({Matrix4? worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
     if (worldMatrix != null) {
-      M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.setSingleMatrix(worldMatrix);
+      M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.setSingleMatrix(worldMatrix, color);
       setInstanceBuffer(M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.bindAttributes);
     }
     drawInstanced(instanceCount: 1, fillMode: fillMode);

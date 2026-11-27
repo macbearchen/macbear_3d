@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'package:image/image.dart' as img;
 
 // Macbear3D engine
 import '../m3_internal.dart';
@@ -21,14 +21,14 @@ class M3Skybox {
     String urlNegZ,
   ) async {
     final List<String> urls = [urlPosX, urlNegX, urlPosY, urlNegY, urlPosZ, urlNegZ];
-    final List<ui.Image> images = [];
+    final List<img.Image> images = [];
     for (final url in urls) {
       final img = await M3ResourceManager.loadImage(url);
       images.add(img);
     }
 
     M3Log.s('M3Skybox', urlPosX);
-    final tex = await M3Texture.fromImages(images, isSrgb: true);
+    final tex = M3Texture.fromPackageImages(images, isSrgb: true);
     return M3Skybox(tex);
   }
 

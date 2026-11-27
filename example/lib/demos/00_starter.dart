@@ -2,10 +2,12 @@
 import 'package:flutter/foundation.dart';
 
 import 'demo_scene.dart';
+import 'package:macbear_3d/macbear_3d.dart';
 
 // ignore: camel_case_types
 class StarterScene_00 extends DemoScene {
   M3TextTexture? _logo;
+  M3Material? _mtr;
 
   @override
   Future<void> load() async {
@@ -17,6 +19,12 @@ class StarterScene_00 extends DemoScene {
     String strLogo = kIsWeb ? 'Macbear 3D' : '麥克熊 3D';
     strLogo = 'Welcome to $strLogo';
     _logo = await M3TextTexture.createFromText(strLogo);
+
+    final meshBox = await M3Mesh.load('glb/CompareAlphaCoverage.glb'); // testUrl
+    final entityBox = addMesh(meshBox, Vector3(0, 0, 0));
+    entityBox.rotation = Quaternion.euler(0, pi / 2, 0);
+    entityBox.scale = Vector3.all(3.0);
+    _mtr = meshBox.material;
   }
 
   @override
@@ -44,5 +52,17 @@ Click buttons to test examples.
     mat2D.setTranslation(Vector3(12, 60, 0));
     mat2D.scaleByVector3(Vector3.all(0.7));
     M3Resources.text2D.drawText(info, mat2D);
+    /*
+    gl.enable(WebGL.BLEND);
+    gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
+    
+    double sz = .3;
+    _mtr?.diffuseTexture.debugDraw(0, 0, sz, sz);
+    _mtr?.normalTexture?.debugDraw(100, 100, sz, sz);
+    _mtr?.ormTexture?.debugDraw(200, 200, sz, sz);
+    _mtr?.emissiveTexture?.debugDraw(300, 300, sz, sz);
+    gl.enable(WebGL.BLEND);
+    gl.blendFunc(WebGL.ONE, WebGL.ONE_MINUS_SRC_ALPHA);
+    */
   }
 }

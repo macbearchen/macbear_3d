@@ -417,7 +417,9 @@ class M3AppEngine with ChangeNotifier {
 
   // application render
   Future<void> _render() async {
+    final gl = renderEngine.gl;
     final scene = activeScene;
+    gl.colorMask(true, true, true, false);
     if (scene != null) {
       // 0. attach scene lights for all lighting programs per-frame
       renderEngine.attachAllProgramsLights(scene);
@@ -465,7 +467,6 @@ class M3AppEngine with ChangeNotifier {
     // 3. render 2D: UI, text etc.
     renderEngine.render2D();
 
-    final gl = renderEngine.gl;
     gl.flush();
     // gl.finish(); // Macbear note: discard it
 

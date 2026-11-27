@@ -196,8 +196,8 @@ class M3Water extends M3Entity {
       RenderingContext gl = renderEngine.gl;
       gl.flush(); // flush to complete scene render
 
-      gl.enable(WebGL.BLEND);
-      gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // alpha blending
+      gl.disable(WebGL.BLEND);
+      // gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // alpha blending
       gl.depthMask(false); // Don't write to depth buffer in blending pass
       gl.disable(WebGL.CULL_FACE);
 
@@ -213,8 +213,9 @@ class M3Water extends M3Entity {
       prog.setMatrices(viewer, waterMatrix);
       // prog.setMaterial(waterMaterial, Vector4(0.0, 1.0, 0.8, alpha));
       prog.setSkinning(null);
-      (prog as M3WaterShader).bindWater(this);
-
+      if (prog is M3WaterShader) {
+        (prog as M3WaterShader).bindWater(this);
+      }
       // Call setLightTBN after setMatrices to set tangent-space uniforms and light position correctly
       final normal = (cameraState == .aboveWater) ? surfacePlane.normal : -surfacePlane.normal;
       var tangent = Vector3(1.0, 0.0, 0.0);
@@ -226,10 +227,11 @@ class M3Water extends M3Entity {
       prog.setLightTBN(tangent, binormal, normal);
 
       // reflection for above water, refraction for below water
-      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix);
+      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix, color: color);
 
       // Restore depth state
       gl.depthMask(true);
+      gl.colorMask(true, true, true, false);
       gl.enable(WebGL.CULL_FACE);
     } else {
       Vector4 colorSurface;
@@ -248,7 +250,7 @@ class M3Water extends M3Entity {
       final progEdge = renderEngine.programs.programSimple;
       progEdge.setMatrices(viewer, waterMatrix);
       progEdge.setMaterial(waterMaterial, colorSurface);
-      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix, fillMode: .wireframe);
+      mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix, color: colorSurface, fillMode: .wireframe);
     }
   }
 

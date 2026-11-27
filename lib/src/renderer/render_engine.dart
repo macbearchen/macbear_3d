@@ -235,6 +235,7 @@ class M3RenderEngine {
 
     // 2D helper
     if (options.debug.showMaps) {
+      gl.disable(WebGL.BLEND);
       double x = 5;
       if (!options.debug.wireframe && options.useShadow) {
         final sm = directionalShadowMap;
@@ -290,6 +291,7 @@ class M3RenderEngine {
     // Render Statistics
     Matrix4 matStats = Matrix4.identity();
     if (options.debug.showStats) {
+      gl.enable(WebGL.BLEND);
       matStats.setTranslation(Vector3(M3AppEngine.instance.appWidth - 110, 40, 0));
       matStats.scaleByVector3(Vector3.all(0.45));
       String strStats = '$stats\nprobes: ${probes.length}';

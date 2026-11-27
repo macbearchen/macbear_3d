@@ -30,7 +30,6 @@ mediump vec3 CalculateSunGlow()
 mediump vec4 ApplyFog(mediump vec4 color)
 {
     mediump float fogDensity;
-    mediump float fogBlend;
     mediump vec4 result = color;
 
     mediump vec3 sunGlow = CalculateSunGlow();
@@ -39,16 +38,14 @@ mediump vec4 ApplyFog(mediump vec4 color)
     if (uFogParams.z > 0.0) {
         mediump float planeDist = dot(uPlaneFog.xyz, vWorldPos) + uPlaneFog.w;
         fogDensity = clamp(planeDist / uFogParams.z, 0.0, 1.0);
-        fogBlend = clamp(fogDensity + 1.0 - color.a, 0.0, 1.0);
         mediump vec3 litPlaneFogColor = uPlaneFogColor + sunGlow;
-        result = vec4(mix(result.rgb, litPlaneFogColor, fogBlend), color.a);
+        result.rgb = mix(result.rgb, litPlaneFogColor, fogDensity);
     }
     // 2/2: sphere fog (ambient modulated + directional sun scattering)
     if (uFogParams.y > 0.0) {
         fogDensity = clamp((fogDist - uFogParams.x) / uFogParams.y, 0.0, 1.0);
-        fogBlend = clamp(fogDensity + 1.0 - color.a, 0.0, 1.0);
         mediump vec3 litSphereFogColor = uFogColor + sunGlow;
-        result = vec4(mix(result.rgb, litSphereFogColor, fogBlend), color.a);
+        result.rgb = mix(result.rgb, litSphereFogColor, fogDensity);
     }
     return result;
 }

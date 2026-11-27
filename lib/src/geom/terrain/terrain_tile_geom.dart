@@ -94,7 +94,7 @@ class M3TerrainTileGeom extends M3Geom {
   }
 
   @override
-  void draw({Matrix4? worldMatrix, M3FillMode fillMode = .solid}) {
+  void draw({Matrix4? worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
     if (fillMode == .wireframe) {
       final lodColors = [Colors.red, Colors.green, Colors.blue, Colors.yellow, Colors.magenta, Colors.cyan];
       M3Material mtr = M3Material();
@@ -102,7 +102,7 @@ class M3TerrainTileGeom extends M3Geom {
       final progSimple = M3AppEngine.instance.renderEngine.programs.programSimple;
       progSimple.setMaterial(mtr, lodColors[level]);
     }
-    super.draw(worldMatrix: worldMatrix, fillMode: fillMode);
+    super.draw(worldMatrix: worldMatrix, color: color, fillMode: fillMode);
   }
 
   /// Releases this tile's **own** VBO buffers.

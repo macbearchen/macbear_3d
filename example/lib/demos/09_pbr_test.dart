@@ -87,6 +87,7 @@ class PbrTestScene_09 extends DemoScene {
     final testPathN = 'glb/CompareNormal.glb';
     final testPathBox = 'glb/BoxTextured.gltf';
     final testPathHelmet = 'glb/DamagedHelmet.glb';
+    final testPathAlphaCoverage = 'glb/CompareAlphaCoverage.glb';
 
     final entityZ = 6.0;
     final meshNormalTest = await M3Mesh.load(testPath2); // testUrl
@@ -94,9 +95,9 @@ class PbrTestScene_09 extends DemoScene {
     entityNTest.rotation = Quaternion.euler(0, pi * 0.25, 0);
     entityNTest.scale = Vector3.all(6.0);
 
-    final meshBox = await M3Mesh.load(testPathHelmet); // testUrl
+    final meshBox = await M3Mesh.load(testPathAlphaCoverage); // testUrl
     final entityBox = addMesh(meshBox, Vector3(5, -2, 5));
-    entityBox.rotation = Quaternion.euler(pi / 12, pi / 2, 0);
+    entityBox.rotation = Quaternion.euler(0, pi / 2, 0);
     entityBox.scale = Vector3.all(3.0);
 
     final meshNormal = await M3Mesh.load(testPathN); // testUrl
