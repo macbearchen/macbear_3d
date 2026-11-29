@@ -19,8 +19,6 @@ class M3InstancedMesh extends M3Entity {
   Float32List? _colorsData;
   Float32List? get colorsData => _colorsData;
 
-  bool _isBufferDirty = true;
-
   @override
   bool get isInstanced => true;
 
@@ -49,7 +47,6 @@ class M3InstancedMesh extends M3Entity {
     _colorsData![offset + 1] = color.g;
     _colorsData![offset + 2] = color.b;
     _colorsData![offset + 3] = color.a;
-    _isBufferDirty = true;
   }
 
   /// Gets the color of a specific instance.
@@ -73,7 +70,6 @@ class M3InstancedMesh extends M3Entity {
     if (count != _instanceCount) {
       assert(count <= maxInstances, 'instanceCount exceeds maxInstances ($maxInstances)');
       _instanceCount = count.clamp(0, maxInstances);
-      _isBufferDirty = true;
     }
   }
 
@@ -102,7 +98,6 @@ class M3InstancedMesh extends M3Entity {
     _matricesData[offset + 10] = storage[10];
     _matricesData[offset + 11] = storage[14];
 
-    _isBufferDirty = true;
     markDirty();
   }
 

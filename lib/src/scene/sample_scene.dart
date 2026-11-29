@@ -43,7 +43,7 @@ class SampleScene extends M3Scene {
 
     // ground plane model
     final posGround = Vector3.zero();
-    final meshPlane = addMesh(M3Mesh(_geomPlane, material: mtrGround), posGround);
+    addMesh(M3Mesh(_geomPlane, material: mtrGround), posGround);
 
     // axis gizmo
     addMesh(M3Resources.axisGizmoMesh, posGround + Vector3(0, 0, 0));
@@ -163,7 +163,7 @@ class MassiveScene extends M3Scene {
       darkColor: Vector4(.5, 0.8, .3, 1),
     );
     final mtrGround = M3Material()..diffuseTexture = texGround;
-    final plane = addMesh(M3Mesh(geomPlane, material: mtrGround), Vector3(0, 0, -10));
+    addMesh(M3Mesh(geomPlane, material: mtrGround), Vector3(0, 0, -10));
 
     // 02: sample cubemap
     skybox = M3Skybox(M3Texture.createSampleCubemap());
@@ -173,7 +173,7 @@ class MassiveScene extends M3Scene {
   void update(double delta) {
     super.update(delta);
 
-    double sec = totalTime;
+    // double sec = totalTime;
     for (final entity in entities) {
       final yaw = pi / 120;
       if (entity.mesh.subMeshes[0].geom.name == "Box") {
