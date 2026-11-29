@@ -348,8 +348,7 @@ class M3RenderContext {
           }
           batchOffsets.add(instanceBuffer.appendInstancesData(interleaved, count));
         } else {
-          final effectiveColor = (instMesh.color ?? Vector4.all(1.0)).clone()..multiply(mtrDiffuse);
-          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: effectiveColor));
+          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: instMesh.color));
         }
         batchCounts.add(count);
       } else {

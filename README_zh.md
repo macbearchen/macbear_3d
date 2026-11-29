@@ -14,6 +14,8 @@
 <p align="center">
   <img width="400" src="img/scene08.png" />
   <img width="400" src="img/scene_all.gif" />
+  <img width="400" src="img/scene_instanced.png" />
+  <img width="400" src="img/scene_alpha.png" />
   <img width="400" src="img/scene09.png" />
   <img width="400" src="img/scene05_gltf.gif" />
 </p>
