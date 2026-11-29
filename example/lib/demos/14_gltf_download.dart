@@ -9,7 +9,7 @@ class GltfDownloadScene_14 extends DemoScene {
   bool _isLoading = false;
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
-  int _selectedIndex = 11; // Default to Avocado (index 11)
+  int _selectedIndex = 31; // Default to Compare Alpha Coverage (index 31)
   double _baseScale = 1.0;
   double _userScale = 1.0;
   double _rotYDeg = 90.0; // Rotation Y in degrees (0 ~ 360)
@@ -28,7 +28,7 @@ class GltfDownloadScene_14 extends DemoScene {
     await super.load();
 
     M3AppEngine.backgroundColor = Vector3(0.12, 0.14, 0.18);
-    camera.setEuler(pi / 8, -pi / 6, 0, distance: 3.0);
+    camera.setEuler(pi * 0.45, -pi / 6, 0, distance: 8.0);
 
     skybox = await createCubemapLobby();
 
@@ -104,11 +104,8 @@ class GltfDownloadScene_14 extends DemoScene {
       if (maxRadius > 0.0001) {
         // Target model radius ~ 1.2
         _baseScale = 1.2 / maxRadius;
-        camera.setLookat(Vector3.zero(), Vector3.zero(), Vector3(0, 0, 1));
-        camera.setEuler(pi / 8, -pi / 6, 0, distance: 3.5);
       } else {
         _baseScale = 1.0;
-        camera.setEuler(pi / 8, -pi / 6, 0, distance: 3.5);
       }
       entity.scale = Vector3.all(_baseScale * _userScale);
       _notifyUI();

@@ -39,10 +39,11 @@ class M3PointLight extends M3Light {
 
   @override
   void drawHelper(M3Program prog, M3Camera viewer) {
+    Vector4 lightColor = Vector4(color.r, color.g, color.b, 1.0);
     Matrix4 targetMatrix = Matrix4.identity();
     targetMatrix.setTranslation(worldMatrix.getTranslation());
     targetMatrix.scaleByVector3(Vector3.all(range));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugPointLight.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
+    M3Resources.debugPointLight.draw(worldMatrix: targetMatrix, color: lightColor, fillMode: .wireframe);
   }
 }

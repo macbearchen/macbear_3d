@@ -102,11 +102,12 @@ class M3SpotLight extends M3PointLight {
 
   @override
   void drawBulb(M3Program prog, M3Camera viewer) {
+    Vector4 lightColor = Vector4(color.r, color.g, color.b, 1.0);
     Matrix4 targetMatrix = Matrix4.identity();
     targetMatrix.setFrom(worldMatrix);
     targetMatrix.scaleByVector3(Vector3.all(0.2));
     prog.setMatrices(viewer, targetMatrix);
-    M3Resources.debugSpotLight.draw(worldMatrix: targetMatrix, fillMode: .wireframe);
+    M3Resources.debugSpotLight.draw(worldMatrix: targetMatrix, color: lightColor, fillMode: .wireframe);
   }
 
   @override
@@ -115,7 +116,8 @@ class M3SpotLight extends M3PointLight {
     // (kept up-to-date by updateLightViewer / setDirection / setShadowMap).
     // Frustum model matrix: inverse of (projection × view), same as M3Camera.drawHelper.
     final Matrix4 frustumMatrix = Matrix4.inverted(lightViewer.projectionMatrix * lightViewer.viewMatrix);
+    Vector4 lightColor = Vector4(color.r, color.g, color.b, 0.5);
     prog.setMatrices(viewer, frustumMatrix);
-    M3Resources.debugFrustum.draw(worldMatrix: frustumMatrix, fillMode: .wireframe);
+    M3Resources.debugFrustum.draw(worldMatrix: frustumMatrix, color: lightColor, fillMode: .wireframe);
   }
 }
