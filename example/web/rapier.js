@@ -134,6 +134,90 @@ window.rapier_collider_create_heightfield = (world, body, heights, nrows, ncols,
     return handle;
 };
 
+window.rapier_collider_create_convex_hull = (world, body, points, numPoints, friction, restitution, density, px, py, pz, rx, ry, rz, rw, isSensor) => {
+    const pointsLen = numPoints * 3;
+    const pointsSize = pointsLen * 4;
+    const pointsPtr = rapier_exports.rapier_malloc(pointsSize);
+    const heap = new Float32Array(rapier_exports.memory.buffer, pointsPtr, pointsLen);
+    heap.set(points);
+
+    let descPtr = 0;
+    const descSize = 68;
+    if (friction !== undefined && friction !== null) {
+        descPtr = rapier_exports.rapier_malloc(descSize);
+        const view = new DataView(rapier_exports.memory.buffer);
+        view.setUint32(descPtr + 0, 7, true); // shape_type convex_hull
+        view.setFloat32(descPtr + 4, 0, true);
+        view.setFloat32(descPtr + 8, 0, true);
+        view.setFloat32(descPtr + 12, 0, true);
+        view.setFloat32(descPtr + 16, 0, true);
+        view.setFloat32(descPtr + 20, 0, true);
+        view.setFloat32(descPtr + 24, friction ?? 0.5, true);
+        view.setFloat32(descPtr + 28, restitution ?? 0.0, true);
+        view.setFloat32(descPtr + 32, density ?? 1.0, true);
+        view.setFloat32(descPtr + 36, px ?? 0.0, true);
+        view.setFloat32(descPtr + 40, py ?? 0.0, true);
+        view.setFloat32(descPtr + 44, pz ?? 0.0, true);
+        view.setFloat32(descPtr + 48, rx ?? 0.0, true);
+        view.setFloat32(descPtr + 52, ry ?? 0.0, true);
+        view.setFloat32(descPtr + 56, rz ?? 0.0, true);
+        view.setFloat32(descPtr + 60, rw ?? 1.0, true);
+        view.setUint8(descPtr + 64, isSensor ? 1 : 0);
+    }
+
+    const handle = rapier_exports.rapier_collider_create_convex_hull(world, body, pointsPtr, numPoints, descPtr);
+    rapier_exports.rapier_free(pointsPtr, pointsSize);
+    if (descPtr !== 0) {
+        rapier_exports.rapier_free(descPtr, descSize);
+    }
+    return handle;
+};
+
+window.rapier_collider_create_convex_mesh = (world, body, points, numPoints, indices, numIndices, friction, restitution, density, px, py, pz, rx, ry, rz, rw, isSensor) => {
+    const pointsLen = numPoints * 3;
+    const pointsSize = pointsLen * 4;
+    const pointsPtr = rapier_exports.rapier_malloc(pointsSize);
+    const ptsHeap = new Float32Array(rapier_exports.memory.buffer, pointsPtr, pointsLen);
+    ptsHeap.set(points);
+
+    const indicesSize = numIndices * 4;
+    const indicesPtr = rapier_exports.rapier_malloc(indicesSize);
+    const idxHeap = new Uint32Array(rapier_exports.memory.buffer, indicesPtr, numIndices);
+    idxHeap.set(indices);
+
+    let descPtr = 0;
+    const descSize = 68;
+    if (friction !== undefined && friction !== null) {
+        descPtr = rapier_exports.rapier_malloc(descSize);
+        const view = new DataView(rapier_exports.memory.buffer);
+        view.setUint32(descPtr + 0, 8, true); // shape_type convex_mesh
+        view.setFloat32(descPtr + 4, 0, true);
+        view.setFloat32(descPtr + 8, 0, true);
+        view.setFloat32(descPtr + 12, 0, true);
+        view.setFloat32(descPtr + 16, 0, true);
+        view.setFloat32(descPtr + 20, 0, true);
+        view.setFloat32(descPtr + 24, friction ?? 0.5, true);
+        view.setFloat32(descPtr + 28, restitution ?? 0.0, true);
+        view.setFloat32(descPtr + 32, density ?? 1.0, true);
+        view.setFloat32(descPtr + 36, px ?? 0.0, true);
+        view.setFloat32(descPtr + 40, py ?? 0.0, true);
+        view.setFloat32(descPtr + 44, pz ?? 0.0, true);
+        view.setFloat32(descPtr + 48, rx ?? 0.0, true);
+        view.setFloat32(descPtr + 52, ry ?? 0.0, true);
+        view.setFloat32(descPtr + 56, rz ?? 0.0, true);
+        view.setFloat32(descPtr + 60, rw ?? 1.0, true);
+        view.setUint8(descPtr + 64, isSensor ? 1 : 0);
+    }
+
+    const handle = rapier_exports.rapier_collider_create_convex_mesh(world, body, pointsPtr, numPoints, indicesPtr, numIndices, descPtr);
+    rapier_exports.rapier_free(pointsPtr, pointsSize);
+    rapier_exports.rapier_free(indicesPtr, indicesSize);
+    if (descPtr !== 0) {
+        rapier_exports.rapier_free(descPtr, descSize);
+    }
+    return handle;
+};
+
 window.rapier_collider_get_position = (world, handle) => {
     if (vec3_buffer_ptr === 0) {
         vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
@@ -395,6 +479,90 @@ window.rapier_proj_get_point_z = (ptr) => new DataView(rapier_exports.memory.buf
 window.rapier_proj_get_is_inside = (ptr) => new DataView(rapier_exports.memory.buffer).getUint8(ptr + 20) !== 0;
 window.rapier_proj_get_hit = (ptr) => new DataView(rapier_exports.memory.buffer).getUint8(ptr + 21) !== 0;
 
+
+// ==========================================
+// Dynamic Ray-Cast Vehicle Controller
+// ==========================================
+
+window.rapier_vehicle_create = (chassis, upAxis, forwardAxis) =>
+    rapier_exports.rapier_vehicle_create(chassis, upAxis, forwardAxis);
+
+window.rapier_vehicle_destroy = (vehicle) =>
+    rapier_exports.rapier_vehicle_destroy(vehicle);
+
+window.rapier_vehicle_add_wheel = (
+    vehicle,
+    connX, connY, connZ,
+    dirX, dirY, dirZ,
+    axleX, axleY, axleZ,
+    restLen, radius,
+    stiff, comp, damp, maxTravel, friction, maxForce
+) =>
+    rapier_exports.rapier_vehicle_add_wheel(
+        vehicle,
+        connX, connY, connZ,
+        dirX, dirY, dirZ,
+        axleX, axleY, axleZ,
+        restLen, radius,
+        stiff, comp, damp, maxTravel, friction, maxForce
+    );
+
+window.rapier_vehicle_wheel_count = (vehicle) =>
+    rapier_exports.rapier_vehicle_wheel_count(vehicle);
+
+window.rapier_vehicle_set_steering = (vehicle, wheelIndex, steering) =>
+    rapier_exports.rapier_vehicle_set_steering(vehicle, wheelIndex, steering);
+
+window.rapier_vehicle_set_engine_force = (vehicle, wheelIndex, force) =>
+    rapier_exports.rapier_vehicle_set_engine_force(vehicle, wheelIndex, force);
+
+window.rapier_vehicle_set_brake = (vehicle, wheelIndex, brake) =>
+    rapier_exports.rapier_vehicle_set_brake(vehicle, wheelIndex, brake);
+
+window.rapier_vehicle_update = (world, vehicle, dt) =>
+    rapier_exports.rapier_vehicle_update(world, vehicle, dt);
+
+window.rapier_vehicle_wheel_rotation = (vehicle, wheelIndex) =>
+    rapier_exports.rapier_vehicle_wheel_rotation(vehicle, wheelIndex);
+
+window.rapier_vehicle_wheel_steering = (vehicle, wheelIndex) =>
+    rapier_exports.rapier_vehicle_wheel_steering(vehicle, wheelIndex);
+
+window.rapier_vehicle_wheel_suspension_length = (vehicle, wheelIndex) =>
+    rapier_exports.rapier_vehicle_wheel_suspension_length(vehicle, wheelIndex);
+
+window.rapier_vehicle_wheel_is_in_contact = (vehicle, wheelIndex) =>
+    rapier_exports.rapier_vehicle_wheel_is_in_contact(vehicle, wheelIndex) !== 0;
+
+window.rapier_vehicle_wheel_center = (vehicle, wheelIndex) => {
+    if (vec3_buffer_ptr === 0) {
+        vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
+    }
+    rapier_exports.rapier_vehicle_wheel_center(vehicle, wheelIndex, vec3_buffer_ptr, vec3_buffer_ptr + 4, vec3_buffer_ptr + 8);
+    return vec3_buffer_ptr;
+};
+
+window.rapier_vehicle_wheel_contact_point = (vehicle, wheelIndex) => {
+    if (vec3_buffer_ptr === 0) {
+        vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
+    }
+    rapier_exports.rapier_vehicle_wheel_contact_point(vehicle, wheelIndex, vec3_buffer_ptr, vec3_buffer_ptr + 4, vec3_buffer_ptr + 8);
+    return vec3_buffer_ptr;
+};
+
+window.rapier_vehicle_wheel_contact_normal = (vehicle, wheelIndex) => {
+    if (vec3_buffer_ptr === 0) {
+        vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
+    }
+    rapier_exports.rapier_vehicle_wheel_contact_normal(vehicle, wheelIndex, vec3_buffer_ptr, vec3_buffer_ptr + 4, vec3_buffer_ptr + 8);
+    return vec3_buffer_ptr;
+};
+
+window.rapier_vehicle_current_speed = (vehicle) =>
+    rapier_exports.rapier_vehicle_current_speed(vehicle);
+
+window.rapier_vehicle_wheel_ground_object = (vehicle, wheelIndex) =>
+    rapier_exports.rapier_vehicle_wheel_ground_object(vehicle, wheelIndex);
 
 // ==========================================
 // Memory Management
