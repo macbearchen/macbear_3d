@@ -41,123 +41,115 @@ class _M3PostProcessControlWidgetState extends State<M3PostProcessControlWidget>
         mainAxisAlignment: MainAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (options.useDof) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSliderRow(
-                    context: context,
-                    label: 'd',
-                    valueStr: options.dofFocusDistance.toStringAsFixed(1),
-                    value: options.dofFocusDistance.clamp(0.5, 100.0),
-                    min: 0.5,
-                    max: 100.0,
-                    onChanged: (val) {
-                      setState(() {
-                        options.dofFocusDistance = val;
-                      });
-                    },
-                  ),
-                  _buildSliderRow(
-                    context: context,
-                    label: 'r',
-                    valueStr: options.dofFocusRange.toStringAsFixed(1),
-                    value: options.dofFocusRange.clamp(0.1, 50.0),
-                    min: 0.1,
-                    max: 50.0,
-                    onChanged: (val) {
-                      setState(() {
-                        options.dofFocusRange = val;
-                      });
-                    },
-                  ),
-                  _buildSliderRow(
-                    context: context,
-                    label: 'bokeh',
-                    valueStr: options.dofBokehRadius.toStringAsFixed(1),
-                    value: options.dofBokehRadius.clamp(0.0, 30.0),
-                    min: 0.0,
-                    max: 30.0,
-                    onChanged: (val) {
-                      setState(() {
-                        options.dofBokehRadius = val;
-                      });
-                    },
-                  ),
-                ],
+          if (options.usePostProcess) ...[
+            if (options.useDof) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSliderRow(
+                      context: context,
+                      label: 'd',
+                      valueStr: options.dofFocusDistance.toStringAsFixed(1),
+                      value: options.dofFocusDistance.clamp(0.5, 100.0),
+                      min: 0.5,
+                      max: 100.0,
+                      onChanged: (val) {
+                        setState(() {
+                          options.dofFocusDistance = val;
+                        });
+                      },
+                    ),
+                    _buildSliderRow(
+                      context: context,
+                      label: 'r',
+                      valueStr: options.dofFocusRange.toStringAsFixed(1),
+                      value: options.dofFocusRange.clamp(0.1, 50.0),
+                      min: 0.1,
+                      max: 50.0,
+                      onChanged: (val) {
+                        setState(() {
+                          options.dofFocusRange = val;
+                        });
+                      },
+                    ),
+                    _buildSliderRow(
+                      context: context,
+                      label: 'bokeh',
+                      valueStr: options.dofBokehRadius.toStringAsFixed(1),
+                      value: options.dofBokehRadius.clamp(0.0, 30.0),
+                      min: 0.0,
+                      max: 30.0,
+                      onChanged: (val) {
+                        setState(() {
+                          options.dofBokehRadius = val;
+                        });
+                      },
+                    ),
+                  ],
+                ),
               ),
+              separateWidget,
+            ],
+            FloatingActionButton.small(
+              heroTag: 'dof',
+              backgroundColor: options.useDof ? Colors.amber : null,
+              onPressed: () {
+                setState(() {
+                  options.useDof = !options.useDof;
+                });
+              },
+              child: const Text('DOF', style: TextStyle(fontSize: 10)),
+            ),
+
+            SizedBox(width: 8, height: 8),
+            FloatingActionButton.small(
+              heroTag: 'fxaa',
+              backgroundColor: options.useFxaa ? Colors.amber : null,
+              onPressed: () {
+                setState(() {
+                  options.useFxaa = !options.useFxaa;
+                });
+              },
+              child: const Text('FXAA', style: TextStyle(fontSize: 10)),
             ),
             separateWidget,
+            FloatingActionButton.small(
+              heroTag: 'bloom',
+              backgroundColor: options.useBloom ? Colors.amber : null,
+              onPressed: () {
+                setState(() {
+                  options.useBloom = !options.useBloom;
+                });
+              },
+              child: const Text('bloom', style: TextStyle(fontSize: 10)),
+            ),
+            separateWidget,
+            FloatingActionButton.small(
+              heroTag: 'tonemap',
+              backgroundColor: options.tonemapMode != M3TonemapMode.none ? Colors.amber : null,
+              onPressed: () {
+                setState(() {
+                  final nextIndex = (options.tonemapMode.index + 1) % M3TonemapMode.values.length;
+                  options.tonemapMode = M3TonemapMode.values[nextIndex];
+                });
+              },
+              child: Text(options.tonemapMode.name, style: const TextStyle(fontSize: 10)),
+            ),
+            SizedBox(width: 12, height: 8),
           ],
           FloatingActionButton.small(
-            heroTag: 'dof',
-            backgroundColor: options.useDof ? Colors.amber : null,
-            onPressed: () {
-              setState(() {
-                options.useDof = !options.useDof;
-              });
-            },
-            child: const Text('DOF', style: TextStyle(fontSize: 10)),
-          ),
-          SizedBox(width: 8, height: 8),
-          FloatingActionButton.small(
             heroTag: 'postprocess',
-            backgroundColor: options.usePostProcess ? Colors.yellow : null,
+            backgroundColor: options.usePostProcess ? Colors.green : null,
             onPressed: () {
               setState(() {
                 options.usePostProcess = !options.usePostProcess;
               });
             },
             child: const Text('post', style: TextStyle(fontSize: 12)),
-          ),
-          separateWidget,
-          FloatingActionButton.small(
-            heroTag: 'planar',
-            backgroundColor: options.usePlanarReflection ? Colors.purpleAccent : null,
-            onPressed: () {
-              setState(() {
-                options.usePlanarReflection = !options.usePlanarReflection;
-              });
-            },
-            child: const Text('reflect', style: TextStyle(fontSize: 8)),
-          ),
-          SizedBox(width: 8, height: 8),
-          FloatingActionButton.small(
-            heroTag: 'fxaa',
-            backgroundColor: options.useFxaa ? Colors.amber : null,
-            onPressed: () {
-              setState(() {
-                options.useFxaa = !options.useFxaa;
-              });
-            },
-            child: const Text('FXAA', style: TextStyle(fontSize: 10)),
-          ),
-          separateWidget,
-          FloatingActionButton.small(
-            heroTag: 'bloom',
-            backgroundColor: options.useBloom ? Colors.amber : null,
-            onPressed: () {
-              setState(() {
-                options.useBloom = !options.useBloom;
-              });
-            },
-            child: const Text('bloom', style: TextStyle(fontSize: 10)),
-          ),
-          separateWidget,
-          FloatingActionButton.small(
-            heroTag: 'tonemap',
-            backgroundColor: options.tonemapMode != M3TonemapMode.none ? Colors.amber : null,
-            onPressed: () {
-              setState(() {
-                final nextIndex = (options.tonemapMode.index + 1) % M3TonemapMode.values.length;
-                options.tonemapMode = M3TonemapMode.values[nextIndex];
-              });
-            },
-            child: Text(options.tonemapMode.name, style: const TextStyle(fontSize: 10)),
           ),
         ],
       ),

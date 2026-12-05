@@ -33,7 +33,7 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3MaterialSh
   void setMaterial(M3Material mtr, Vector4 color) {
     super.setMaterial(mtr, color);
 
-    setMaterialShader(mtr, color);
+    setMaterialShader(mtr);
 
     // ambient: RGB (pure ambient light; material diffuse is pre-multiplied into instance color)
     if (M3Program.isLocationValid(uniformAmbient)) {

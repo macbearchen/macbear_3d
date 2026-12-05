@@ -360,8 +360,12 @@ class M3RenderContext {
         }
 
         for (final item in batch.items) {
-          colorItem.setFrom(item.entity.color);
-          colorItem.multiply(batch.mtr.diffuse);
+          if (fillMode == .wireframe && item.subMesh.geom is M3TerrainTileGeom) {
+            colorItem.setFrom((item.subMesh.geom as M3TerrainTileGeom).lodColor);
+          } else {
+            colorItem.setFrom(item.entity.color);
+            colorItem.multiply(batch.mtr.diffuse);
+          }
           colorItem.a *= alpha;
           final offset = instanceBuffer.appendMatrix(item.worldMatrix, color: colorItem);
           if (firstOffset == -1) firstOffset = offset;

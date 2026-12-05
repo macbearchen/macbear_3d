@@ -1,10 +1,7 @@
-import 'dart:typed_data';
 import 'dart:js_interop';
 
-import 'package:flutter_angle/shared/classes.dart';
 import 'package:web/web.dart' as web;
-import '../log.dart';
-import 'platform_info.dart';
+import '../../m3_internal.dart';
 
 bool isPlatformAndroid() => false;
 bool isPlatformIOS() => false;
@@ -33,13 +30,6 @@ web.WebGL2RenderingContext? getWebGL2() {
   final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
   // Try WebGL 2 first
   return canvas.getContext('webgl2') as web.WebGL2RenderingContext?;
-}
-
-int getUniformBlockIndexM3(Program program, String blockName) {
-  final gl = getWebGL2();
-  if (gl == null) return -1;
-  final webProgram = program.id as web.WebGLProgram;
-  return gl.getUniformBlockIndex(webProgram, blockName);
 }
 
 Int32List getGLCapability(int param, {int count = 1}) {
@@ -114,4 +104,24 @@ GraphicsInfo getGpuInfo() {
   }
 
   return GraphicsInfo(vendor: vendor, renderer: renderer, version: version, shadingVersion: shadingVersion);
+}
+
+/// ANGLE web: API directly from GLES lib via FFI.
+class M3AngleNative {
+  static int getUniformBlockIndex(Program program, String blockName) {
+    final gl = getWebGL2();
+    if (gl == null) return -1;
+    final webProgram = program.id as web.WebGLProgram;
+    return gl.getUniformBlockIndex(webProgram, blockName);
+  }
+
+  static void vertexAttribIPointer(int index, int size, int type, int stride, int offset) {
+    final webGl = M3AppEngine.instance.renderEngine.gl.gl.gl as web.WebGL2RenderingContext?;
+    webGl?.vertexAttribIPointer(index, size, type, stride, offset);
+  }
+
+  static void vertexAttribI4ui(int index, int x, int y, int z, int w) {
+    final webGl = M3AppEngine.instance.renderEngine.gl.gl.gl as web.WebGL2RenderingContext?;
+    webGl?.vertexAttribI4ui(index, x, y, z, w);
+  }
 }

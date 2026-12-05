@@ -20,21 +20,18 @@ class M3ScenePass {
   /// main scene render
   void render(M3Scene scene) {
     final options = renderEngine.options;
+
     if (options.usePostProcess) {
       _target.bind();
-    } else {
-      renderEngine.bindDefaultFramebuffer();
+      renderEngine.clearBackground(M3AppEngine.backgroundColor);
     }
-
-    final gl = renderEngine.gl;
-    final bg = M3AppEngine.backgroundColor;
-    renderEngine.clearBackground(bg);
 
     // draw skybox
     if (scene.skybox != null) {
       scene.skybox!.drawSkybox(scene.camera);
     }
 
+    final gl = renderEngine.gl;
     // set default GL state
     gl.frontFace(WebGL.CCW);
     gl.enable(WebGL.CULL_FACE);
@@ -117,16 +114,24 @@ class M3ScenePass {
         M3PostProcess.drawComposite(
           colorInput,
           renderEngine.bloomPass.texture,
-          bloomIntensity: renderEngine.compositePass.bloomIntensity,
+          bloomIntensity: options.bloomIntensity,
           tonemapMode: options.tonemapMode,
           exposure: options.exposure,
         );
 
         // Apply FXAA directly to default framebuffer
-        renderEngine.fxaaPass.render(ldrTarget.texture, toDefaultFramebuffer: true);
+        M3AppEngine.instance.bindMainFramebuffer();
+        M3PostProcess.drawFxaa(ldrTarget.texture);
       } else {
         // Composite directly to screen
-        renderEngine.compositePass.render(colorInput, renderEngine.bloomPass.texture, toDefaultFramebuffer: true);
+        M3AppEngine.instance.bindMainFramebuffer();
+        M3PostProcess.drawComposite(
+          colorInput,
+          renderEngine.bloomPass.texture,
+          bloomIntensity: options.bloomIntensity,
+          tonemapMode: options.tonemapMode,
+          exposure: options.exposure,
+        );
       }
     } else {
       if (useFxaa) {
@@ -136,10 +141,11 @@ class M3ScenePass {
         M3PostProcess.drawFullscreen(colorInput, tonemapMode: options.tonemapMode, exposure: options.exposure);
 
         // Apply FXAA directly to default framebuffer
-        renderEngine.fxaaPass.render(ldrTarget.texture, toDefaultFramebuffer: true);
+        M3AppEngine.instance.bindMainFramebuffer();
+        M3PostProcess.drawFxaa(ldrTarget.texture);
       } else {
         // Bind default framebuffer and draw fullscreen with tonemap directly to screen
-        renderEngine.bindDefaultFramebuffer();
+        M3AppEngine.instance.bindMainFramebuffer();
         M3PostProcess.drawFullscreen(colorInput, tonemapMode: options.tonemapMode, exposure: options.exposure);
       }
     }

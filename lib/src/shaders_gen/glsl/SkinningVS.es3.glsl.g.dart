@@ -20,7 +20,7 @@ const String SkinningVS_glsl = r"""
 #endif
 
 layout(location = 0) in highp vec3 inVertex;
-layout(location = 4) in mediump vec4 inBoneIndex; // Back to vec4 for buffer compatibility
+layout(location = 4) in mediump uvec4 inBoneIndex;
 layout(location = 5) in mediump vec4 inBoneWeight;
 
 // skinning mesh part: bone
@@ -36,8 +36,8 @@ void ComputeSkinningVertex(out highp vec4 objVert)
 {
     highp vec4 srcVert = vec4(inVertex, 1.0);
     
-    // Cast vec4 to ivec4 for lookup
-    ivec4 boneIndex = ivec4(inBoneIndex + 0.5);
+    // Cast uvec4 to ivec4 for lookup
+    ivec4 boneIndex = ivec4(inBoneIndex);
 
     objVert = BoneMatrixArray[boneIndex.x] * srcVert * inBoneWeight.x;
 #ifdef ENABLE_NORMAL

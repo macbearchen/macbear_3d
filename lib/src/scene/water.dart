@@ -231,7 +231,6 @@ class M3Water extends M3Entity {
 
       // Restore depth state
       gl.depthMask(true);
-      gl.colorMask(true, true, true, false);
       gl.enable(WebGL.CULL_FACE);
     } else {
       Vector4 colorSurface;

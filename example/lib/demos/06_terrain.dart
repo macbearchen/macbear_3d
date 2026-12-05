@@ -11,8 +11,8 @@ class TerrainScene_06 extends DemoScene {
   M3HeightField? _heightField; // stored for height sampling
   double _terrainZOffset = 0.0; // world-Z offset applied to terrain mesh
   bool _useHeightmap = true;
-  bool _useTiled = true;
-  bool _useLod = true;
+  bool _useTiled = false;
+  bool _useLod = false;
   double _waterHeight = 0.0;
 
   double get _minWaterHeight => -8.0;
@@ -23,6 +23,8 @@ class TerrainScene_06 extends DemoScene {
     if (isLoaded) return;
     await super.load();
 
+    renderEngine.options.debug.showLight = false;
+    renderEngine.options.debug.lightBulb = false;
     renderEngine.options.shader.fog = true;
     fog.planeHeight = 6.0;
     fog.start = 700;
@@ -39,14 +41,14 @@ class TerrainScene_06 extends DemoScene {
     await _setupTerrain();
 
     // 4. Add Water
-    await addWater();
+    // await addWater();
 
     // 5. Add Mesh List
-    _initMeshList();
+    // _initMeshList();
 
     for (int i = 0; i <= 3; i++) {
       final axisMesh = M3Resources.axisGizmoMesh.clone();
-      addMesh(axisMesh, Vector3(0, 100.0 * i, 10));
+      // addMesh(axisMesh, Vector3(0, 100.0 * i, 10));
     }
   }
 

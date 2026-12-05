@@ -77,14 +77,13 @@ class AnimatedScene_05 extends DemoScene {
     entity1.scale = Vector3.all(0.02);
     entity1.color = Vector4(1, 0.5, 0.5, 1); // Reddish
 
-    const glassPath = 'glb/GlassBrokenWindow.glb';
-
-    // 09-1: GLTF model - using M3Mesh.load()
+    // GLTF model - using M3Mesh.load()
+    /*    const glassPath = 'glb/GlassBrokenWindow.glb';
     final meshGlass = await M3Mesh.load(glassPath); // glassPath, glassUrl
     final glass = addMesh(meshGlass, Vector3(-1, 4, 0.6));
     glass.rotation = Quaternion.euler(0, pi / 4, 0);
     glass.scale = Vector3.all(3.0);
-
+*/
     // BVH resource: Biovision hierarchical data
     // https://theorangeduck.com/media/uploads/BVHView/bvhview.html
     // http://lo-th.github.io/olympe/BVH_player.html
@@ -94,12 +93,13 @@ class AnimatedScene_05 extends DemoScene {
     // http://mocapdata.com/
     // (C) Copyright Eyes, JAPAN Co. Ltd. 2008-2009.
     // Load and parse BVH from assets
-    final bvhFile = 'assets/example/karate-03-spin kick-yokoyama.bvh';
+    /*    final bvhFile = 'assets/example/karate-03-spin kick-yokoyama.bvh';
     skeleton = await BvhSkeleton.load(bvhFile);
     skeleton?.rootTransform.scale = Vector3.all(0.025);
     skeleton?.rootTransform.position = Vector3(0, -4, 0);
     skeleton?.rootTransform.rotation = Quaternion.fromRotation(M3Constants.rotXPos90);
     skeleton?.addToScene(this);
+    */
   }
 
   @override

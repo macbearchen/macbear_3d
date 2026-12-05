@@ -33,11 +33,23 @@ Widget _buildCopyrightWidget() {
 class M3AppEngine with ChangeNotifier {
   static final M3AppEngine instance = M3AppEngine._internal();
 
-  static const String version = "macbear3d-lib v0.14.0 powered by ANGLE";
+  static const String version = "macbear3d-lib v0.14.1-1205b powered by ANGLE";
   final FlutterAngle _angle = FlutterAngle();
   late FlutterAngleTexture _sourceTexture; // main framebuffer
   static Framebuffer get mainFbo => Framebuffer(kIsWeb ? null : instance._sourceTexture.fboId);
   static Vector3 backgroundColor = Vector3.zero();
+
+  /// Bind main framebuffer
+  void bindMainFramebuffer() {
+    _sourceTexture.activate(); // main framebuffer
+    if (kIsWeb) {
+      final pixelW = (appWidth * devicePixelRatio).toInt();
+      final pixelH = (appHeight * devicePixelRatio).toInt();
+      renderEngine.gl.bindFramebuffer(WebGL.FRAMEBUFFER, mainFbo);
+      renderEngine.gl.viewport(0, 0, pixelW, pixelH);
+    }
+    renderEngine.clearBackground(M3AppEngine.backgroundColor); // clear main FBO
+  }
 
   // did init engine completed
   bool _didInit = false; // context initialized
@@ -345,14 +357,12 @@ class M3AppEngine with ChangeNotifier {
     } else {
       await _angle.resize(_sourceTexture, options);
     }
-    // await _angle.updateTexture(_sourceTexture);
 
     appWidth = width;
     appHeight = height;
     devicePixelRatio = dpr;
 
     renderEngine.resize(width, height, dpr);
-
     // touch manager reset
     touchManager.clearAll();
     return true;
@@ -417,9 +427,7 @@ class M3AppEngine with ChangeNotifier {
 
   // application render
   Future<void> _render() async {
-    final gl = renderEngine.gl;
     final scene = activeScene;
-    gl.colorMask(true, true, true, false);
     if (scene != null) {
       // 0. attach scene lights for all lighting programs per-frame
       renderEngine.attachAllProgramsLights(scene);
@@ -451,22 +459,18 @@ class M3AppEngine with ChangeNotifier {
       }
     }
 
-    renderEngine.stats.frames++;
-    _sourceTexture.activate();
-
     // 2. render active scene
     if (scene != null) {
       renderEngine.scenePass.render(scene);
     } else {
-      // Fix: when scene is null (e.g. during a scene transition), we still
-      // need to clear the FBO. Without this, the ANGLE FBO retains its
-      // uninitialized purple/magenta color and bleeds through to the screen.
-      renderEngine.bindDefaultFramebuffer();
-      renderEngine.clearBackground(M3AppEngine.backgroundColor);
+      bindMainFramebuffer();
     }
+
     // 3. render 2D: UI, text etc.
+    renderEngine.stats.frames++;
     renderEngine.render2D();
 
+    final gl = renderEngine.gl;
     gl.flush();
     // gl.finish(); // Macbear note: discard it
 

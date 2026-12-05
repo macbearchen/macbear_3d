@@ -33,8 +33,8 @@ class M3ProgramShadowmap extends M3ProgramShadow {
   }
 
   @override
-  void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {
-    super.setMatrices(cam, mMatrix, mMatrixInv);
+  void setMatrices(M3Camera cam, Matrix4 mMatrix) {
+    super.setMatrices(cam, mMatrix);
 
     if (M3Program.isLocationValid(uniformMatrixShadowmap)) {
       final viewer = _dirLight!.lightViewer;
@@ -80,8 +80,8 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
   }
 
   @override
-  void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {
-    super.setMatrices(cam, mMatrix, mMatrixInv);
+  void setMatrices(M3Camera cam, Matrix4 mMatrix) {
+    super.setMatrices(cam, mMatrix);
 
     final light = _dirLight!;
     if (M3Program.isLocationValid(uniformMatrixCSM)) {

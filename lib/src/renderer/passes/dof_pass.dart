@@ -37,7 +37,7 @@ class M3DofPass {
     gl.disable(WebGL.BLEND);
 
     if (toDefaultFramebuffer) {
-      renderEngine.bindDefaultFramebuffer();
+      M3AppEngine.instance.bindMainFramebuffer();
     } else {
       _target.bind();
     }

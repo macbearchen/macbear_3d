@@ -29,63 +29,6 @@ void initPlatformImpl() {
   }
 }
 
-// ------------------------------
-// glGetUniformBlockIndex function signatures
-// GLuint glGetUniformBlockIndex(GLuint program, const GLchar *uniformBlockName);
-// ------------------------------
-typedef GLGetUniformBlockIndexC = Uint32 Function(Uint32 program, Pointer<Utf8> uniformBlockName);
-typedef GLGetUniformBlockIndexDart = int Function(int program, Pointer<Utf8> uniformBlockName);
-GLGetUniformBlockIndexDart? _glGetUniformBlockIndex;
-
-int getUniformBlockIndexM3(Program program, String blockName) {
-  if (_glGetUniformBlockIndex == null) {
-    final glesLib = _loadGLESv2Lib();
-    if (glesLib != null) {
-      try {
-        _glGetUniformBlockIndex = glesLib
-            .lookup<NativeFunction<GLGetUniformBlockIndexC>>('glGetUniformBlockIndex')
-            .asFunction<GLGetUniformBlockIndexDart>();
-      } catch (e) {
-        M3Log.w('GLES', 'Direct lookup for glGetUniformBlockIndex failed: $e');
-      }
-    }
-
-    if (_glGetUniformBlockIndex == null) {
-      // Fallback: Try eglGetProcAddress
-      final eglLib = _loadEGLLib();
-      if (eglLib != null) {
-        try {
-          final getProc = eglLib
-              .lookupFunction<Pointer<Void> Function(Pointer<Utf8>), Pointer<Void> Function(Pointer<Utf8>)>(
-                'eglGetProcAddress',
-              );
-
-          final p = using((arena) => getProc('glGetUniformBlockIndex'.toNativeUtf8(allocator: arena)));
-          if (p != nullptr) {
-            _glGetUniformBlockIndex = p
-                .cast<NativeFunction<GLGetUniformBlockIndexC>>()
-                .asFunction<GLGetUniformBlockIndexDart>();
-          }
-        } catch (e) {
-          M3Log.e('GLES', 'eglGetProcAddress fallback failed: $e');
-        }
-      }
-    }
-  }
-
-  if (_glGetUniformBlockIndex == null) {
-    M3Log.e('GLES', 'glGetUniformBlockIndex symbol not found');
-    return 0xFFFFFFFF;
-  }
-
-  return using((arena) {
-    final namePtr = blockName.toNativeUtf8(allocator: arena);
-    final index = _glGetUniformBlockIndex!(program.id, namePtr);
-    M3Log.i('GLES', 'glGetUniformBlockIndex(prog: $program, block: "$blockName") -> index: $index');
-    return index;
-  });
-}
-
 Int32List getGLCapability(int pname, {int count = 1}) {
   final Pointer<Int32> resultPtr = calloc<Int32>(count);
   try {
@@ -290,4 +233,99 @@ GraphicsInfo getGpuInfo() {
 
   // glesLib.close();
   return ret;
+}
+
+// ------------------------------
+// glGetUniformBlockIndex function signatures
+// GLuint glGetUniformBlockIndex(GLuint program, const GLchar *uniformBlockName);
+// ------------------------------
+typedef GLGetUniformBlockIndexC = Uint32 Function(Uint32 program, Pointer<Utf8> uniformBlockName);
+typedef GLGetUniformBlockIndexDart = int Function(int program, Pointer<Utf8> uniformBlockName);
+
+// void glVertexAttribIPointer(GLuint index, GLint size, GLenum type, GLsizei stride, const void *pointer);
+typedef GLVertexAttribIPointerC =
+    Void Function(Uint32 index, Int32 size, Uint32 type, Int32 stride, Pointer<Void> pointer);
+typedef GLVertexAttribIPointerDart = void Function(int index, int size, int type, int stride, Pointer<Void> pointer);
+
+// void glVertexAttribI4ui(GLuint index, GLuint x, GLuint y, GLuint z, GLuint w);
+typedef GLVertexAttribI4uiC = Void Function(Uint32 index, Uint32 x, Uint32 y, Uint32 z, Uint32 w);
+typedef GLVertexAttribI4uiDart = void Function(int index, int x, int y, int z, int w);
+
+/// ANGLE native: API directly from GLES lib via FFI.
+class M3AngleNative {
+  static GLGetUniformBlockIndexDart? _glGetUniformBlockIndex;
+  static GLVertexAttribIPointerDart? _glVertexAttribIPointer;
+  static GLVertexAttribI4uiDart? _glVertexAttribI4ui;
+
+  static Pointer<NativeFunction<T>>? _resolveGlesSymbol<T extends Function>(String name) {
+    final glesLib = _loadGLESv2Lib();
+    if (glesLib != null) {
+      try {
+        return glesLib.lookup<NativeFunction<T>>(name);
+      } catch (e) {
+        M3Log.w('GLES', 'Direct lookup for $name failed: $e');
+      }
+    }
+
+    final eglLib = _loadEGLLib();
+    if (eglLib != null) {
+      try {
+        final getProc = eglLib
+            .lookupFunction<Pointer<Void> Function(Pointer<Utf8>), Pointer<Void> Function(Pointer<Utf8>)>(
+              'eglGetProcAddress',
+            );
+        final p = using((arena) => getProc(name.toNativeUtf8(allocator: arena)));
+        if (p != nullptr) {
+          return p.cast<NativeFunction<T>>();
+        }
+      } catch (e) {
+        M3Log.e('GLES', 'eglGetProcAddress fallback for $name failed: $e');
+      }
+    }
+    return null;
+  }
+
+  static int getUniformBlockIndex(Program program, String blockName) {
+    _glGetUniformBlockIndex ??= _resolveGlesSymbol<GLGetUniformBlockIndexC>(
+      'glGetUniformBlockIndex',
+    )?.asFunction<GLGetUniformBlockIndexDart>();
+
+    if (_glGetUniformBlockIndex == null) {
+      M3Log.e('GLES', 'glGetUniformBlockIndex symbol not found');
+      return 0xFFFFFFFF;
+    }
+
+    return using((arena) {
+      final namePtr = blockName.toNativeUtf8(allocator: arena);
+      final index = _glGetUniformBlockIndex!(program.id, namePtr);
+      M3Log.i('GLES', 'glGetUniformBlockIndex(prog: $program, block: "$blockName") -> index: $index');
+      return index;
+    });
+  }
+
+  static void vertexAttribIPointer(int index, int size, int type, int stride, int offset) {
+    _glVertexAttribIPointer ??= _resolveGlesSymbol<GLVertexAttribIPointerC>(
+      'glVertexAttribIPointer',
+    )?.asFunction<GLVertexAttribIPointerDart>();
+
+    if (_glVertexAttribIPointer == null) {
+      M3Log.e('GLES', 'glVertexAttribIPointer symbol not found');
+      return;
+    }
+
+    _glVertexAttribIPointer!(index, size, type, stride, Pointer<Void>.fromAddress(offset));
+  }
+
+  static void vertexAttribI4ui(int index, int x, int y, int z, int w) {
+    _glVertexAttribI4ui ??= _resolveGlesSymbol<GLVertexAttribI4uiC>(
+      'glVertexAttribI4ui',
+    )?.asFunction<GLVertexAttribI4uiDart>();
+
+    if (_glVertexAttribI4ui == null) {
+      M3Log.e('GLES', 'glVertexAttribI4ui symbol not found');
+      return;
+    }
+
+    _glVertexAttribI4ui!(index, x, y, z, w);
+  }
 }

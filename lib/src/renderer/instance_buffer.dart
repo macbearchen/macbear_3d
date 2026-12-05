@@ -28,6 +28,8 @@ class M3InstanceBuffer {
   int get instanceCount => _instanceCount;
   int get capacity => _capacity;
 
+  static final M3InstanceBuffer single = M3InstanceBuffer(initialCapacity: 1);
+
   /// Sets and uploads a single 4x4 matrix and color (defaults to identity and white).
   void setSingleMatrix([Matrix4? mat, Vector4? color]) {
     reset();

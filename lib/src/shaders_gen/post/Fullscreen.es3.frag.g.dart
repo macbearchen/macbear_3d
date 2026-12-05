@@ -8,8 +8,6 @@ precision mediump float;
 in vec2 vUV;
 
 uniform sampler2D SamplerDiffuse;	// GL_TEXTURE0
-uniform int uTonemapMode;         // 0: None, 1: Reinhard, 2: ACES, 3: Filmic, 4: Grayscale, 5: PBR Neutral
-uniform float uExposure;          // Exposure multiplier (e.g. 1.0)
 
 out vec4 fragColor;
 

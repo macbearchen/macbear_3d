@@ -320,6 +320,8 @@ class M3TiledTerrain {
     }
 
     // 4. Create tile geoms + VBO per tile -----------------------------------
+    final gl = M3AppEngine.instance.renderEngine.gl;
+
     final mesh = M3Mesh(null);
     mesh.name = 'TiledTerrain_${tilesX}x$tilesY';
 
@@ -366,8 +368,6 @@ class M3TiledTerrain {
         tb.sphere.radius = tb.aabb.min.distanceTo(tb.aabb.max) * 0.5;
 
         // Create per-tile VBO buffers
-        final gl = M3AppEngine.instance.renderEngine.gl;
-
         final vertexBuffer = gl.createBuffer();
         gl.bindBuffer(WebGL.ARRAY_BUFFER, vertexBuffer);
         gl.bufferData(WebGL.ARRAY_BUFFER, toF32List(tileVertices.buffer), WebGL.STATIC_DRAW);

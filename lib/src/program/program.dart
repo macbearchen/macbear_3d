@@ -4,6 +4,9 @@
 // Macbear3D engine
 import '../m3_internal.dart';
 
+import '../util/platform/platform_info_native.dart'
+    if (dart.library.js_interop) '../util/platform/platform_info_web.dart';
+
 // part for program
 part 'program_eye.dart';
 part 'program_lighting.dart';
@@ -89,7 +92,7 @@ class M3Program {
   late UniformLocation uniformAlphaCutoff; // "uAlphaCutoff" for masked material
 
   // vertex by bone-skinning/weight
-  late UniformLocation uniformBoneCount; // "BonesCount" for mesh-vertex
+  late UniformLocation uniformBoneCount; // "BoneCount" for mesh-vertex
   late UniformLocation uniformBoneMatrixArray; // "BoneMatrixArray" matrix-array
   late UniformLocation uniformBoneMatrixArrayIT; // "BoneMatrixArrayIT" inverse-tranpose-matrix-array
   late UniformLocation attribBoneIndex; // bone-index
@@ -303,9 +306,13 @@ class M3Program {
     setProjectionMatrix(cam.projectionMatrix);
     // View-Projection matrix for instanced rendering
     setViewProjectionMatrix(cam.projectionMatrix * cam.viewMatrix);
+
+    // Ensure disabled uvec4 inBoneIndex (loc 4) has unsigned-int generic attribute type
+    // so WebGL 2 / ANGLE draw validation passes for non-skinned geometry.
+    M3AngleNative.vertexAttribI4ui(M3Program.locBoneIndex, 0, 0, 0, 0);
   }
 
-  void setMatrices(M3Camera cam, Matrix4 mMatrix, [Matrix4? mMatrixInv]) {
+  void setMatrices(M3Camera cam, Matrix4 mMatrix) {
     // Model matrix
     setModelMatrix(mMatrix);
 

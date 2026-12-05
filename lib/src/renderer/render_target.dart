@@ -135,12 +135,10 @@ class M3RenderTargetManager {
     _getOrCreate('bloom_pong', width, height, mipmaps: false, depthMode: .none, format: bloomFormat, renderScale: 0.5);
 
     // 4. Post Process Target (全解析度 HDR)
-    _getOrCreate('composite', width, height, mipmaps: false, depthMode: .none, format: sceneFormat);
     _getOrCreate('dof', width, height, mipmaps: false, depthMode: .none, format: sceneFormat);
 
-    // 5. Post Process LDR Target (for FXAA input/output: 全解析度 RGBA8)
+    // 5. Post Process LDR Target (for FXAA input: 全解析度 RGBA8)
     _getOrCreate('ldr_post', width, height, mipmaps: false, depthMode: .none, format: WebGL.RGBA8);
-    _getOrCreate('fxaa', width, height, mipmaps: false, depthMode: .none, format: WebGL.RGBA8);
   }
 
   M3RenderTarget get(String key) {

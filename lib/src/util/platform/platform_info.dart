@@ -113,18 +113,6 @@ class PlatformInfo {
     getEGLExtensions();
   }
 
-  /// Calls glGetUniformBlockIndex directly from GLES lib via FFI.
-  static int getUniformBlockIndexDirect(Program program, String blockName) {
-    if (!kIsWeb) {
-      return getUniformBlockIndexM3(program, blockName);
-    } else {
-      return getUniformBlockIndexM3(program, blockName);
-
-      // final gl = M3AppEngine.instance.renderEngine.gl;
-      // return gl.getUniformBlockIndex(program, blockName);
-    }
-  }
-
   /// WebGL function: enable extension, ex. compressed texture
   static bool enableWebGLExtension(String extension) {
     if (!kIsWeb) return true;

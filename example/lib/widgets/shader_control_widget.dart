@@ -183,6 +183,17 @@ class _M3ShaderControlWidgetState extends State<M3ShaderControlWidget> {
             },
             child: const Text('IBL'),
           ),
+          separateWidget,
+          FloatingActionButton.small(
+            heroTag: 'planar',
+            backgroundColor: renderEngine.options.usePlanarReflection ? Colors.purpleAccent : null,
+            onPressed: () {
+              setState(() {
+                renderEngine.options.usePlanarReflection = !renderEngine.options.usePlanarReflection;
+              });
+            },
+            child: const Text('reflect', style: TextStyle(fontSize: 8)),
+          ),
         ],
       ),
     );

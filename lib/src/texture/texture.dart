@@ -88,6 +88,7 @@ class M3Texture {
     // filter: (min, mag) NEAREST, LINEAR, GL_LINEAR_MIPMAP_LINEAR
     int minFilter = _useMipmaps ? WebGL.LINEAR_MIPMAP_LINEAR : WebGL.LINEAR;
     int magFilter = WebGL.LINEAR;
+
     if (_internalFormat == WebGL.R32F) {
       // non-filter supported format : R32F
       minFilter = WebGL.NEAREST;
@@ -95,6 +96,9 @@ class M3Texture {
     }
     gl.texParameteri(target, WebGL.TEXTURE_MIN_FILTER, minFilter);
     gl.texParameteri(target, WebGL.TEXTURE_MAG_FILTER, magFilter);
+    if (minFilter == WebGL.LINEAR_MIPMAP_LINEAR && target == WebGL.TEXTURE_2D) {
+      gl.texParameterf(WebGL.TEXTURE_2D, WebGL.TEXTURE_MAX_ANISOTROPY_EXT, M3RenderEngine.anisotropy);
+    }
     gl.pixelStorei(WebGL.UNPACK_ALIGNMENT, 1);
   }
 

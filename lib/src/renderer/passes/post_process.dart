@@ -208,6 +208,10 @@ class M3PostProcess {
     M3TonemapMode tonemapMode = M3TonemapMode.aces,
     double exposure = 1.0,
   }) {
+    gl.disable(WebGL.DEPTH_TEST);
+    gl.disable(WebGL.CULL_FACE);
+    gl.disable(WebGL.BLEND);
+
     gl.useProgram(programComposite.program);
 
     gl.uniform1f(_uCompositeBloomIntensity, bloomIntensity);
@@ -238,6 +242,10 @@ class M3PostProcess {
 
   /// Run FXAA antialiasing pass from [srcTex] into current FBO / default FBO
   static void drawFxaa(M3Texture srcTex) {
+    gl.disable(WebGL.DEPTH_TEST);
+    gl.disable(WebGL.CULL_FACE);
+    gl.disable(WebGL.BLEND);
+
     gl.useProgram(programFxaa.program);
 
     final texW = srcTex.texW > 0 ? srcTex.texW : 1;

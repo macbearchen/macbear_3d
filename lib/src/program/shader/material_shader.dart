@@ -46,7 +46,7 @@ mixin M3MaterialShader {
     gl.activeTexture(WebGL.TEXTURE0);
   }
 
-  void setMaterialShader(M3Material mtr, Vector4 color) {
+  void setMaterialShader(M3Material mtr) {
     // normal-texture: GL_TEXTURE1
     if (M3Program.isLocationValid(uniformSamplerNormal)) {
       gl.activeTexture(WebGL.TEXTURE1);

@@ -6,13 +6,12 @@ import '../m3_internal.dart';
 /// Handles shader program creation, shadow mapping, 2D overlay rendering, and viewport management.
 class M3RenderEngine {
   late RenderingContext gl;
+  static double anisotropy = 4.0;
 
   // render pass
   late M3ScenePass scenePass;
   late M3BloomPass bloomPass;
-  late M3CompositePass compositePass;
   late M3DofPass dofPass;
-  late M3FxaaPass fxaaPass;
 
   // render target manager
   final M3RenderTargetManager renderTargets = M3RenderTargetManager();
@@ -74,6 +73,9 @@ class M3RenderEngine {
       if (!PlatformInfo.enableWebGLExtension('EXT_color_buffer_float')) {
         M3Log.w('M3RenderEngine', 'EXT_color_buffer_float extension NOT SUPPORTED.');
       }
+      if (!PlatformInfo.enableWebGLExtension('EXT_texture_filter_anisotropic')) {
+        M3Log.w('M3RenderEngine', 'EXT_texture_filter_anisotropic extension NOT SUPPORTED.');
+      }
       // if (!PlatformInfo.enableWebGLExtension('OES_texture_float_linear')) {
       //   M3Log.w('M3RenderEngine', 'OES_texture_float_linear extension NOT SUPPORTED.');
       // }
@@ -81,6 +83,7 @@ class M3RenderEngine {
         M3Log.w('M3RenderEngine', 'EXT_clip_control extension NOT SUPPORTED.');
       }
     }
+    // glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
 
     // load programs
     programs = M3ProgramManager();
@@ -97,9 +100,7 @@ class M3RenderEngine {
     // create render passes
     scenePass = M3ScenePass('scene');
     bloomPass = M3BloomPass('bloom_ping');
-    compositePass = M3CompositePass('composite');
     dofPass = M3DofPass('dof');
-    fxaaPass = M3FxaaPass('fxaa');
     planarReflection = M3PlanarReflection('mirror');
 
     // UBO
@@ -138,15 +139,7 @@ class M3RenderEngine {
 
     M3PostProcess.dispose();
     programs.dispose();
-  }
-
-  /// Bind default framebuffer
-  void bindDefaultFramebuffer() {
-    final engine = M3AppEngine.instance;
-    final pixelW = (engine.appWidth * engine.devicePixelRatio).toInt();
-    final pixelH = (engine.appHeight * engine.devicePixelRatio).toInt();
-    gl.bindFramebuffer(WebGL.FRAMEBUFFER, M3AppEngine.mainFbo);
-    gl.viewport(0, 0, pixelW, pixelH);
+    M3InstanceBuffer.single.dispose();
   }
 
   /// resize rendering engine when application size changed
@@ -177,8 +170,10 @@ class M3RenderEngine {
     final r = pow(bgColor.r, 2.2).toDouble();
     final g = pow(bgColor.g, 2.2).toDouble();
     final b = pow(bgColor.b, 2.2).toDouble();
+    gl.colorMask(true, true, true, true);
     gl.clearColor(r, g, b, 1.0);
     gl.clear(WebGL.COLOR_BUFFER_BIT | WebGL.DEPTH_BUFFER_BIT);
+    gl.colorMask(true, true, true, false);
   }
 
   /// Render shadow map
@@ -312,13 +307,17 @@ csm=${scene.camera.csmCount}''';
       }
 
       // FPS
-      final fpsX = engine.appWidth * 0.5 - 20;
+      final fpsX = engine.appWidth - 180.0;
       matStats.scaleByVector3(Vector3.all(1.4));
       final fpsText = engine.fps.toStringAsFixed(2);
-      matStats.setTranslation(Vector3(fpsX + 1, 51, 0));
+      matStats.setTranslation(Vector3(fpsX + 1, 81, 0));
       M3Resources.text2D.drawText(fpsText, matStats, color: Vector4(0, 0, 0, 1));
-      matStats.setTranslation(Vector3(fpsX, 50, 0));
-      final fpsColor = engine.fps > 30 ? Vector4(0, 1, 0, 1) : Vector4(1, 0, 0, 1);
+      matStats.setTranslation(Vector3(fpsX, 80, 0));
+      final fpsColor = engine.fps > 30
+          ? Vector4(0, 1, 0, 1)
+          : engine.fps > 15
+          ? Vector4(1, 0, 1, 1)
+          : Vector4(1, 0, 0, 1);
       M3Resources.text2D.drawText(fpsText, matStats, color: fpsColor);
     }
 

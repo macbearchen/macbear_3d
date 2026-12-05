@@ -12,10 +12,17 @@ class M3GltfGeom extends M3Geom {
 
     final normals = primitive.getNormals();
     final uvs = primitive.getTexCoords();
+    final joints = primitive.getJoints();
+    final weights = primitive.getWeights();
     final indices = primitive.getIndices();
     final vertexCount = primitive.vertexCount;
 
-    _init(vertexCount: vertexCount, withNormals: normals != null || primitive.mode == 4, withUV: uvs != null);
+    _init(
+      vertexCount: vertexCount,
+      withNormals: normals != null || primitive.mode == 4,
+      withUV: uvs != null,
+      withSkinning: joints != null || weights != null,
+    );
 
     // Prepare indices for normal calculation and VBO creation
     final List<int> finalIndices = indices ?? List<int>.generate(vertexCount, (i) => i);
@@ -54,7 +61,6 @@ class M3GltfGeom extends M3Geom {
     }
 
     // Copy Joints
-    final joints = primitive.getJoints();
     if (joints != null && _joints != null) {
       for (int i = 0; i < joints.length; i++) {
         _joints![i] = joints[i];
@@ -62,7 +68,6 @@ class M3GltfGeom extends M3Geom {
     }
 
     // Copy Weights
-    final weights = primitive.getWeights();
     if (weights != null && _weights != null) {
       for (int i = 0; i < weights.length; i++) {
         _weights![i] = weights[i];

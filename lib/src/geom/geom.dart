@@ -6,6 +6,11 @@ import 'package:image/image.dart' as img;
 // Macbear3D engine
 import '../m3_internal.dart';
 
+// 1. 預設匯入 native: 編譯環境有 dart.library.io (Mobile/Desktop)
+import '../util/platform/platform_info_native.dart'
+    // 2. 如果編譯環境有 dart.library.js_interop (Web)，改用 web 版
+    if (dart.library.js_interop) '../util/platform/platform_info_web.dart';
+
 import 'text/contour.dart';
 import 'text/ear_clipping.dart';
 
@@ -136,6 +141,7 @@ abstract class M3Geom {
   Buffer? _weightBuffer;
 
   VertexArrayObject? _vao;
+  static final VertexArrayObject _nullVao = VertexArrayObject(kIsWeb ? null : 0);
 
   // list of indices for faces and edges
   final List<_M3Indices> _faceIndices = []; // solid faces
@@ -156,7 +162,13 @@ abstract class M3Geom {
     return 'M3Geom{vertexCount: $_vertexCount, name: $name}';
   }
 
-  void _init({required int vertexCount, bool withNormals = false, bool withUV = false, bool withColors = false}) {
+  void _init({
+    required int vertexCount,
+    bool withNormals = false,
+    bool withUV = false,
+    bool withColors = false,
+    bool withSkinning = false,
+  }) {
     assert(vertexCount >= 0, 'indexCount must be non-negative');
     _vertexCount = vertexCount;
     _vertices = Vector3List(vertexCount);
@@ -172,7 +184,7 @@ abstract class M3Geom {
     if (withColors) {
       _colors = Vector3List(vertexCount);
     }
-    if (vertexCount > 0) {
+    if (withSkinning && vertexCount > 0) {
       // Joint and weights are usually 4 per vertex
       _joints = Uint16List(vertexCount * 4);
       _weights = Float32List(vertexCount * 4);
@@ -247,6 +259,8 @@ abstract class M3Geom {
       _weights = null;
     }
 
+    M3Log.h('M3Geom: $name ', 'VBO created $_vertexCount');
+
     _createVAO();
   }
 
@@ -258,6 +272,8 @@ abstract class M3Geom {
     _bindVertexAttributes();
 
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
+    gl.bindVertexArray(_nullVao);
+    M3Log.i('M3Geom: $name ', 'VAO created');
   }
 
   /// Computes vertex normals automatically based on triangle geometry.
@@ -468,6 +484,8 @@ abstract class M3Geom {
     _uvs = null;
     _tangents = null;
     _colors = null;
+    _joints = null;
+    _weights = null;
 
     // dispose indices
     for (var surface in _faceIndices) {
@@ -510,7 +528,11 @@ abstract class M3Geom {
     if (_jointBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _jointBuffer);
       gl.enableVertexAttribArray(M3Program.locBoneIndex);
-      gl.vertexAttribPointer(M3Program.locBoneIndex, 4, WebGL.UNSIGNED_SHORT, false, 0, 0);
+      if (kIsWeb) {
+        gl.vertexAttribIPointer(M3Program.locBoneIndex, 4, WebGL.UNSIGNED_SHORT, 0, 0);
+      } else {
+        M3AngleNative.vertexAttribIPointer(M3Program.locBoneIndex, 4, WebGL.UNSIGNED_SHORT, 0, 0);
+      }
     }
     if (_weightBuffer != null) {
       gl.bindBuffer(WebGL.ARRAY_BUFFER, _weightBuffer);
@@ -537,7 +559,7 @@ abstract class M3Geom {
       gl.bindVertexArray(_vao!);
       bindAttributes(instanceOffset: instanceOffset);
       gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
-      // gl.bindVertexArray(null);
+      gl.bindVertexArray(_nullVao);
     } else {
       bindAttributes(instanceOffset: instanceOffset);
       gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
@@ -548,12 +570,14 @@ abstract class M3Geom {
   ///
   /// In the unified VBO instancing model, this draws 1 instance by default.
   /// If [worldMatrix] is provided, it configures the single-instance model matrix.
-  void draw({Matrix4? worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
-    if (worldMatrix != null) {
-      M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.setSingleMatrix(worldMatrix, color);
-      setInstanceBuffer(M3AppEngine.instance.renderEngine.mainContext.instanceBuffer.bindAttributes);
-    }
+  void draw({required Matrix4 worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
+    M3InstanceBuffer.single.setSingleMatrix(worldMatrix, color);
+    setInstanceBuffer(M3InstanceBuffer.single.bindAttributes);
     drawInstanced(instanceCount: 1, fillMode: fillMode);
+    if (_vao == null) {
+      M3InstanceBuffer.single.unbindAttributes();
+    }
+    M3Log.h('M3Geom single Draw', 'Single Draw');
   }
 
   /// Renders multiple instances of the geometry using instanced rendering.
@@ -574,7 +598,7 @@ abstract class M3Geom {
     }
 
     if (_vao != null) {
-      // gl.bindVertexArray(null);
+      gl.bindVertexArray(_nullVao);
     } else {
       _unbindVertexAttributes();
     }

@@ -35,6 +35,7 @@ class M3RenderOptions {
   bool usePostProcess = true; // for gamma 2.2 and post-processing
   bool useFxaa = true; // FXAA post-processing
   bool useBloom = false; // bloom post-processing
+  double bloomIntensity = 0.8; // Bloom additive intensity
   bool useDof = false; // depth of field (DOF) post-processing
   double dofFocusDistance = 15.0; // Distance to focus plane (eye-space units)
   double dofFocusRange = 5.0; // Sharp depth range around focus distance

@@ -127,7 +127,7 @@ class MassiveScene extends M3Scene {
     camera.setEuler(-pi * 0.3, -pi * 0.36, 0, distance: 60);
 
     final mtr = M3Material();
-    final sphereGeom = M3Resources.unitSphere;
+    final cylinderGeom = M3CylinderGeom(topRadius: 0.5, bottomRadius: 0.5, height: 1.0, axis: M3Axis.y);
     final int count = 16;
     for (int i = 0; i < count; i++) {
       for (int j = 0; j < count; j++) {
@@ -140,7 +140,7 @@ class MassiveScene extends M3Scene {
           double pitch = pi / 30.0 * j;
           double yaw = pi / 30.0 * k;
 
-          final ball = addMesh(M3Mesh(sphereGeom, material: mtr), Vector3(x, y, z));
+          final ball = addMesh(M3Mesh(cylinderGeom, material: mtr), Vector3(x, y, z));
           final cube = addMesh(M3Mesh(M3Resources.unitCube, material: mtr), Vector3(x + 1, y + 1, z + 1));
           double r = (i.toDouble() + 1) / count;
           double g = (j.toDouble() + 1) / count;

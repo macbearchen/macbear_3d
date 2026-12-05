@@ -93,16 +93,22 @@ class M3TerrainTileGeom extends M3Geom {
     return dx * dx + dy * dy + dz * dz;
   }
 
+  static final List<Vector4> lodColors = [
+    Colors.red,
+    Colors.green,
+    Colors.blue,
+    Colors.yellow,
+    Colors.magenta,
+    Colors.cyan,
+  ];
+
+  /// Wireframe debug color corresponding to the current [_lodLevel].
+  Vector4 get lodColor => lodColors[_lodLevel % lodColors.length];
+
   @override
-  void draw({Matrix4? worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
-    if (fillMode == .wireframe) {
-      final lodColors = [Colors.red, Colors.green, Colors.blue, Colors.yellow, Colors.magenta, Colors.cyan];
-      M3Material mtr = M3Material();
-      final level = _lodLevel % lodColors.length;
-      final progSimple = M3AppEngine.instance.renderEngine.programs.programSimple;
-      progSimple.setMaterial(mtr, lodColors[level]);
-    }
-    super.draw(worldMatrix: worldMatrix, color: color, fillMode: fillMode);
+  void draw({required Matrix4 worldMatrix, Vector4? color, M3FillMode fillMode = .solid}) {
+    final drawColor = fillMode == .wireframe ? lodColor : color;
+    super.draw(worldMatrix: worldMatrix, color: drawColor, fillMode: fillMode);
   }
 
   /// Releases this tile's **own** VBO buffers.
