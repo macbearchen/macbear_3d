@@ -577,7 +577,7 @@ abstract class M3Geom {
     if (_vao == null) {
       M3InstanceBuffer.single.unbindAttributes();
     }
-    M3Log.h('M3Geom single Draw', 'Single Draw');
+    // M3Log.h('M3Geom single Draw', 'Single Draw');
   }
 
   /// Renders multiple instances of the geometry using instanced rendering.

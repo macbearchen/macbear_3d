@@ -169,6 +169,7 @@ class M3Resources {
     debugView.dispose();
 
     unitCube.dispose();
+    unitCylinder.dispose();
     unitBone.dispose();
     unitOctahedral.dispose();
     unitSphere.dispose();

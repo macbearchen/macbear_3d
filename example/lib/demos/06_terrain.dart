@@ -41,14 +41,14 @@ class TerrainScene_06 extends DemoScene {
     await _setupTerrain();
 
     // 4. Add Water
-    // await addWater();
+    await addWater();
 
     // 5. Add Mesh List
-    // _initMeshList();
+    _initMeshList();
 
-    for (int i = 0; i <= 3; i++) {
+    for (int i = 0; i < 1; i++) {
       final axisMesh = M3Resources.axisGizmoMesh.clone();
-      // addMesh(axisMesh, Vector3(0, 100.0 * i, 10));
+      addMesh(axisMesh, Vector3(0, 100.0 * i, 10));
     }
   }
 
@@ -129,9 +129,7 @@ class TerrainScene_06 extends DemoScene {
     return hf.heightAt(x, y) + _terrainZOffset;
   }
 
-  Future<void> _setupTerrain() async {
-    M3AppEngine.instance.pause();
-
+  void _disposeTerrain() {
     if (_terrainEntity != null) {
       entities.remove(_terrainEntity);
       if (_tiledTerrain != null) {
@@ -144,6 +142,18 @@ class TerrainScene_06 extends DemoScene {
       }
       _terrainEntity = null;
     }
+  }
+
+  @override
+  void dispose() {
+    _disposeTerrain();
+    super.dispose();
+  }
+
+  Future<void> _setupTerrain() async {
+    M3AppEngine.instance.pause();
+
+    _disposeTerrain();
 
     final mtrTerrain = M3Material()..setMatte();
     M3Mesh terrainMesh;

@@ -44,6 +44,8 @@ class M3TiledTerrain {
     for (final indices in _sharedEdgeIndices.values) {
       indices.dispose();
     }
+    _sharedFaceIndices.clear();
+    _sharedEdgeIndices.clear();
     mesh.subMeshes.clear();
   }
 

@@ -39,7 +39,8 @@ class GltfMesh {
     final name = json['name'] as String? ?? 'Mesh_$index';
     final primList = json['primitives'] as List<dynamic>? ?? [];
     final primitives = primList.asMap().entries.map((entry) {
-      return GltfPrimitive.parse(doc, entry.value as Map<String, dynamic>);
+      final primName = primList.length > 1 ? '${name}_${entry.key}' : name;
+      return GltfPrimitive.parse(doc, entry.value as Map<String, dynamic>, name: primName);
     }).toList();
     return GltfMesh._(doc, index, name, primitives);
   }
@@ -48,6 +49,7 @@ class GltfMesh {
 /// glTF Primitive (一個 Mesh 可能有多個 Primitive)
 class GltfPrimitive {
   final GltfDocument document;
+  final String name;
 
   // Accessor indices
   final int? positionAccessor;
@@ -69,6 +71,7 @@ class GltfPrimitive {
 
   GltfPrimitive._({
     required this.document,
+    this.name = 'Primitive',
     this.positionAccessor,
     this.normalAccessor,
     this.tangentAccessor,
@@ -81,11 +84,12 @@ class GltfPrimitive {
     this.skinIndex,
   });
 
-  static GltfPrimitive parse(GltfDocument doc, Map<String, dynamic> json) {
+  static GltfPrimitive parse(GltfDocument doc, Map<String, dynamic> json, {String name = 'Primitive'}) {
     final attributes = json['attributes'] as Map<String, dynamic>? ?? {};
 
     return GltfPrimitive._(
       document: doc,
+      name: name,
       positionAccessor: attributes['POSITION'] as int?,
       normalAccessor: attributes['NORMAL'] as int?,
       tangentAccessor: attributes['TANGENT'] as int?,

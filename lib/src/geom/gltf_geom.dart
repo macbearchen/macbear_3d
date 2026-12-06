@@ -4,7 +4,8 @@ part of 'geom.dart';
 ///
 /// Constructs GPU-ready VBO/IBO from [GltfPrimitive] data.
 class M3GltfGeom extends M3Geom {
-  M3GltfGeom.fromPrimitive(GltfPrimitive primitive) {
+  M3GltfGeom.fromPrimitive(GltfPrimitive primitive, {String? name}) {
+    this.name = name ?? primitive.name;
     final positions = primitive.getPositions();
     if (positions == null || positions.isEmpty) {
       throw Exception('glTF primitive has no POSITION attribute');
