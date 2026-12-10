@@ -33,7 +33,7 @@ Widget _buildCopyrightWidget() {
 class M3AppEngine with ChangeNotifier {
   static final M3AppEngine instance = M3AppEngine._internal();
 
-  static const String version = "macbear3d-lib v0.14.1-1206b powered by ANGLE";
+  static const String version = "macbear3d-lib v0.14.1 powered by ANGLE";
   final FlutterAngle _angle = FlutterAngle();
   late FlutterAngleTexture _sourceTexture; // main framebuffer
   static Framebuffer get mainFbo => Framebuffer(kIsWeb ? null : instance._sourceTexture.fboId);
@@ -209,8 +209,32 @@ class M3AppEngine with ChangeNotifier {
     super.dispose();
   }
 
+  bool _isLoadingScene = false;
+
+  /// True while [setScene] is running. UI should disable scene switching.
+  bool get isLoadingScene => _isLoadingScene;
+
+  /// Switches the active scene. Re-entrant calls while a scene is loading are ignored.
   Future<void> setScene(M3Scene scene) async {
-    pause(); // app ticker pause
+    if (_isLoadingScene) {
+      M3Log.h('AppEngine', 'setScene ignored (busy): ${scene.name}');
+      return;
+    }
+    _isLoadingScene = true;
+    notifyListeners();
+    try {
+      await _setSceneImpl(scene);
+    } finally {
+      _isLoadingScene = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _setSceneImpl(M3Scene scene) async {
+    final wasPaused = isPaused;
+    if (!wasPaused) {
+      pause(); // app ticker pause
+    }
 
     // free probes
     renderEngine.cleanProbes();
@@ -220,23 +244,35 @@ class M3AppEngine with ChangeNotifier {
       M3AppEngine.instance.activeScene!.dispose();
       M3AppEngine.instance.activeScene = null;
     }
-
+    M3Log.h('AppEngine', 'load scene: ${scene.name}');
     await scene.load();
     // reset scene to initial state
     scene.savePhysicsStates(); // Initial state for interpolation
     scene.update(0.0);
 
     activeScene = scene;
-    renderEngine.resize(appWidth, appHeight, devicePixelRatio);
+    resizeCameraViewport();
 
     notifyListeners();
-    resume(); // app ticker resume
+    if (!wasPaused) {
+      resume(); // app ticker resume
+    }
+  }
+
+  void resizeCameraViewport() {
+    if (activeScene != null) {
+      int pixelW = (appWidth * devicePixelRatio).toInt();
+      int pixelH = (appHeight * devicePixelRatio).toInt();
+      activeScene!.camera.setViewport(0, 0, pixelW, pixelH);
+    }
   }
 
   /// Triggers a rebuild of the engine UI by notifying listeners.
   void refresh() {
     notifyListeners();
   }
+
+  bool get isPaused => ticker == null || !ticker!.isActive;
 
   void pause() {
     if (!_didInit) {
@@ -363,6 +399,7 @@ class M3AppEngine with ChangeNotifier {
     devicePixelRatio = dpr;
 
     renderEngine.resize(width, height, dpr);
+    resizeCameraViewport();
     // touch manager reset
     touchManager.clearAll();
     return true;

@@ -48,8 +48,8 @@ class SkyboxScene_02 extends DemoScene {
     );
 
     // Apply mirror shader to ground
-    const posZ = -2.0;
-    renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -posZ);
+    const posZ = -5.0;
+    // renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -posZ);
     // renderEngine.planarReflection.setRenderScale(0.3);
 
     // 02-3: plane geometry
@@ -60,8 +60,8 @@ class SkyboxScene_02 extends DemoScene {
       heightSegments: 100,
       uvScale: Vector2.all(10.0),
       onVertex: (x, y) {
-        double rad = pi / 5;
-        return (cos(x * rad) + sin(y * rad)) * 0.6;
+        double rad = pi / 6;
+        return (cos(x * rad) + sin(y * rad)) * 3;
       },
     );
 
@@ -72,6 +72,8 @@ class SkyboxScene_02 extends DemoScene {
     final meshPlane = M3Mesh(geomPlane, material: mtrPlane);
 
     final plane = addMesh(meshPlane, Vector3(0, 0, posZ));
+
+    await addWater(100, 100, -1);
 
     final mtr2 = M3Material();
     // 02-4: orbit around

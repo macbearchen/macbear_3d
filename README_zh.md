@@ -59,9 +59,9 @@
 - **水面效果**: 使用 `M3Water` 實現即時水面渲染，支援雙層動態法線貼圖流動（支援在執行期使用 `M3Texture.createWaterNormalMap` 程序化生成水面法線貼圖）、平面反射與折射、可調波紋扭曲、水下霧色深度渲染，以及**岸線接觸泡沫**與動態波浪濺起效果（`enableFoam`、`foamDistance`、`foamFalloff`、`foamIntensity`、`foamColor`），並透過深度型邊緣折射扭曲抑制消除岸線折射鬼影（`edgeDistortionDistance`）。
 - **HDR 渲染管線 (HDR Rendering Pipeline)**：所有渲染目標（場景、Bloom、合成）均採用 `RGBA16F`，實現完整的 HDR 渲染管線 — 光照計算全程保持線性色彩空間，色調映射延遲至最終合成通道執行。
 - **色調映射模式 (Tonemapping Curves)**：內建多種可選的色調映射演算法 (`M3TonemapMode`)：Reinhard、ACES Filmic、Uncharted 2 Filmic、灰階 (Grayscale) 與 Khronos PBR Neutral (`KHR_materials_pbrNeutral`)，支援自定義曝光度 (`exposure`)。
-- **Bloom 後處理 (Bloom Post-Processing)**：物理基礎 Bloom 效果，包含 UE4 風格 Soft-Knee 亮通濾波（Rec. 709 亮度）、5-tap 高斯可分離模糊，以及加法合成通道配合線性→sRGB Gamma 校正（`M3BloomPass`、`M3CompositePass`）。
-- **FXAA 反鋸齒 (FXAA Anti-Aliasing)**：高效能 Fast Approximate Anti-Aliasing (`M3FxaaPass`, `FXAA.es3.frag`) 後處理通道，具備亮度邊緣檢測與次像素抗鋸齒平滑混合。
-- **自發光紋理 (Emissive Texture)**：`M3Material` 與 `M3GltfMaterial` 支援 `emissiveTexture`（綁定至 `GL_TEXTURE6`），在 PBR 著色器中與 `emissive` 顏色因子合併，實現表面發光細節。
+- **Bloom 後處理 (Bloom Post-Processing)**：物理基礎 Bloom 效果，包含 UE4 風格 Soft-Knee 亮通濾波（Rec. 709 亮度）、5-tap 高斯可分離模糊、可調 `bloomIntensity` 強度控制，以及加法合成通道配合線性→sRGB Gamma 校正（`M3BloomPass`、`M3PostProcess`）。
+- **FXAA 反鋸齒 (FXAA Anti-Aliasing)**：高效能 Fast Approximate Anti-Aliasing (`M3PostProcess.drawFxaa`, `FXAA.es3.frag`) 後處理通道，具備亮度邊緣檢測與次像素抗鋸齒平滑混合。
+- **非等向性紋理過濾 (Anisotropic Texture Filtering)**：為啟用 mipmap 的 2D 紋理提供硬體級非等向性過濾（`EXT_texture_filter_anisotropic`、`M3RenderEngine.anisotropy = 4.0`）。
 - **`M3DepthMode`**：`M3RenderTarget` 的三段式深度緩衝區控制模式（`none`、`renderBuffer`、`renderDepth`），支援各渲染通道靈活存取深度紋理。
 - **地形系統**: 支援使用 Perlin Noise 程序化生成地形。支援細節層級 (LOD 32x32 -> 16x16 -> 8x8 -> 4x4) 邊界縫合以及分區瓦片地形渲染 (`M3TiledTerrain`, `M3TerrainTileGeom`)。亦支援 **`M3TiledPlaneMesh`** — 具有每格材質構建器及可選逐頂點高度回調 (`onVertex`) 的瓦片平面網格。
 - **霧化效果 (Fog Effect)**: 引入 **M3Fog** 支援深度場景霧化，具備相機深度衰減、自定義霧色，以及自定義裁剪平面（如用於水下霧化與深度顏色渲染）。
@@ -83,7 +83,7 @@
 
 ```yaml
 dependencies:
-  macbear_3d: ^0.14.0
+  macbear_3d: ^0.14.1
 ```
 
 ## 快速上手

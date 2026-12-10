@@ -152,12 +152,6 @@ class M3RenderEngine {
     // all render-targets resize
     renderTargets.resize(width, height);
 
-    // camera viewport by pixel size
-    final scene = M3AppEngine.instance.activeScene;
-    if (scene != null) {
-      scene.camera.setViewport(0, 0, pixelW, pixelH);
-    }
-
     // projection 2D viewport by screen size
     _projection2D.setViewport(0, height, width, -height, fovy: 0, near: -1.0, far: 1.0);
     gl.lineWidth(dpr * 2.0);

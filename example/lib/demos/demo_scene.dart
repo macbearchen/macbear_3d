@@ -123,4 +123,19 @@ class DemoScene extends M3Scene {
     meshCube.subMeshes.add(cylinder);
     return meshCube;
   }
+
+  Future<void> addWater(double width, double height, double depth) async {
+    final waterColor = Vector3(0, 0, 1);
+    final mesh = M3Water.createWaterSurface(width: width, height: height);
+    final water = M3Water(waterMesh: mesh)
+      ..scene = this
+      ..normalMap = M3Texture.createWaterNormalMap(size: 256, strength: 3.0)
+      ..setSurfacePlane(constant: -depth)
+      ..setWaterTint(Vector4(waterColor.x, waterColor.y, waterColor.z, 1.0))
+      ..waveDistortion = 3
+      ..flow0.scale.setFrom(Vector2.all(11))
+      ..flow1.scale.setFrom(Vector2.all(19));
+
+    setWater(water);
+  }
 }

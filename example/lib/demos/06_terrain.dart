@@ -8,11 +8,13 @@ class TerrainScene_06 extends DemoScene {
   final _terrainSize = 512.0;
 
   M3Entity? _terrainEntity;
+  M3Texture? _terrainTexture; // owned diffuse texture of heightmap terrain
+  Future<void> _setupQueue = Future.value(); // serializes terrain rebuilds
   M3HeightField? _heightField; // stored for height sampling
   double _terrainZOffset = 0.0; // world-Z offset applied to terrain mesh
   bool _useHeightmap = true;
-  bool _useTiled = false;
-  bool _useLod = false;
+  bool _useTiled = true;
+  bool _useLod = true;
   double _waterHeight = 0.0;
 
   double get _minWaterHeight => -8.0;
@@ -37,11 +39,23 @@ class TerrainScene_06 extends DemoScene {
     // 2. Add Skybox
     skybox = M3Skybox(M3Texture.createDefaultIBLCube());
 
-    // 3. Setup Terrain
+    // 3. Load Heightmap & Diffuse Texture, then Setup Terrain
+    final buffer = await M3ResourceManager.loadBuffer('assets/example/Height16.png');
+    final image = img.decodeImage(buffer.asUint8List());
+    if (image == null) throw Exception('Failed to decode heightmap');
+    _terrainTexture = await M3Texture.fromPath('example/HeightDiffuse.jpg');
+    _heightField = M3HeightField.fromHeightmap(
+      image,
+      _terrainSize,
+      _terrainSize,
+      widthSegments: 512,
+      heightSegments: 512,
+      maxHeight: 1500.0,
+    );
     await _setupTerrain();
 
     // 4. Add Water
-    await addWater();
+    await addWater(_terrainSize, _terrainSize, _waterHeight);
 
     // 5. Add Mesh List
     _initMeshList();
@@ -50,21 +64,6 @@ class TerrainScene_06 extends DemoScene {
       final axisMesh = M3Resources.axisGizmoMesh.clone();
       addMesh(axisMesh, Vector3(0, 100.0 * i, 10));
     }
-  }
-
-  Future<void> addWater() async {
-    final mesh = M3Water.createWaterSurface(width: _terrainSize, height: _terrainSize);
-    final water = M3Water(waterMesh: mesh);
-    water.scene = this;
-    water.normalMap = M3Texture.createWaterNormalMap(size: 256, strength: 3.0);
-
-    water.setSurfacePlane(constant: -_waterHeight);
-    final waterColor = Vector3(0, 0, 1);
-    // final waterColor = M3Constants.colorOcean;
-    water.setWaterTint(Vector4(waterColor.x, waterColor.y, waterColor.z, 1.0));
-    water.waveDistortion = 3;
-
-    setWater(water);
   }
 
   void _initMeshList() {
@@ -124,6 +123,7 @@ class TerrainScene_06 extends DemoScene {
   /// Returns the terrain surface Z at the given world XY position.
   /// Falls back to [_terrainZOffset] if no height field is available.
   double _terrainSurfaceZ(double x, double y) {
+    if (!_useHeightmap) return _terrainZOffset;
     final hf = _heightField;
     if (hf == null) return _terrainZOffset;
     return hf.heightAt(x, y) + _terrainZOffset;
@@ -147,11 +147,24 @@ class TerrainScene_06 extends DemoScene {
   @override
   void dispose() {
     _disposeTerrain();
+    _terrainTexture?.dispose();
+    _terrainTexture = null;
     super.dispose();
   }
 
-  Future<void> _setupTerrain() async {
-    M3AppEngine.instance.pause();
+  /// Rebuilds are queued so overlapping UI toggles cannot interleave across
+  /// the awaits below (which would orphan the earlier terrain's GL resources).
+  Future<void> _setupTerrain() {
+    final next = _setupQueue.then((_) => _setupTerrainImpl());
+    _setupQueue = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _setupTerrainImpl() async {
+    final wasPaused = M3AppEngine.instance.isPaused;
+    if (!wasPaused) {
+      M3AppEngine.instance.pause();
+    }
 
     _disposeTerrain();
 
@@ -163,21 +176,8 @@ class TerrainScene_06 extends DemoScene {
     final maxHeight = 1500.0;
 
     if (_useHeightmap) {
-      final buffer = await M3ResourceManager.loadBuffer('assets/example/Height16.png');
-      final image = img.decodeImage(buffer.asUint8List());
-      if (image == null) throw Exception('Failed to decode heightmap');
-      final texTerrain = await M3Texture.fromPath('example/HeightDiffuse.jpg');
-      mtrTerrain.diffuseTexture = texTerrain;
-
-      final hf = M3HeightField.fromHeightmap(
-        image,
-        _terrainSize,
-        _terrainSize,
-        widthSegments: terrainSegments,
-        heightSegments: terrainSegments,
-        maxHeight: maxHeight,
-      );
-      _heightField = hf; // store for surface height sampling
+      mtrTerrain.diffuseTexture = _terrainTexture!;
+      final hf = _heightField!;
       if (_useTiled) {
         // Mode 1: Tiled + Heightmap
 
@@ -198,7 +198,6 @@ class TerrainScene_06 extends DemoScene {
         terrainMesh = M3Mesh(terrainGeom, material: mtrTerrain);
       }
     } else {
-      _heightField = null; // procedural noise — no height field
       mtrTerrain.diffuse = Vector4(0.4, 0.6, 0.3, 1.0); // Grass green
 
       if (_useTiled) {
@@ -237,7 +236,9 @@ class TerrainScene_06 extends DemoScene {
     double terrainZ = _useHeightmap ? -36 : -12;
     _terrainZOffset = terrainZ;
     _terrainEntity = addMesh(terrainMesh, Vector3(0, 0, terrainZ));
-    M3AppEngine.instance.resume();
+    if (!wasPaused) {
+      M3AppEngine.instance.resume();
+    }
   }
 
   @override
@@ -298,7 +299,6 @@ class TerrainScene_06 extends DemoScene {
                         _waterHeight = _waterHeight.clamp(_minWaterHeight, _maxWaterHeight);
                         water?.setSurfacePlane(constant: -_waterHeight);
                         setUIState(() {});
-                        M3AppEngine.instance.refresh();
                       },
                       child: Text(
                         _useHeightmap ? "HtMap" : "Noise",
@@ -329,7 +329,6 @@ class TerrainScene_06 extends DemoScene {
                         _waterHeight = _waterHeight.clamp(_minWaterHeight, _maxWaterHeight);
                         water?.setSurfacePlane(constant: -_waterHeight);
                         setUIState(() {});
-                        M3AppEngine.instance.refresh();
                       },
                       child: Text(
                         !_useTiled ? "Single" : (_useLod ? "Tile LOD on" : "Tile LOD off"),
@@ -355,7 +354,6 @@ class TerrainScene_06 extends DemoScene {
                           if (water != null) {
                             water!.visible = value;
                             setUIState(() {});
-                            M3AppEngine.instance.refresh();
                           }
                         },
                       ),
@@ -389,7 +387,6 @@ class TerrainScene_06 extends DemoScene {
                                 _waterHeight = value;
                                 water?.setSurfacePlane(constant: -_waterHeight);
                                 setUIState(() {});
-                                M3AppEngine.instance.refresh();
                               },
                             ),
                           ),
@@ -422,7 +419,6 @@ class TerrainScene_06 extends DemoScene {
                                 if (water != null) {
                                   water!.waveDistortion = value;
                                   setUIState(() {});
-                                  M3AppEngine.instance.refresh();
                                 }
                               },
                             ),
@@ -445,7 +441,6 @@ class TerrainScene_06 extends DemoScene {
                           activeThumbColor: Colors.lightGreen,
                           onChanged: (value) {
                             water?.reflectionEnabled = value;
-                            M3AppEngine.instance.refresh();
                           },
                         ),
                       ],
@@ -465,7 +460,6 @@ class TerrainScene_06 extends DemoScene {
                           activeThumbColor: Colors.lightGreen,
                           onChanged: (value) {
                             water?.refractionEnabled = value;
-                            M3AppEngine.instance.refresh();
                           },
                         ),
                       ],
@@ -487,7 +481,6 @@ class TerrainScene_06 extends DemoScene {
                             if (water != null) {
                               water!.enableFoam = value;
                               setUIState(() {});
-                              M3AppEngine.instance.refresh();
                             }
                           },
                         ),
@@ -521,7 +514,6 @@ class TerrainScene_06 extends DemoScene {
                                   if (water != null) {
                                     water!.foamDistance = value;
                                     setUIState(() {});
-                                    M3AppEngine.instance.refresh();
                                   }
                                 },
                               ),
@@ -555,7 +547,6 @@ class TerrainScene_06 extends DemoScene {
                                   if (water != null) {
                                     water!.foamIntensity = value;
                                     setUIState(() {});
-                                    M3AppEngine.instance.refresh();
                                   }
                                 },
                               ),
@@ -591,7 +582,6 @@ class TerrainScene_06 extends DemoScene {
                                 if (water != null) {
                                   water!.edgeDistortionDistance = value;
                                   setUIState(() {});
-                                  M3AppEngine.instance.refresh();
                                 }
                               },
                             ),

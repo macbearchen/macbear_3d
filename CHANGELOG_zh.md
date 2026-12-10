@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.1
+#### 2026-12-10
+* 新增功能 (Add):
+  * **非等向性紋理過濾 (`EXT_texture_filter_anisotropic`)**：在 WebGL 啟用 `EXT_texture_filter_anisotropic` 擴展，並於 `M3Texture` 對使用 mipmap 的 2D 紋理套用 `TEXTURE_MAX_ANISOTROPY_EXT`（`M3RenderEngine.anisotropy = 4.0`）。
+  * **Bloom 強度控制**：在 `M3RenderOptions` 新增 `bloomIntensity`（預設 `0.8`），支援微調泛光強度。
+  * **地形線框 LOD 著色**：新增 `M3TerrainTileGeom.lodColor`，並在 `M3RenderContext` 與 `M3TerrainTileGeom.draw()` 中套用依 LOD 層級區分的線框顏色。
+  * **glTF Primitive 命名**：在 `GltfPrimitive` 新增 `name` 欄位（由 `GltfMesh` 推導索引名稱），並於 `M3GltfGeom.fromPrimitive` 支援選填 `name` 參數。
+  * **Native ANGLE FFI 輔助類別 (`M3AngleNative`)**：在 `platform_info_native.dart` 與 `platform_info_web.dart` 新增 `M3AngleNative`，提供 `getUniformBlockIndex`、`vertexAttribIPointer` 與 `vertexAttribI4ui`（移除 `PlatformInfo.getUniformBlockIndexDirect()`）。
+  * **場景載入防護與命名 (`M3AppEngine`, `M3Scene`)**：在 `M3AppEngine` 新增 `isLoadingScene` 重入防護、`isPaused` getter 與 `resizeCameraViewport()`，並為 `M3Scene` 新增 `name` 屬性（預設為 `runtimeType.toString()`）。
+
+* 修復 (Fix):
+  * **整數骨骼索引屬性綁定**：將 `SkinningVS.es3.glsl` 中的 `inBoneIndex` 由 `mediump vec4` 改為 `mediump uvec4`（直接轉型為 `ivec4`），並透過 `vertexAttribIPointer`（WebGL 2 / `M3AngleNative`）綁定整數骨骼索引。
+  * **VAO 狀態洩漏與條件式蒙皮配置**：在 `M3Geom` 建立 VAO 與繪製後綁定 `_nullVao` 防止狀態洩漏；`M3Geom._init()` 新增 `withSkinning` 參數，僅在需要時（`M3GltfGeom`）配置關節/權重緩衝區，並於 `dispose()` 釋放 `_joints` / `_weights`。
+  * **資源釋放修正**：於 `M3Resources.dispose()` 釋放 `unitCylinder`、於 `M3Scene.dispose()` 釋放 `water`、於 `M3RenderEngine.dispose()` 釋放 `M3InstanceBuffer.single`，並於 `M3TiledTerrain.dispose()` 清空 `_sharedFaceIndices` 與 `_sharedEdgeIndices`。
+  * **場景切換暫停狀態保留**：在 `M3AppEngine.setScene()` 切換場景時保留原本的暫停狀態，避免已暫停的場景在切換後意外恢復播放。
+
+* 優化與重構 (Optimize / Refactor):
+  * **後處理管線精簡**：移除 `M3CompositePass`（`composite_pass.dart`）、`M3FxaaPass`（`fxaa_pass.dart`）與未使用的 `composite` / `fxaa` 渲染目標；改由 `M3ScenePass` 直接呼叫 `M3PostProcess.drawComposite()` 與 `M3PostProcess.drawFxaa()`，並在執行時停用 `DEPTH_TEST`、`CULL_FACE` 與 `BLEND`。
+  * **主幀緩衝與背景清除統一**：新增 `M3AppEngine.bindMainFramebuffer()`（移除 `M3RenderEngine.bindDefaultFramebuffer()`），並於 `M3RenderEngine.clearBackground()` 加入 `colorMask` 保護。
+  * **共用色調映射 Uniform 與程式清理**：將 `uTonemapMode` 與 `uExposure` 移至共用 `Tonemap.es3.glsl`（移除 `Composite.es3.frag` 與 `Fullscreen.es3.frag` 重複宣告）；移除 `M3Program.setMatrices()` 未使用的 `mMatrixInv` 與 `M3MaterialShader.setMaterialShader()` 未使用的 `color`。
+  * **單實例繪製統一**：新增 `M3InstanceBuffer.single`，並在 `M3Geom.draw()` 改為必傳 `worldMatrix`。
+  * **範例與 Web 物理更新**：調整 `render2D()` FPS 疊層位置並新增洋紅色區間（`15 < fps <= 30`）；`M3PostProcessControlWidget` 將 DOF/FXAA/Bloom/Tonemap 控制項收斂於 `usePostProcess` 下並將平面反射切換移至 `M3ShaderControlWidget`；更新 `06_terrain.dart` 與 `example/web/rapier.js`、`rapier_ffi.wasm`。
+
 ## 0.14.0
 #### 2026-11-27
 * 新增功能 (Add):

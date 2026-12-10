@@ -259,8 +259,7 @@ abstract class M3Geom {
       _weights = null;
     }
 
-    M3Log.h('M3Geom: $name ', 'VBO created $_vertexCount');
-
+    // M3Log.h('M3Geom: $name ', 'VBO created $_vertexCount');
     _createVAO();
   }
 
@@ -273,7 +272,7 @@ abstract class M3Geom {
 
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
     gl.bindVertexArray(_nullVao);
-    M3Log.i('M3Geom: $name ', 'VAO created');
+    // M3Log.i('M3Geom: $name ', 'VAO created');
   }
 
   /// Computes vertex normals automatically based on triangle geometry.

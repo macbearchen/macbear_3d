@@ -44,10 +44,10 @@ Future<void> onDidInit() async {
   M3Log.h('example/main_all.dart', 'onDidInit');
   final appEngine = M3AppEngine.instance;
 
-  final scene00 = StarterScene_00();
-  final scene06 = TerrainScene_06();
+  // final scene00 = StarterScene_00();
   // final testScene = SampleScene(physics: M3PhysicsSystem(M3RapierPhysicsEngine()));
   final initScene = CubeScene_01();
+  // final initScene = TerrainScene_06();
   await appEngine.setScene(initScene);
 }
 

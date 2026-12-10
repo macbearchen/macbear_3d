@@ -16,6 +16,7 @@ part 'sample_scene.dart';
 /// Manages entities, cameras, lights, physics integration, and provides
 /// rendering methods for solid, wireframe, and 2D content.
 abstract class M3Scene {
+  String name = '';
   M3RenderEngine get renderEngine => M3AppEngine.instance.renderEngine;
   RenderingContext get gl => renderEngine.gl;
 
@@ -42,6 +43,7 @@ abstract class M3Scene {
   final M3Fog fog = M3Fog();
 
   M3Scene({M3PhysicsSystem? physics}) : physicsSystem = physics ?? M3PhysicsSystem(M3NoPhysicsEngine()) {
+    name = runtimeType.toString();
     cameras.add(_camera);
     inputController = M3CameraOrbitController(_camera);
 
@@ -142,6 +144,7 @@ abstract class M3Scene {
 
   void dispose() {
     skybox?.dispose();
+    water?.dispose();
     physicsSystem.dispose();
   }
 

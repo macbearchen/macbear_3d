@@ -1,6 +1,25 @@
 @startuml
 set namespaceSeparator ::
 
+class "macbear_3d::src::mesh::instanced_mesh.dart::M3InstancedMesh" {
+  +int maxInstances
+  -int _instanceCount
+  -Float32List _matricesData
+  -Float32List? _colorsData
+  +int instanceCount
+  +Float32List matricesData
+  +Float32List? colorsData
+  +bool isInstanced
+  +void setColorAt()
+  +void getColorAt()
+  +void setMatrixAt()
+  +void getMatrixAt()
+  +void updateBounds()
+}
+
+"macbear_3d::src::mesh::instanced_mesh.dart::M3InstancedMesh" o-- "dart::typed_data::Float32List"
+"macbear_3d::src::scene::entity.dart::M3Entity" <|-- "macbear_3d::src::mesh::instanced_mesh.dart::M3InstancedMesh"
+
 class "macbear_3d::src::mesh::tiled_plane_mesh.dart::M3TiledPlaneMesh" {
   +int tilesX
   +int tilesY
@@ -14,10 +33,20 @@ class "macbear_3d::src::mesh::tiled_plane_mesh.dart::M3TiledPlaneMesh" {
 
 "macbear_3d::src::mesh::mesh.dart::M3Mesh" <|-- "macbear_3d::src::mesh::tiled_plane_mesh.dart::M3TiledPlaneMesh"
 
+class "macbear_3d::src::mesh::animator.dart::_NodeTransform" {
+  +Vector3 translation
+  +Quaternion rotation
+  +Vector3 scale
+}
+
+"macbear_3d::src::mesh::animator.dart::_NodeTransform" o-- "vector_math::vector_math.dart::Vector3"
+"macbear_3d::src::mesh::animator.dart::_NodeTransform" o-- "vector_math::vector_math.dart::Quaternion"
+
 class "macbear_3d::src::mesh::animator.dart::M3Animator" {
   +List<GltfAnimation> animations
   +Map<int, GltfNode> nodes
   +List<GltfNode>? allNodes
+  -Map<int, _NodeTransform> _bindTransforms
   -int _currentAnimationIndex
   -double _currentTime
   +bool isPlaying
@@ -27,10 +56,14 @@ class "macbear_3d::src::mesh::animator.dart::M3Animator" {
   -double _prevTime
   -double _fadeTime
   -double _fadeDuration
+  +int currentAnimationIndex
   +bool isFading
+  +void resetPose()
+  +void stop()
   +void play()
   +void crossFade()
   +void update()
+  -void _applyBindPose()
   -double _advanceTime()
   -void _updateAnimation()
   -void _updateHierarchy()
@@ -69,6 +102,7 @@ class "macbear_3d::src::mesh::mesh.dart::M3Mesh" {
   +M3Skin? skin
   +M3Animator? animator
   +List<GltfNode>? nodes
+  +M3Material? material
   {static} +dynamic load()
   {static} -M3Mesh _meshFromGltfDoc()
   +void setFrom()
@@ -79,6 +113,7 @@ class "macbear_3d::src::mesh::mesh.dart::M3Mesh" {
 "macbear_3d::src::mesh::mesh.dart::M3Mesh" o-- "vector_math::vector_math.dart::Matrix4"
 "macbear_3d::src::mesh::mesh.dart::M3Mesh" o-- "macbear_3d::src::mesh::mesh.dart::M3Skin"
 "macbear_3d::src::mesh::mesh.dart::M3Mesh" o-- "macbear_3d::src::mesh::animator.dart::M3Animator"
+"macbear_3d::src::mesh::mesh.dart::M3Mesh" o-- "macbear_3d::src::texture::material.dart::M3Material"
 
 class "macbear_3d::src::mesh::obj_loader.dart::M3ObjLoader" {
   {static} +dynamic load()
@@ -147,11 +182,12 @@ class "macbear_3d::src::anim::bvh_animator.dart::BvhAnimator" {
 class "macbear_3d::src::renderer::render_context.dart::M3RenderContext" {
   -M3Scene _scene
   -M3Camera _viewer
-  +M3RenderQueue opaque
-  +M3RenderQueue masked
-  +M3RenderQueue transparent
-  +M3RenderQueue planarReflection
-  +M3RenderQueue reflectionProbe
+  +M3InstanceBuffer instanceBuffer
+  +M3RenderQueue queueOpaque
+  +M3RenderQueue queueMasked
+  +M3RenderQueue queueTransparent
+  +M3RenderQueue queuePlanarReflection
+  +M3RenderQueue queueReflectionProbe
   +List<M3PointLight> visiblePointLights
   +List<M3SpotLight> visibleSpotLights
   +void prepareRenderQueue()
@@ -166,6 +202,7 @@ class "macbear_3d::src::renderer::render_context.dart::M3RenderContext" {
 
 "macbear_3d::src::renderer::render_context.dart::M3RenderContext" o-- "macbear_3d::src::scene::scene.dart::M3Scene"
 "macbear_3d::src::renderer::render_context.dart::M3RenderContext" o-- "macbear_3d::src::scene::camera.dart::M3Camera"
+"macbear_3d::src::renderer::render_context.dart::M3RenderContext" o-- "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer"
 "macbear_3d::src::renderer::render_context.dart::M3RenderContext" o-- "macbear_3d::src::renderer::render_queue.dart::M3RenderQueue"
 
 class "macbear_3d::src::renderer::render_context.dart::M3FillMode" {
@@ -200,18 +237,6 @@ class "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer" {
 "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer" o-- "flutter_angle::shared::classes.dart::Renderbuffer"
 "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer" o-- "macbear_3d::src::texture::texture.dart::M3Texture"
 "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
-
-class "macbear_3d::src::renderer::passes::composite_pass.dart::M3CompositePass" {
-  +M3RenderEngine renderEngine
-  -M3RenderTarget _target
-  +double bloomIntensity
-  +M3Texture texture
-  +void render()
-}
-
-"macbear_3d::src::renderer::passes::composite_pass.dart::M3CompositePass" o-- "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine"
-"macbear_3d::src::renderer::passes::composite_pass.dart::M3CompositePass" o-- "macbear_3d::src::renderer::render_target.dart::M3RenderTarget"
-"macbear_3d::src::renderer::passes::composite_pass.dart::M3CompositePass" o-- "macbear_3d::src::texture::texture.dart::M3Texture"
 
 class "macbear_3d::src::renderer::passes::post_process.dart::M3PostProcess" {
   {static} +VertexArrayObject emptyVao
@@ -281,17 +306,6 @@ class "macbear_3d::src::renderer::passes::bloom_pass.dart::M3BloomPass" {
 "macbear_3d::src::renderer::passes::bloom_pass.dart::M3BloomPass" o-- "macbear_3d::src::renderer::render_target.dart::M3RenderTarget"
 "macbear_3d::src::renderer::passes::bloom_pass.dart::M3BloomPass" o-- "macbear_3d::src::texture::texture.dart::M3Texture"
 
-class "macbear_3d::src::renderer::passes::fxaa_pass.dart::M3FxaaPass" {
-  +M3RenderEngine renderEngine
-  -M3RenderTarget _target
-  +M3Texture texture
-  +void render()
-}
-
-"macbear_3d::src::renderer::passes::fxaa_pass.dart::M3FxaaPass" o-- "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine"
-"macbear_3d::src::renderer::passes::fxaa_pass.dart::M3FxaaPass" o-- "macbear_3d::src::renderer::render_target.dart::M3RenderTarget"
-"macbear_3d::src::renderer::passes::fxaa_pass.dart::M3FxaaPass" o-- "macbear_3d::src::texture::texture.dart::M3Texture"
-
 class "macbear_3d::src::renderer::passes::dof_pass.dart::M3DofPass" {
   +M3RenderEngine renderEngine
   -M3RenderTarget _target
@@ -317,11 +331,8 @@ class "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" {
   +M3Entity entity
   +M3SubMesh subMesh
   +Matrix4 worldMatrix
-  +Matrix4 worldMatrixInv
   +double depth
   +int variantKey
-  +List<M3PointLight> pointLights
-  +List<M3SpotLight> spotLights
   +int opaqueSortKey
   +int buildVariantKey()
 }
@@ -330,13 +341,26 @@ class "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" {
 "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "macbear_3d::src::mesh::mesh.dart::M3SubMesh"
 "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "vector_math::vector_math.dart::Matrix4"
 
+class "macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" {
+  +List<M3RenderItem> items
+  +M3Material mtr
+  +M3Geom geom
+  +int variantKey
+  +int instanceCount
+}
+
+"macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" o-- "macbear_3d::src::texture::material.dart::M3Material"
+"macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" o-- "macbear_3d::src::geom::geom.dart::M3Geom"
+
 class "macbear_3d::src::renderer::render_queue.dart::M3RenderQueue" {
   +List<M3RenderItem> items
+  +List<M3RenderBatch> batches
   +bool isEmpty
   +void clear()
   +void add()
   +void sortOpaque()
   +void sortTransparent()
+  +void buildBatches()
 }
 
 class "macbear_3d::src::renderer::shadow_map.dart::M3ShadowMap" {
@@ -402,13 +426,46 @@ class "macbear_3d::src::renderer::render_target.dart::M3DepthMode" {
 "macbear_3d::src::renderer::render_target.dart::M3DepthMode" o-- "macbear_3d::src::renderer::render_target.dart::M3DepthMode"
 "dart::core::Enum" <|-- "macbear_3d::src::renderer::render_target.dart::M3DepthMode"
 
+class "macbear_3d::src::renderer::uniform_buffer.dart::M3UniformBuffer" {
+  {static} +bool isSupport()
+}
+
+class "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" {
+  {static} +int defaultInitialCapacity
+  {static} +int floatsPerInstance
+  {static} +int bytesPerInstance
+  -int _capacity
+  -Float32List _matricesData
+  -int _instanceCount
+  -Buffer? _buffer
+  {static} +M3InstanceBuffer single
+  +RenderingContext gl
+  +Buffer? buffer
+  +int instanceCount
+  +int capacity
+  +void setSingleMatrix()
+  +void reset()
+  -void _ensureCapacity()
+  +int appendMatrix()
+  +int appendInstancesData()
+  +int appendMatricesData()
+  +void upload()
+  +void bindAttributes()
+  +void unbindAttributes()
+  +void dispose()
+}
+
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "dart::typed_data::Float32List"
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "flutter_angle::shared::classes.dart::Buffer"
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer"
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
+
 class "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" {
   +RenderingContext gl
+  {static} +double anisotropy
   +M3ScenePass scenePass
   +M3BloomPass bloomPass
-  +M3CompositePass compositePass
   +M3DofPass dofPass
-  +M3FxaaPass fxaaPass
   +M3RenderTargetManager renderTargets
   +M3ProgramManager programs
   +M3PlanarReflection planarReflection
@@ -426,7 +483,6 @@ class "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" {
   +void initShadowMap()
   +void cleanProbes()
   +void dispose()
-  +void bindDefaultFramebuffer()
   +void resize()
   +void clearBackground()
   +void renderShadowMap()
@@ -438,9 +494,7 @@ class "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" {
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::passes::scene_pass.dart::M3ScenePass"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::passes::bloom_pass.dart::M3BloomPass"
-"macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::passes::composite_pass.dart::M3CompositePass"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::passes::dof_pass.dart::M3DofPass"
-"macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::passes::fxaa_pass.dart::M3FxaaPass"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::renderer::render_target.dart::M3RenderTargetManager"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::program::program_manager.dart::M3ProgramManager"
 "macbear_3d::src::renderer::render_engine.dart::M3RenderEngine" o-- "macbear_3d::src::reflection::planar_reflection.dart::M3PlanarReflection"
@@ -459,7 +513,8 @@ class "macbear_3d::src::util::platform::platform_info.dart::GraphicsInfo" {
 }
 
 class "macbear_3d::src::util::platform::platform_info.dart::PlatformInfo" {
-  {static} -Map<int, String> _glParamNames
+  {static} +Map<int, String> paramNames
+  {static} +Map<int, String> paramNamesExt
   {static} +bool isAndroid
   {static} +bool isIOS
   {static} +bool isMacOS
@@ -468,6 +523,7 @@ class "macbear_3d::src::util::platform::platform_info.dart::PlatformInfo" {
   {static} +void init()
   {static} +String getOS()
   {static} +GraphicsInfo getGraphicsInfo()
+  {static} +void checkGLExtensionsNative()
   {static} +void checkGLExtensions()
   {static} +bool enableWebGLExtension()
 }
@@ -524,6 +580,26 @@ class "macbear_3d::src::util::platform::platform_info_vulkan.dart::PlatformInfoV
   {static} -String _decodeDeviceName()
 }
 
+class "macbear_3d::src::util::platform::platform_info_native.dart::M3AngleNative" {
+  {static} -int Function(int, Pointer<Utf8>)? _glGetUniformBlockIndex
+  {static} -void Function(int, int, int, int, Pointer<Void>)? _glVertexAttribIPointer
+  {static} -void Function(int, int, int, int, int)? _glVertexAttribI4ui
+  {static} -Pointer<NativeFunction<T>>? _resolveGlesSymbol()
+  {static} +int getUniformBlockIndex()
+  {static} +void vertexAttribIPointer()
+  {static} +void vertexAttribI4ui()
+}
+
+"macbear_3d::src::util::platform::platform_info_native.dart::M3AngleNative" o-- "macbear_3d::src::util::platform::platform_info_native.dart::int Function(int, Pointer<Utf8>)"
+"macbear_3d::src::util::platform::platform_info_native.dart::M3AngleNative" o-- "macbear_3d::src::util::platform::platform_info_native.dart::void Function(int, int, int, int, Pointer<Void>)"
+"macbear_3d::src::util::platform::platform_info_native.dart::M3AngleNative" o-- "macbear_3d::src::util::platform::platform_info_native.dart::void Function(int, int, int, int, int)"
+
+class "macbear_3d::src::util::platform::platform_info_web.dart::M3AngleNative" {
+  {static} +int getUniformBlockIndex()
+  {static} +void vertexAttribIPointer()
+  {static} +void vertexAttribI4ui()
+}
+
 abstract class "macbear_3d::src::util::log.dart::M3Log" {
   {static} -String _reset
   {static} -String _bold
@@ -546,7 +622,6 @@ class "macbear_3d::src::util::constants.dart::M3Constants" {
   {static} +Matrix3 rotXNeg90
   {static} +Matrix3 rotXPos90
   {static} +Matrix4 biasMatrix
-  {static} +M3Material mtrDefault
   {static} +M3Material mtrMetal
   {static} +M3Material mtrWood
   {static} +M3Material mtrPlastic
@@ -795,6 +870,7 @@ class "macbear_3d::src::gltf::model::gltf_mesh.dart::GltfMesh" {
 
 class "macbear_3d::src::gltf::model::gltf_mesh.dart::GltfPrimitive" {
   +GltfDocument document
+  +String name
   +int? positionAccessor
   +int? normalAccessor
   +int? tangentAccessor
@@ -952,6 +1028,8 @@ abstract class "macbear_3d::src::geom::geom.dart::M3Geom" {
   -Buffer? _colorBuffer
   -Buffer? _jointBuffer
   -Buffer? _weightBuffer
+  -VertexArrayObject? _vao
+  {static} -VertexArrayObject _nullVao
   -List<_M3Indices> _faceIndices
   -List<_M3Indices> _edgeIndices
   +RenderingContext gl
@@ -960,11 +1038,16 @@ abstract class "macbear_3d::src::geom::geom.dart::M3Geom" {
   +String toString()
   -void _init()
   -void _createVBO()
+  -void _createVAO()
   +void computeNormals()
   -void _computeTangents()
   -void _generateEdgeIndices()
   +void dispose()
+  -void _bindVertexAttributes()
+  -void _unbindVertexAttributes()
+  +void setInstanceBuffer()
   +void draw()
+  +void drawInstanced()
 }
 
 "macbear_3d::src::geom::geom.dart::M3Geom" o-- "macbear_3d::src::geom::geom.dart::M3Bounding"
@@ -974,6 +1057,7 @@ abstract class "macbear_3d::src::geom::geom.dart::M3Geom" {
 "macbear_3d::src::geom::geom.dart::M3Geom" o-- "dart::typed_data::Uint16List"
 "macbear_3d::src::geom::geom.dart::M3Geom" o-- "dart::typed_data::Float32List"
 "macbear_3d::src::geom::geom.dart::M3Geom" o-- "flutter_angle::shared::classes.dart::Buffer"
+"macbear_3d::src::geom::geom.dart::M3Geom" o-- "flutter_angle::shared::classes.dart::VertexArrayObject"
 "macbear_3d::src::geom::geom.dart::M3Geom" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
 
 class "macbear_3d::src::geom::geom.dart::M3ShadingMode" {
@@ -1095,14 +1179,17 @@ class "macbear_3d::src::geom::geom.dart::M3TerrainTileGeom" {
   -int _stitchMask
   -Map<int, _M3Indices> _lodFaceIndices
   -Map<int, _M3Indices> _lodEdgeIndices
+  {static} +List<Vector4> lodColors
   +int lodLevel
   +int stitchMask
+  +Vector4 lodColor
   +void setLodAndStitch()
   +double distanceSquaredTo()
   +void draw()
   +void dispose()
 }
 
+"macbear_3d::src::geom::geom.dart::M3TerrainTileGeom" o-- "vector_math::vector_math.dart::Vector4"
 "macbear_3d::src::geom::geom.dart::M3Geom" <|-- "macbear_3d::src::geom::geom.dart::M3TerrainTileGeom"
 
 class "macbear_3d::src::geom::geom.dart::M3TextGeom" {
@@ -1244,15 +1331,11 @@ class "macbear_3d::src::program::program.dart::M3Program" {
   -WebGLShader _shaderFrag
   +Program program
   +UniformLocation uniformProjection
+  +UniformLocation uniformViewProjection
   +UniformLocation uniformModel
   +UniformLocation uniformMVP
   +UniformLocation uniformTexMatrix
   +UniformLocation uniformSamplerDiffuse
-  +UniformLocation uniformSamplerNormal
-  +UniformLocation uniformSamplerORM
-  +UniformLocation uniformSamplerEmissive
-  +UniformLocation uniformColorEmissive
-  +UniformLocation uniformNormalScale
   +UniformLocation uniformParamPBR
   +UniformLocation uniformSamplerEnvironment
   +UniformLocation uniformCameraViewport
@@ -1260,6 +1343,7 @@ class "macbear_3d::src::program::program.dart::M3Program" {
   +UniformLocation attribColor
   +UniformLocation attribNormal
   +UniformLocation attribUV
+  +UniformLocation attribTangent
   +UniformLocation uniformColor
   +UniformLocation uniformAlphaCutoff
   +UniformLocation uniformBoneCount
@@ -1267,7 +1351,15 @@ class "macbear_3d::src::program::program.dart::M3Program" {
   +UniformLocation uniformBoneMatrixArrayIT
   +UniformLocation attribBoneIndex
   +UniformLocation attribBoneWeight
-  +UniformLocation attribTangent
+  {static} +int locVertex
+  {static} +int locColor
+  {static} +int locNormal
+  {static} +int locUV
+  {static} +int locBoneIndex
+  {static} +int locBoneWeight
+  {static} +int locTangent
+  {static} +int locInstance
+  {static} +int locInstanceColor
   {static} -RegExp _extensionRegExp
   +RenderingContext gl
   {static} +bool isLocationValid()
@@ -1275,6 +1367,7 @@ class "macbear_3d::src::program::program.dart::M3Program" {
   +void initLocation()
   +void dispose()
   +void setProjectionMatrix()
+  +void setViewProjectionMatrix()
   +void setModelMatrix()
   +void setMVPMatrix()
   +void applyFrameUniforms()
@@ -1304,9 +1397,8 @@ class "macbear_3d::src::program::program.dart::M3ReflectionType" {
 
 class "macbear_3d::src::program::program.dart::M3ProgramEye" {
   +UniformLocation uniformEyePosition
-  +UniformLocation uniformInvObjScale
   +void initLocation()
-  +void setMatrices()
+  +void applyFrameUniforms()
 }
 
 "macbear_3d::src::program::program.dart::M3ProgramEye" o-- "flutter_angle::shared::classes.dart::UniformLocation"
@@ -1316,12 +1408,12 @@ class "macbear_3d::src::program::program.dart::M3ProgramLighting" {
   +void initLocation()
   +void applyFrameUniforms()
   +void setLightTBN()
-  +void setMatrices()
   +void setMaterial()
 }
 
 "macbear_3d::src::program::program.dart::M3ProgramEye" <|-- "macbear_3d::src::program::program.dart::M3ProgramLighting"
 "macbear_3d::src::program::program.dart::M3LightingShader" <|-- "macbear_3d::src::program::program.dart::M3ProgramLighting"
+"macbear_3d::src::program::program.dart::M3MaterialShader" <|-- "macbear_3d::src::program::program.dart::M3ProgramLighting"
 "macbear_3d::src::program::program.dart::M3FogShader" <|-- "macbear_3d::src::program::program.dart::M3ProgramLighting"
 
 abstract class "macbear_3d::src::program::program.dart::M3ProgramShadow" {
@@ -1386,9 +1478,6 @@ abstract class "macbear_3d::src::program::program.dart::M3FogShader" {
 
 abstract class "macbear_3d::src::program::program.dart::M3LightingShader" {
   +RenderingContext gl
-  +UniformLocation uniformAmbient
-  +UniformLocation uniformDiffuse
-  +UniformLocation uniformSpecular
   +UniformLocation uniformLightDirection
   +UniformLocation uniformLightColor
   -UniformLocation _uniformLightCounts
@@ -1409,6 +1498,22 @@ abstract class "macbear_3d::src::program::program.dart::M3LightingShader" {
 "macbear_3d::src::program::program.dart::M3LightingShader" o-- "macbear_3d::src::light::light.dart::M3SpotLightManager"
 "macbear_3d::src::program::program.dart::M3LightingShader" o-- "macbear_3d::src::light::light.dart::M3DirectionalLight"
 "macbear_3d::src::program::program.dart::M3LightingShader" o-- "vector_math::vector_math.dart::Vector3"
+
+abstract class "macbear_3d::src::program::program.dart::M3MaterialShader" {
+  +UniformLocation uniformAmbient
+  +UniformLocation uniformSpecular
+  +UniformLocation uniformSamplerNormal
+  +UniformLocation uniformSamplerORM
+  +UniformLocation uniformSamplerEmissive
+  +UniformLocation uniformColorEmissive
+  +UniformLocation uniformNormalScale
+  +RenderingContext gl
+  +void initMaterialLocation()
+  +void setMaterialShader()
+}
+
+"macbear_3d::src::program::program.dart::M3MaterialShader" o-- "flutter_angle::shared::classes.dart::UniformLocation"
+"macbear_3d::src::program::program.dart::M3MaterialShader" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
 
 abstract class "macbear_3d::src::program::program.dart::M3ShadowShader" {
   +UniformLocation uniformSamplerShadowmap
@@ -1450,16 +1555,17 @@ class "macbear_3d::src::program::program_manager.dart::M3ProgramManager" {
   +M3ProgramWater programWater
   +M3ProgramWaterCSM programWaterCSM
   +M3ProgramEye programSkyboxReflect
+  +M3Program programDepth
   +M3Program programDepthMasked
   +M3ProgramLighting programSimpleLighting
   +M3ProgramLighting programTexture
   +M3ProgramShadow programShadow
-  +M3ProgramLighting programTextureNormal
-  +M3ProgramShadow programShadowNormal
+  +M3ProgramLighting programTextureNormalmap
+  +M3ProgramShadow programShadowNormalmap
   +M3ProgramLighting programTextureMasked
   +M3ProgramShadow programShadowMasked
-  +M3ProgramLighting programTextureNormalMasked
-  +M3ProgramShadow programShadowNormalMasked
+  +M3ProgramLighting programTextureNormalmapMasked
+  +M3ProgramShadow programShadowNormalmapMasked
   -bool _isLightingInitialized
   +Iterable<M3ProgramLighting> lightingPrograms
   +M3ProgramLighting getLightingProgramByVariant()
@@ -1500,6 +1606,7 @@ class "macbear_3d::src::texture::material.dart::M3Material" {
   +M3Texture? emissiveTexture
   +Matrix3 texMatrix
   +M3PlanarReflection? planarReflection
+  +M3Texture? reflectionCubemap
   +void setMatte()
   +void setGlossy()
   +M3Material clone()
@@ -1556,13 +1663,14 @@ class "macbear_3d::src::texture::texture.dart::M3Texture" {
   {static} +M3Texture createCheckerboard()
   {static} +M3Texture createSampleCubemap()
   {static} +dynamic fromBytes()
-  {static} +dynamic fromImages()
+  {static} +M3Texture fromPackageImages()
   {static} +dynamic fromPath()
   {static} +M3Texture fromKtx()
   +dynamic updateFromImage()
+  +void updateFromPackageImage()
   {static} +M3Texture createWaterNormalMap()
-  {static} +dynamic createWoodTexture()
-  {static} -dynamic _generateWoodImage()
+  {static} +M3Texture createWoodTexture()
+  {static} -Uint8List _generateWoodPixels()
   +void debugDraw()
 }
 
@@ -1674,6 +1782,7 @@ abstract class "macbear_3d::src::light::light.dart::M3Light" {
 
 class "macbear_3d::src::light::light.dart::M3PointLightManager" {
   {static} -int _maxPointLights
+  {static} -int _maxShadow
   {static} -int _matCount
   -Float32List _pointMats
   -UniformLocation _uniformPointLights
@@ -2017,6 +2126,7 @@ class "macbear_3d::src::scene::water.dart::M3WaterCameraState" {
 "dart::core::Enum" <|-- "macbear_3d::src::scene::water.dart::M3WaterCameraState"
 
 abstract class "macbear_3d::src::scene::scene.dart::M3Scene" {
+  +String name
   +M3InputController? inputController
   +M3PhysicsSystem physicsSystem
   +Vector3 ambient
@@ -2042,6 +2152,8 @@ abstract class "macbear_3d::src::scene::scene.dart::M3Scene" {
   +dynamic load()
   +M3Entity addMesh()
   +void addEntity()
+  +void removeEntity()
+  +void removeAllEntities()
   +void setWater()
   +void savePhysicsStates()
   +void update()
@@ -2082,6 +2194,7 @@ class "macbear_3d::src::scene::scene.dart::SampleScene" {
 
 class "macbear_3d::src::scene::scene.dart::MassiveScene" {
   +dynamic load()
+  +void update()
 }
 
 "macbear_3d::src::scene::scene.dart::M3Scene" <|-- "macbear_3d::src::scene::scene.dart::MassiveScene"
@@ -2116,12 +2229,11 @@ class "macbear_3d::src::scene::entity.dart::M3Entity" {
   +M3Mesh mesh
   +Vector4 color
   +M3Bounding worldBounding
-  -bool _boundsDirty
-  +M3ReflectionProbe? reflectionProbe
+  +bool boundsDirty
   -Vector3 _prevPos
   -Quaternion _prevRot
+  +bool isInstanced
   +M3Node node
-  +M3ReflectionProbe? getProbe()
   +void markDirty()
   +void updateBounds()
   +void savePhysicsState()
@@ -2134,7 +2246,6 @@ class "macbear_3d::src::scene::entity.dart::M3Entity" {
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "macbear_3d::src::mesh::mesh.dart::M3Mesh"
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "vector_math::vector_math.dart::Vector4"
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "macbear_3d::src::geom::geom.dart::M3Bounding"
-"macbear_3d::src::scene::entity.dart::M3Entity" o-- "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe"
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "vector_math::vector_math.dart::Vector3"
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "vector_math::vector_math.dart::Quaternion"
 "macbear_3d::src::scene::entity.dart::M3Entity" o-- "macbear_3d::src::scene::node.dart::M3Node"
@@ -2237,14 +2348,20 @@ class "macbear_3d::src::engine::app_engine.dart::M3AppEngine" {
   +int edgeInsetRight
   +int edgeInsetBottom
   +M3Scene? activeScene
+  -bool _isLoadingScene
   {static} +Framebuffer mainFbo
   +double fps
+  +bool isLoadingScene
+  +bool isPaused
+  +void bindMainFramebuffer()
   +dynamic initApp()
   +void initKeyboard()
   +void unmount()
   +void remount()
   +void dispose()
   +dynamic setScene()
+  -dynamic _setSceneImpl()
+  +void resizeCameraViewport()
   +void refresh()
   +void pause()
   +void resume()
@@ -2269,7 +2386,7 @@ class "macbear_3d::src::engine::app_engine.dart::M3AppEngine" {
 "macbear_3d::src::engine::app_engine.dart::M3AppEngine" o-- "flutter::src::scheduler::ticker.dart::Ticker"
 "macbear_3d::src::engine::app_engine.dart::M3AppEngine" o-- "macbear_3d::src::scene::scene.dart::M3Scene"
 "macbear_3d::src::engine::app_engine.dart::M3AppEngine" o-- "flutter_angle::shared::classes.dart::Framebuffer"
-"flutter::src::foundation::change_notifier.dart::ChangeNotifier" <|-- "macbear_3d::src::engine::app_engine.dart::M3AppEngine"
+"listen::src::listen.dart::ChangeNotifier" <|-- "macbear_3d::src::engine::app_engine.dart::M3AppEngine"
 
 class "macbear_3d::src::engine::resources.dart::M3Resources" {
   {static} +M3Texture texWhite
@@ -2341,7 +2458,6 @@ class "macbear_3d::src::engine::resource_manager.dart::M3ResourceManager" {
   {static} +dynamic isAssetExists()
   {static} +dynamic loadBuffer()
   {static} +dynamic loadImage()
-  {static} +dynamic createImageFromBytes()
 }
 
 class "macbear_3d::src::engine::render_options.dart::M3RenderOptions" {
@@ -2354,6 +2470,7 @@ class "macbear_3d::src::engine::render_options.dart::M3RenderOptions" {
   +bool usePostProcess
   +bool useFxaa
   +bool useBloom
+  +double bloomIntensity
   +bool useDof
   +double dofFocusDistance
   +double dofFocusRange
@@ -2417,6 +2534,7 @@ class "macbear_3d::src::engine::render_options.dart::M3RenderStats" {
   +int maskedSubmeshes
   +int normalmapSubmeshes
   +int occlusionSubmeshes
+  +int batchDrawCalls
   +int reflection
   +int visiblePointLights
   +int totalPointLights
@@ -2603,7 +2721,7 @@ class "macbear_3d::src::reflection::planar_reflection.dart::M3PlanarPass" {
 
 class "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" {
   -M3Camera _camCapture
-  +M3Entity? owner
+  +M3Node? owner
   -M3RenderContext _context
   -M3Framebuffer _framebuffer
   +int texSize
@@ -2615,7 +2733,7 @@ class "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" {
 }
 
 "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::scene::camera.dart::M3Camera"
-"macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::scene::entity.dart::M3Entity"
+"macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::scene::node.dart::M3Node"
 "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::renderer::render_context.dart::M3RenderContext"
 "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer"
 "macbear_3d::src::reflection::reflection_probe.dart::M3ReflectionProbe" o-- "macbear_3d::src::texture::texture.dart::M3Texture"

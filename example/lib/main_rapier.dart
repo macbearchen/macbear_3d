@@ -129,6 +129,7 @@ class _PanelWidgetState extends State<PanelWidget> {
   int _selectedIndex = 0;
 
   Future<void> _loadScene(int index) async {
+    if (M3AppEngine.instance.isLoadingScene) return;
     setState(() {
       _selectedIndex = index;
     });

@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.1
+#### 2026-12-10
+* Add:
+  * **Anisotropic Texture Filtering (`EXT_texture_filter_anisotropic`)**: Enabled `EXT_texture_filter_anisotropic` on WebGL and applied `TEXTURE_MAX_ANISOTROPY_EXT` (`M3RenderEngine.anisotropy = 4.0`) for mipmapped 2D textures in `M3Texture`.
+  * **Bloom Intensity Control**: Added `bloomIntensity` (default `0.8`) to `M3RenderOptions` for fine-tuning bloom strength.
+  * **Terrain Wireframe LOD Coloring**: Added `M3TerrainTileGeom.lodColor` and per-LOD wireframe coloring in `M3RenderContext` and `M3TerrainTileGeom.draw()`.
+  * **glTF Primitive Naming**: Added `name` field to `GltfPrimitive` (deriving indexed primitive names from `GltfMesh`) and optional `name` parameter in `M3GltfGeom.fromPrimitive`.
+  * **Native ANGLE FFI Helper (`M3AngleNative`)**: Added `M3AngleNative` in `platform_info_native.dart` and `platform_info_web.dart` for `getUniformBlockIndex`, `vertexAttribIPointer`, and `vertexAttribI4ui` (removing `PlatformInfo.getUniformBlockIndexDirect()`).
+  * **Scene Loading Guard & Naming (`M3AppEngine`, `M3Scene`)**: Added `isLoadingScene` re-entrancy guard, `isPaused` getter, and `resizeCameraViewport()` in `M3AppEngine`, plus `M3Scene.name` (defaulting to `runtimeType.toString()`).
+
+* Fix:
+  * **Integer Skinning Attribute Binding**: Changed `inBoneIndex` in `SkinningVS.es3.glsl` from `mediump vec4` to `mediump uvec4` (cast directly to `ivec4`) and bound integer bone indices via `vertexAttribIPointer` (WebGL 2 / `M3AngleNative`).
+  * **VAO State Leakage & Conditional Skinning Allocation**: Bound `_nullVao` after VAO creation and rendering in `M3Geom` to prevent VAO state leakage; added `withSkinning` parameter to `M3Geom._init()` so joint/weight buffers are allocated only when needed (`M3GltfGeom`), and released `_joints` / `_weights` in `dispose()`.
+  * **Resource Disposal**: Disposed `unitCylinder` in `M3Resources.dispose()`, `water` in `M3Scene.dispose()`, `M3InstanceBuffer.single` in `M3RenderEngine.dispose()`, and cleared `_sharedFaceIndices` / `_sharedEdgeIndices` in `M3TiledTerrain.dispose()`.
+  * **Scene Switching Pause State**: Preserved pause state across `M3AppEngine.setScene()` so paused scenes do not unexpectedly resume after switching.
+
+* Optimize / Refactor:
+  * **Post-Processing Pipeline Streamlining**: Removed `M3CompositePass` (`composite_pass.dart`), `M3FxaaPass` (`fxaa_pass.dart`), and unused `composite` / `fxaa` render targets; `M3ScenePass` now dispatches `M3PostProcess.drawComposite()` and `M3PostProcess.drawFxaa()` directly with `DEPTH_TEST`, `CULL_FACE`, and `BLEND` disabled.
+  * **Framebuffer & Background Clear Unification**: Added `M3AppEngine.bindMainFramebuffer()` (removing `M3RenderEngine.bindDefaultFramebuffer()`) and wrapped `M3RenderEngine.clearBackground()` with `colorMask` protection.
+  * **Shared Tonemap Uniforms & Program Cleanup**: Moved `uTonemapMode` and `uExposure` uniforms into shared `Tonemap.es3.glsl` (removing duplicates from `Composite.es3.frag` and `Fullscreen.es3.frag`); removed unused `mMatrixInv` from `M3Program.setMatrices()` and `color` from `M3MaterialShader.setMaterialShader()`.
+  * **Single-Instance Draw Unification**: Added `M3InstanceBuffer.single` and required `worldMatrix` in `M3Geom.draw()`.
+  * **Example & Web Physics Updates**: Repositioned FPS overlay in `render2D()` with a magenta tier (`15 < fps <= 30`), gated DOF/FXAA/Bloom/Tonemap controls under `usePostProcess` in `M3PostProcessControlWidget`, moved planar reflection toggle to `M3ShaderControlWidget`, updated `06_terrain.dart`, and updated `example/web/rapier.js` & `rapier_ffi.wasm`.
+
 ## 0.14.0
 #### 2026-11-27
 * Add:
