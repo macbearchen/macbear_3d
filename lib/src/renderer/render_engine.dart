@@ -146,9 +146,6 @@ class M3RenderEngine {
   void resize(int width, int height, double dpr) {
     M3Log.h('M3RenderEngine', 'App resize ($width x $height) dpr: $dpr');
 
-    final pixelW = (width * dpr).toInt();
-    final pixelH = (height * dpr).toInt();
-
     // all render-targets resize
     renderTargets.resize(width, height);
 
