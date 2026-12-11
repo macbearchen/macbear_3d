@@ -119,8 +119,12 @@ class M3RenderContext {
 
         final worldMat = meshMatrix * sub.localMatrix;
         final viewPos = viewer.viewMatrix * worldMat.getTranslation();
-        // Depth for sorting (negative Z in view space is forward)
-        final depth = viewPos.z;
+        // Depth for sorting: positive distance in front of the camera
+        // (view-space Z is negative forward, so negate it).
+        // Larger = farther. sortTransparent sorts descending
+        // (far-to-near, correct for alpha blending); sortOpaque sorts
+        // ascending (near-to-far, front-to-back for Early-Z).
+        final depth = -viewPos.z;
 
         // Collects a sub-mesh into the appropriate queue based on its material.
         final item = M3RenderItem(entity: entity, subMesh: sub, worldMatrix: worldMat, depth: depth);
@@ -163,7 +167,9 @@ class M3RenderContext {
 
     // 3. Sort transparent
     queueTransparent.sortTransparent();
-    queueTransparent.buildBatches();
+    // Preserve sorted order: batching transparents globally by
+    // material would undo the back-to-front sort.
+    queueTransparent.buildBatches(preserveOrder: true);
 
     // 4. reflection batch
     queuePlanarReflection.buildBatches();
