@@ -127,11 +127,17 @@ class M3RenderQueue {
   /// Build batches for instanced rendering.
   /// Items sharing the same [M3Geom], [M3Material], and [variantKey] are grouped together into [M3RenderBatch].
   /// Skinned meshes and pre-instanced meshes remain in their own individual batch.
-  void buildBatches() {
+  ///
+  /// When [preserveOrder] is true, an item is only merged into the
+  /// immediately preceding batch (consecutive-only merging), so the
+  /// current item order is kept. Use this for the transparent queue,
+  /// where back-to-front draw order matters more than draw-call count.
+  void buildBatches({bool preserveOrder = false}) {
     batches.clear();
     if (items.isEmpty) return;
 
-    final Map<int, M3RenderBatch> batchMap = {};
+    final Map<(M3Geom, M3Material, int), M3RenderBatch> batchMap = {};
+    bool lastBatchCanMerge = false;
 
     for (final item in items) {
       final sub = item.subMesh;
@@ -144,11 +150,27 @@ class M3RenderQueue {
       if (!canBatch) {
         final singleBatch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item);
         batches.add(singleBatch);
+        lastBatchCanMerge = false;
+        continue;
+      }
+
+      if (preserveOrder) {
+        // Consecutive-only merging: never pull an item forward past
+        // items of another material, or the sorted draw order breaks.
+        if (lastBatchCanMerge &&
+            batches.last.geom == sub.geom &&
+            batches.last.mtr == sub.mtr &&
+            batches.last.variantKey == item.variantKey) {
+          batches.last.items.add(item);
+        } else {
+          batches.add(M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item));
+        }
+        lastBatchCanMerge = true;
         continue;
       }
 
       // Group by (geom, material, variantKey)
-      final key = Object.hash(sub.geom, sub.mtr, item.variantKey);
+      final key = (sub.geom, sub.mtr, item.variantKey);
       var batch = batchMap[key];
       if (batch == null) {
         batch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey);

@@ -29,7 +29,14 @@ class M3Material {
   int renderOrder = 0; // manual override for fine-tuned sorting
 
   // textures
-  M3Texture diffuseTexture = M3Resources.texWhite;
+  // Lazily defaults to the shared white texture on first access, so
+  // constructing a material does not require a live GL context
+  // (unit tests, asset parsing, headless tooling).
+  M3Texture? _diffuseTexture;
+
+  /// Diffuse (base color) texture; defaults to shared white.
+  M3Texture get diffuseTexture => _diffuseTexture ??= M3Resources.texWhite;
+  set diffuseTexture(M3Texture texture) => _diffuseTexture = texture;
   M3Texture? normalTexture;
   double normalScale = 1.0;
   M3Texture? ormTexture; // AmbientOcclusion(R), Roughness(G), Metallic(B)
