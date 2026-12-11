@@ -8,6 +8,35 @@ import '../m3_internal.dart';
 /// This loader supports parsing the main glTF JSON structure, handling
 /// embedded or external binary data (GLB), and loading associated textures.
 class M3GltfLoader {
+  /// glTF extensions this loader actually implements.
+  ///
+  /// A model listing anything else in `extensionsRequired` cannot be
+  /// rendered correctly (e.g. Draco/meshopt-compressed geometry would
+  /// decode as garbage), so loading fails fast instead. Keep this in
+  /// sync when adding extension support.
+  static const Set<String> supportedExtensions = {
+    'KHR_materials_emissive_strength',
+  };
+
+  /// Throws a [FormatException] if [json] requires an extension that
+  /// is not in [supportedExtensions].
+  static void checkExtensionsRequired(Map<String, dynamic> json, String name) {
+    final required = json['extensionsRequired'];
+    if (required == null) return;
+    if (required is! List || required.any((e) => e is! String)) {
+      throw FormatException('Invalid extensionsRequired in glTF model "$name": expected a list of extension names.');
+    }
+    final unsupported = required.cast<String>().where((e) => !supportedExtensions.contains(e)).toList();
+    if (unsupported.isNotEmpty) {
+      throw FormatException(
+        'Unsupported glTF extension(s) required by "$name": ${unsupported.join(', ')}. '
+        'Macbear 3D supports: ${supportedExtensions.join(', ')}. '
+        'Re-export the model without these extensions '
+        '(e.g. disable Draco/meshopt compression in Blender).',
+      );
+    }
+  }
+
   /// Loads a glTF or GLB file from the assets folder or URL.
   static Future<GltfDocument> load(String path, {M3DownloadProgressCallback? onProgress}) async {
     final bytes = await M3ResourceManager.loadBuffer(path, onProgress: onProgress);
@@ -67,6 +96,10 @@ class M3GltfLoader {
   /// Parses the main glTF JSON structure and initializes resource loading.
   static Future<GltfDocument> _parseGltf(String jsonStr, String name, Uint8List? embeddedBin) async {
     final json = jsonDecode(jsonStr) as Map<String, dynamic>;
+
+    // Fail fast on required extensions we don't implement, before
+    // downloading buffers/textures or building garbage geometry.
+    checkExtensionsRequired(json, name);
 
     // For plain .gltf files the caller passes embeddedBin = null.
     // Resolve the binary buffer from the glTF buffers array when possible.
