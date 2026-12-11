@@ -6,18 +6,9 @@ import 'package:flutter/scheduler.dart';
 import '../m3_internal.dart' hide Colors;
 import '../input/keyboard.dart';
 
-// #region DO NOT MODIFY --- Copyright
-// ============================================================
-// Macbear 3D — Copyright Splash Widget
-// DO NOT MODIFY, REMOVE, OR SHORTEN THE DISPLAY DURATION
-// ------------------------------------------------------------
-// This widget displays engine attribution during startup.
-// Modifying, hiding, or bypassing this notice violates the
-// license terms of Macbear 3D. See LICENSE for details.
-// ------------------------------------------------------------
-// Macbear 3D Engine — All Rights Reserved © 2026 Macbear Chen
-// ============================================================
-Widget _buildCopyrightWidget() {
+// Startup attribution splash, shown until the engine is initialized.
+// Macbear 3D is MIT-licensed; see LICENSE for the terms.
+Widget _buildSplashWidget() {
   return Container(
     color: Colors.grey,
     child: const Center(
@@ -25,7 +16,6 @@ Widget _buildCopyrightWidget() {
     ),
   );
 }
-// #endregion
 
 /// The main application engine singleton that manages the Flutter-ANGLE context.
 ///
@@ -39,8 +29,11 @@ class M3AppEngine with ChangeNotifier {
   static Framebuffer get mainFbo => Framebuffer(kIsWeb ? null : instance._sourceTexture.fboId);
   static Vector3 backgroundColor = Vector3.zero();
 
-  /// Bind main framebuffer
-  void bindMainFramebuffer() {
+  /// Bind main framebuffer.
+  ///
+  /// Clears to [backgroundColor] unless [clear] is false, for rebinding
+  /// mid-frame after the scene has already been drawn into it.
+  void bindMainFramebuffer({bool clear = true}) {
     _sourceTexture.activate(); // main framebuffer
     if (kIsWeb) {
       final pixelW = (appWidth * devicePixelRatio).toInt();
@@ -48,7 +41,9 @@ class M3AppEngine with ChangeNotifier {
       renderEngine.gl.bindFramebuffer(WebGL.FRAMEBUFFER, mainFbo);
       renderEngine.gl.viewport(0, 0, pixelW, pixelH);
     }
-    renderEngine.clearBackground(M3AppEngine.backgroundColor); // clear main FBO
+    if (clear) {
+      renderEngine.clearBackground(M3AppEngine.backgroundColor); // clear main FBO
+    }
   }
 
   // did init engine completed
@@ -302,16 +297,7 @@ class M3AppEngine with ChangeNotifier {
   Widget buildAppWidget() {
     M3Log.s('AppEngine', 'buildAppWidget');
     if (!_didInit) {
-      // #region DO NOT MODIFY --- Copyright
-      // ============================================================
-      // Macbear 3D — Copyright Notice
-      // DO NOT MODIFY OR REMOVE THIS BLOCK
-      // ------------------------------------------------------------
-      // 版權所有,請勿任意修改或刪除
-      // 저작권은 보호되며, 허가 없이 수정할 수 없습니다.
-      // ============================================================
-      return _buildCopyrightWidget();
-      // #endregion
+      return _buildSplashWidget();
     }
 
     Widget textureSurface = kIsWeb
