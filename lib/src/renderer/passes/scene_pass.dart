@@ -59,7 +59,15 @@ class M3ScenePass {
         gl.enable(WebGL.DEPTH_TEST);
       }
 
-      _target.bind();
+      // Rebind the framebuffer the scene was rendered into. With post
+      // processing off that is the main framebuffer; binding _target
+      // here would send reflection/water/helper into a target that is
+      // never presented. Don't clear: the scene is already drawn.
+      if (options.usePostProcess) {
+        _target.bind();
+      } else {
+        M3AppEngine.instance.bindMainFramebuffer(clear: false);
+      }
       // reflection pass:
       // 1. cubemap reflection (only if not using single-pass IBL)
       // 2. planar reflection
