@@ -124,9 +124,11 @@ class MassiveScene extends M3Scene {
     if (isLoaded) return;
     await super.load();
 
-    camera.setEuler(-pi * 0.3, -pi * 0.36, 0, distance: 60);
+    camera.setEuler(-pi * 0.2, -pi * 0.2, 0, distance: 60);
 
     final mtr = M3Material();
+    // mtr.diffuse = Vector4(1, 1, 1, 0.3);
+    // mtr.alphaMode = .blend;
     final cylinderGeom = M3CylinderGeom(topRadius: 0.5, bottomRadius: 0.5, height: 1.0, axis: M3Axis.y);
     final int count = 16;
     for (int i = 0; i < count; i++) {
@@ -140,17 +142,18 @@ class MassiveScene extends M3Scene {
           double pitch = pi / 30.0 * j;
           double yaw = pi / 30.0 * k;
 
-          final ball = addMesh(M3Mesh(cylinderGeom, material: mtr), Vector3(x, y, z));
-          final cube = addMesh(M3Mesh(M3Resources.unitCube, material: mtr), Vector3(x + 1, y + 1, z + 1));
           double r = (i.toDouble() + 1) / count;
           double g = (j.toDouble() + 1) / count;
           double b = (k.toDouble() + 1) / count;
-          ball
+          // cylinder
+          M3Entity ball = addMesh(M3Mesh(cylinderGeom, material: mtr), Vector3(x, y, z))
             ..color = Vector4(r, g, b, 1.0)
             ..rotation.setEuler(roll, pitch, yaw);
-          cube
-            ..color = Vector4(b, g, r, 1.0)
-            ..rotation.setEuler(roll, pitch, yaw);
+
+          // cube box
+          // final cube = addMesh(M3Mesh(M3Resources.unitCube, material: mtr), Vector3(x + 1, y + 1, z + 1))
+          //   ..color = Vector4(b, g, r, 1.0)
+          //   ..rotation.setEuler(roll, pitch, yaw);
         }
       }
     }
