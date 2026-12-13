@@ -24,13 +24,9 @@ class M3ScenePass {
     _target.bind();
     renderEngine.clearBackground(M3AppEngine.backgroundColor);
 
-    // draw skybox
-    if (scene.skybox != null) {
-      scene.skybox!.drawSkybox(scene.camera);
-    }
-
     final gl = renderEngine.gl;
-    // set default GL state
+    // Set default GL state before anything draws (skybox included),
+    // so no pass inherits last frame's post-process/2D state.
     gl.frontFace(WebGL.CCW);
     gl.enable(WebGL.CULL_FACE);
     gl.enable(WebGL.DEPTH_TEST);
@@ -39,6 +35,16 @@ class M3ScenePass {
 
     gl.disable(WebGL.BLEND);
     gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // WebGL.ONE
+
+    // draw skybox
+    if (scene.skybox != null) {
+      scene.skybox!.drawSkybox(scene.camera);
+      // skybox toggles depth/cull/blend; restore scene defaults
+      gl.enable(WebGL.CULL_FACE);
+      gl.enable(WebGL.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(WebGL.BLEND);
+    }
 
     if (!options.debug.wireframe) {
       // get scene program

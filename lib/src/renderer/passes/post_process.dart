@@ -141,6 +141,15 @@ class M3PostProcess {
     programDof.dispose();
   }
 
+  /// Fullscreen triangle: no depth, cull, or blending, regardless
+  /// of what the previous pass left behind.
+  static void _setFullscreenState() {
+    gl.disable(WebGL.DEPTH_TEST);
+    gl.disable(WebGL.CULL_FACE);
+    gl.disable(WebGL.BLEND);
+    gl.depthMask(false);
+  }
+
   /// Draw a fullscreen pass with a given program and primary texture
   static void drawFullscreen(
     M3Texture tex, {
@@ -148,6 +157,7 @@ class M3PostProcess {
     M3TonemapMode tonemapMode = M3TonemapMode.aces,
     double exposure = 1.0,
   }) {
+    _setFullscreenState();
     final prog = program ?? programFullscreen;
     gl.useProgram(prog.program);
 
@@ -165,11 +175,14 @@ class M3PostProcess {
     gl.bindVertexArray(emptyVao); // ES3 needs a VAO bound, no attribs
     gl.drawArrays(WebGL.TRIANGLES, 0, 3);
 
+    gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
   /// Run Bright-pass filter to extract highlights from [srcTex] into current FBO
   static void drawBrightPass(M3Texture srcTex, {double threshold = 1.0, double softKnee = 0.5}) {
+    _setFullscreenState();
     gl.useProgram(programBrightPass.program);
 
     gl.uniform1f(_uBrightThreshold, threshold);
@@ -180,11 +193,14 @@ class M3PostProcess {
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(WebGL.TRIANGLES, 0, 3);
 
+    gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
   /// Run single separable blur step in [dirX], [dirY] direction
   static void drawBlur(M3Texture srcTex, double dirX, double dirY) {
+    _setFullscreenState();
     gl.useProgram(programBlur.program);
 
     final texW = srcTex.texW > 0 ? srcTex.texW : 1;
@@ -197,6 +213,8 @@ class M3PostProcess {
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(WebGL.TRIANGLES, 0, 3);
 
+    gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
@@ -208,10 +226,7 @@ class M3PostProcess {
     M3TonemapMode tonemapMode = M3TonemapMode.aces,
     double exposure = 1.0,
   }) {
-    gl.disable(WebGL.DEPTH_TEST);
-    gl.disable(WebGL.CULL_FACE);
-    gl.disable(WebGL.BLEND);
-
+    _setFullscreenState();
     gl.useProgram(programComposite.program);
 
     gl.uniform1f(_uCompositeBloomIntensity, bloomIntensity);
@@ -237,15 +252,13 @@ class M3PostProcess {
     gl.bindTexture(WebGL.TEXTURE_2D, null);
 
     gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
   /// Run FXAA antialiasing pass from [srcTex] into current FBO / default FBO
   static void drawFxaa(M3Texture srcTex) {
-    gl.disable(WebGL.DEPTH_TEST);
-    gl.disable(WebGL.CULL_FACE);
-    gl.disable(WebGL.BLEND);
-
+    _setFullscreenState();
     gl.useProgram(programFxaa.program);
 
     final texW = srcTex.texW > 0 ? srcTex.texW : 1;
@@ -259,6 +272,8 @@ class M3PostProcess {
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(WebGL.TRIANGLES, 0, 3);
 
+    gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 
@@ -272,6 +287,7 @@ class M3PostProcess {
     double focusRange = 5.0,
     double bokehRadius = 8.0,
   }) {
+    _setFullscreenState();
     gl.useProgram(programDof.program);
 
     final texW = colorTex.texW > 0 ? colorTex.texW : 1;
@@ -301,6 +317,7 @@ class M3PostProcess {
     gl.bindTexture(WebGL.TEXTURE_2D, null);
 
     gl.activeTexture(WebGL.TEXTURE0);
+    gl.bindTexture(WebGL.TEXTURE_2D, null); // avoid feedback loop next pass
     gl.bindBuffer(WebGL.ARRAY_BUFFER, null);
   }
 }

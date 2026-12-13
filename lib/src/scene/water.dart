@@ -171,19 +171,19 @@ class M3Water extends M3Entity {
 
     final options = M3AppEngine.instance.renderEngine.options;
     final backupShadow = options.useShadow;
-    // --- capture reflection ---
-    options.useShadow = false; // disable shadow state
-    reflectionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
-    reflectionPass.capture(scene, M3PlanarPass.reflection); // above the plane
-    options.useShadow = backupShadow; // restore shadow state
-
-    // --- capture refraction ---
-    if (options.debug.showCamera) {
+    try {
+      // --- capture reflection ---
       options.useShadow = false; // disable shadow state
+      reflectionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
+      reflectionPass.capture(scene, M3PlanarPass.reflection); // above the plane
+
+      // --- capture refraction ---
+      options.useShadow = options.debug.showCamera ? false : backupShadow;
+      refractionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
+      refractionPass.capture(scene, M3PlanarPass.refraction); // below the plane
+    } finally {
+      options.useShadow = backupShadow; // restore shadow state
     }
-    refractionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
-    refractionPass.capture(scene, M3PlanarPass.refraction); // below the plane
-    options.useShadow = backupShadow; // restore shadow state
   }
 
   /// render water surface
@@ -196,8 +196,10 @@ class M3Water extends M3Entity {
       RenderingContext gl = renderEngine.gl;
       gl.flush(); // flush to complete scene render
 
+      // Set state explicitly at entry; don't inherit the previous pass.
       gl.disable(WebGL.BLEND);
-      // gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA); // alpha blending
+      gl.enable(WebGL.DEPTH_TEST);
+      gl.depthFunc(WebGL.LEQUAL);
       gl.depthMask(false); // Don't write to depth buffer in blending pass
       gl.disable(WebGL.CULL_FACE);
 
@@ -229,9 +231,10 @@ class M3Water extends M3Entity {
       // reflection for above water, refraction for below water
       mesh.subMeshes[0].geom.draw(worldMatrix: waterMatrix, color: color);
 
-      // Restore depth state
+      // Restore scene-default state
       gl.depthMask(true);
       gl.enable(WebGL.CULL_FACE);
+      gl.disable(WebGL.BLEND);
     } else {
       Vector4 colorSurface;
       switch (cameraState) {

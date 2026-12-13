@@ -70,9 +70,10 @@ class M3Skybox {
 
     M3Resources.debugFrustum.draw(worldMatrix: boxMatrix, fillMode: .solid);
 
+    // Restore scene-default state (blend off)
     gl.depthMask(true);
     gl.enable(WebGL.DEPTH_TEST);
     gl.enable(WebGL.CULL_FACE);
-    gl.enable(WebGL.BLEND);
+    gl.disable(WebGL.BLEND);
   }
 }
