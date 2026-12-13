@@ -99,11 +99,10 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
   @override
   void setMatrices(M3Camera cam, Matrix4 mMatrix) {
     super.setMatrices(cam, mMatrix);
-
-    if (M3Program.isLocationValid(uniformMatrixCSM)) {
+    if (M3Program.isLocationValid(uniformMatrixCSM) && _dirLight != null) {
       final maxCSM = 4;
-      final light = _dirLight;
-      final numCSM = light == null ? 0 : min(maxCSM, light.cascades.length);
+      final light = _dirLight!;
+      final numCSM = min(maxCSM, light.cascades.length);
 
       Float32List matricesBuffer = Float32List(maxCSM * 16);
       Matrix4 biasMatrix = Matrix4.copy(M3Constants.biasMatrix);
@@ -116,7 +115,7 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
         biasMatrix.setEntry(1, 3, halfH + cascade.atlasBiasV);
 
         // light-space
-        Matrix4 lightMatrix = cascade.projectionMatrix * light!.lightViewer.viewMatrix;
+        Matrix4 lightMatrix = cascade.projectionMatrix * light.lightViewer.viewMatrix;
         Matrix4 shadowMatrix = biasMatrix * lightMatrix;
         matricesBuffer.setRange(i * 16, i * 16 + 16, shadowMatrix.storage);
       }
