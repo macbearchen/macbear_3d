@@ -9,6 +9,8 @@ class _NodeTransform {
   final Vector3 scale;
 
   _NodeTransform(this.translation, this.rotation, this.scale);
+
+  _NodeTransform clone() => _NodeTransform(translation.clone(), rotation.clone(), scale.clone());
 }
 
 /// Handles skeletal animation playback and keyframe interpolation.
@@ -30,6 +32,11 @@ class M3Animator {
   double _fadeTime = 0.0;
   double _fadeDuration = 0.0;
   bool get isFading => _fadeDuration > 0 && _fadeTime < _fadeDuration;
+
+  /// Pose captured when a fade is interrupted by another cross-fade.
+  /// The interrupted blend is neither clip's pure pose, so it is kept
+  /// as the outgoing pose instead of snapping to the current clip.
+  Map<int, _NodeTransform>? _prevPoseSnapshot;
 
   M3Animator(this.animations, this.nodes, {this.allNodes}) {
     for (final entry in nodes.entries) {
@@ -59,6 +66,7 @@ class M3Animator {
     isPlaying = false;
     _currentAnimationIndex = -1;
     _prevAnimationIndex = null;
+    _prevPoseSnapshot = null;
     _fadeDuration = 0.0;
     resetPose();
   }
@@ -72,6 +80,7 @@ class M3Animator {
     _currentTime = 0.0;
     isPlaying = true;
     _fadeDuration = 0.0; // Reset fade
+    _prevPoseSnapshot = null;
   }
 
   /// Smoothly transition to another animation over the specified duration.
@@ -87,6 +96,9 @@ class M3Animator {
       return;
     }
 
+    _prevPoseSnapshot = isFading
+        ? {for (final entry in nodes.entries) entry.key: _NodeTransform(entry.value.translation.clone(), entry.value.rotation.clone(), entry.value.scale.clone())}
+        : null;
     _prevAnimationIndex = _currentAnimationIndex;
     _prevTime = _currentTime;
     _currentAnimationIndex = index;
@@ -104,67 +116,95 @@ class M3Animator {
     }
 
     if (isPlaying) {
-      double blendWeight = 1.0;
-      if (isFading) {
-        _fadeTime += deltaTime;
-        blendWeight = (_fadeTime / _fadeDuration).clamp(0.0, 1.0);
-      }
-
-      // 1. Update previous animation (if fading)
       if (isFading && _prevAnimationIndex != null) {
-        if (_prevAnimationIndex! >= 0 && _prevAnimationIndex! < animations.length) {
-          _updateAnimation(_prevAnimationIndex!, _prevTime, weight: 1.0);
-          final anim = animations[_prevAnimationIndex!];
-          _prevTime = _advanceTime(anim, _prevTime, deltaTime);
-        } else {
-          _applyBindPose(weight: 1.0);
-        }
-      }
+        _fadeTime += deltaTime;
+        final blendWeight = (_fadeTime / _fadeDuration).clamp(0.0, 1.0);
 
-      // 2. Update current animation (with blendWeight)
-      if (_currentAnimationIndex >= 0 && _currentAnimationIndex < animations.length) {
-        _updateAnimation(_currentAnimationIndex, _currentTime, weight: blendWeight);
-        final anim = animations[_currentAnimationIndex];
-        _currentTime = _advanceTime(anim, _currentTime, deltaTime);
-      } else {
-        _applyBindPose(weight: blendWeight);
-        if (!isFading) {
+        // Sample both poses into scratch transforms and blend once.
+        // Blending into the node in place would compound frame to
+        // frame for channels only one clip animates, making the fade
+        // frame-rate dependent; channels missing from a clip fall
+        // back to the bind pose in that clip's scratch pose.
+        final prevPose = _prevPoseSnapshot ?? _samplePose(_prevAnimationIndex!, _prevTime);
+        final currentPose = _samplePose(_currentAnimationIndex, _currentTime);
+        _blendPoses(prevPose, currentPose, blendWeight);
+
+        if (_prevPoseSnapshot == null && _isValidIndex(_prevAnimationIndex!)) {
+          _prevTime = _advanceTime(animations[_prevAnimationIndex!], _prevTime, deltaTime);
+        }
+        if (_isValidIndex(_currentAnimationIndex)) {
+          _currentTime = _advanceTime(animations[_currentAnimationIndex], _currentTime, deltaTime);
+        } else if (!isFading) {
           isPlaying = false;
         }
-      }
+        // _advanceTime stops playback when a non-looping clip ends;
+        // that must not freeze a fade still in progress.
+        if (isFading) isPlaying = true;
 
-      if (!isFading) {
-        _prevAnimationIndex = null;
+        if (!isFading) {
+          _prevAnimationIndex = null;
+          _prevPoseSnapshot = null;
+        }
+      } else if (_isValidIndex(_currentAnimationIndex)) {
+        _updateAnimation(_currentAnimationIndex, _currentTime);
+        _currentTime = _advanceTime(animations[_currentAnimationIndex], _currentTime, deltaTime);
+      } else {
+        _applyBindPose();
+        isPlaying = false;
       }
     }
 
     _updateHierarchy();
   }
 
-  void _applyBindPose({double weight = 1.0}) {
+  void _applyBindPose() {
     for (final entry in nodes.entries) {
       final bind = _bindTransforms[entry.key];
       if (bind == null) continue;
-      final node = entry.value;
+      entry.value.translation.setFrom(bind.translation);
+      entry.value.rotation.setFrom(bind.rotation);
+      entry.value.scale.setFrom(bind.scale);
+    }
+  }
 
-      if (weight >= 1.0) {
-        node.translation.setFrom(bind.translation);
-        node.rotation.setFrom(bind.rotation);
-        node.scale.setFrom(bind.scale);
-      } else {
-        node.translation.setValues(
-          node.translation.x + (bind.translation.x - node.translation.x) * weight,
-          node.translation.y + (bind.translation.y - node.translation.y) * weight,
-          node.translation.z + (bind.translation.z - node.translation.z) * weight,
-        );
-        node.rotation.setFrom(_slerp(node.rotation, bind.rotation, weight));
-        node.rotation.normalize();
-        node.scale.setValues(
-          node.scale.x + (bind.scale.x - node.scale.x) * weight,
-          node.scale.y + (bind.scale.y - node.scale.y) * weight,
-          node.scale.z + (bind.scale.z - node.scale.z) * weight,
-        );
-      }
+  bool _isValidIndex(int index) => index >= 0 && index < animations.length;
+
+  /// Samples a clip's pose at [time] into scratch transforms,
+  /// starting from the bind pose so channels the clip doesn't
+  /// animate hold their bind values. An invalid [index] (e.g. -1)
+  /// yields the bind pose.
+  Map<int, _NodeTransform> _samplePose(int index, double time) {
+    final pose = {for (final entry in _bindTransforms.entries) entry.key: entry.value.clone()};
+    if (!_isValidIndex(index)) return pose;
+    final anim = animations[index];
+    for (final channel in anim.channels) {
+      if (channel.targetNodeIndex == null) continue;
+      final transform = pose[channel.targetNodeIndex!];
+      if (transform == null) continue;
+      _applySampler(transform, anim.samplers[channel.samplerIndex], channel.targetPath, time);
+    }
+    return pose;
+  }
+
+  /// Writes `lerp(prev, current, weight)` into the nodes.
+  void _blendPoses(Map<int, _NodeTransform> prev, Map<int, _NodeTransform> current, double weight) {
+    for (final entry in nodes.entries) {
+      final a = prev[entry.key];
+      final b = current[entry.key];
+      if (a == null || b == null) continue;
+      final node = entry.value;
+      node.translation.setValues(
+        a.translation.x + (b.translation.x - a.translation.x) * weight,
+        a.translation.y + (b.translation.y - a.translation.y) * weight,
+        a.translation.z + (b.translation.z - a.translation.z) * weight,
+      );
+      node.rotation.setFrom(_slerp(a.rotation, b.rotation, weight));
+      node.rotation.normalize();
+      node.scale.setValues(
+        a.scale.x + (b.scale.x - a.scale.x) * weight,
+        a.scale.y + (b.scale.y - a.scale.y) * weight,
+        a.scale.z + (b.scale.z - a.scale.z) * weight,
+      );
     }
   }
 
@@ -191,7 +231,7 @@ class M3Animator {
     return newTime;
   }
 
-  void _updateAnimation(int index, double time, {double weight = 1.0}) {
+  void _updateAnimation(int index, double time) {
     final anim = animations[index];
     // Apply channels
     for (final channel in anim.channels) {
@@ -200,7 +240,8 @@ class M3Animator {
       if (node == null) continue;
 
       final sampler = anim.samplers[channel.samplerIndex];
-      _applySampler(node, sampler, channel.targetPath, time, weight);
+      // Wrap the node's own vectors so sampling writes in place.
+      _applySampler(_NodeTransform(node.translation, node.rotation, node.scale), sampler, channel.targetPath, time);
     }
   }
 
@@ -214,7 +255,7 @@ class M3Animator {
     }
   }
 
-  void _applySampler(GltfNode node, GltfAnimationSampler sampler, String path, double time, double weight) {
+  void _applySampler(_NodeTransform node, GltfAnimationSampler sampler, String path, double time) {
     final times = sampler.getInputs();
     final values = sampler.getOutputs();
 
@@ -244,42 +285,17 @@ class M3Animator {
     if (path == 'translation') {
       final v1 = _getVector3(values, prevIndex);
       final v2 = _getVector3(values, nextIndex);
-      final target = Vector3(v1.x + (v2.x - v1.x) * t, v1.y + (v2.y - v1.y) * t, v1.z + (v2.z - v1.z) * t);
-      if (weight >= 1.0) {
-        node.translation.setFrom(target);
-      } else {
-        node.translation.setValues(
-          node.translation.x + (target.x - node.translation.x) * weight,
-          node.translation.y + (target.y - node.translation.y) * weight,
-          node.translation.z + (target.z - node.translation.z) * weight,
-        );
-      }
+      node.translation.setValues(v1.x + (v2.x - v1.x) * t, v1.y + (v2.y - v1.y) * t, v1.z + (v2.z - v1.z) * t);
     } else if (path == 'rotation') {
       final q1 = _getQuaternion(values, prevIndex);
       final q2 = _getQuaternion(values, nextIndex);
       // Manual Slerp for keyframes
-      Quaternion target = _slerp(q1, q2, t);
-
-      if (weight >= 1.0) {
-        node.rotation.setFrom(target);
-      } else {
-        // Blend from current rotation to target
-        node.rotation.setFrom(_slerp(node.rotation, target, weight));
-      }
+      node.rotation.setFrom(_slerp(q1, q2, t));
       node.rotation.normalize();
     } else if (path == 'scale') {
       final v1 = _getVector3(values, prevIndex);
       final v2 = _getVector3(values, nextIndex);
-      final target = Vector3(v1.x + (v2.x - v1.x) * t, v1.y + (v2.y - v1.y) * t, v1.z + (v2.z - v1.z) * t);
-      if (weight >= 1.0) {
-        node.scale.setFrom(target);
-      } else {
-        node.scale.setValues(
-          node.scale.x + (target.x - node.scale.x) * weight,
-          node.scale.y + (target.y - node.scale.y) * weight,
-          node.scale.z + (target.z - node.scale.z) * weight,
-        );
-      }
+      node.scale.setValues(v1.x + (v2.x - v1.x) * t, v1.y + (v2.y - v1.y) * t, v1.z + (v2.z - v1.z) * t);
     }
   }
 
