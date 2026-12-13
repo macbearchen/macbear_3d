@@ -162,6 +162,7 @@ class M3RenderEngine {
     final g = pow(bgColor.g, 2.2).toDouble();
     final b = pow(bgColor.b, 2.2).toDouble();
     gl.colorMask(true, true, true, true);
+    gl.depthMask(true);
     gl.clearColor(r, g, b, 1.0);
     gl.clear(WebGL.COLOR_BUFFER_BIT | WebGL.DEPTH_BUFFER_BIT);
     gl.colorMask(true, true, true, false);

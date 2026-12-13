@@ -61,6 +61,8 @@ class M3ScenePass {
         renderEngine.clearBackground(M3AppEngine.backgroundColor);
         M3PostProcess.drawFullscreen(sceneDepth, program: M3PostProcess.programSceneDepth, tonemapMode: .none);
         gl.enable(WebGL.DEPTH_TEST);
+        gl.enable(WebGL.CULL_FACE);
+        gl.depthMask(true);
       }
 
       // Rebind scene target; don't clear because the scene is already drawn.
