@@ -2,8 +2,8 @@ name: Deploy Web Example
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
   workflow_dispatch:
 
 permissions:
