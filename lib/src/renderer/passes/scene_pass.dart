@@ -21,10 +21,8 @@ class M3ScenePass {
   void render(M3Scene scene) {
     final options = renderEngine.options;
 
-    if (options.usePostProcess) {
-      _target.bind();
-      renderEngine.clearBackground(M3AppEngine.backgroundColor);
-    }
+    _target.bind();
+    renderEngine.clearBackground(M3AppEngine.backgroundColor);
 
     // draw skybox
     if (scene.skybox != null) {
@@ -59,15 +57,8 @@ class M3ScenePass {
         gl.enable(WebGL.DEPTH_TEST);
       }
 
-      // Rebind the framebuffer the scene was rendered into. With post
-      // processing off that is the main framebuffer; binding _target
-      // here would send reflection/water/helper into a target that is
-      // never presented. Don't clear: the scene is already drawn.
-      if (options.usePostProcess) {
-        _target.bind();
-      } else {
-        M3AppEngine.instance.bindMainFramebuffer(clear: false);
-      }
+      // Rebind scene target; don't clear because the scene is already drawn.
+      _target.bind();
       // reflection pass:
       // 1. cubemap reflection (only if not using single-pass IBL)
       // 2. planar reflection
@@ -86,9 +77,6 @@ class M3ScenePass {
 
     // helper
     _renderHelper(scene);
-    if (!options.usePostProcess) {
-      return;
-    }
 
     // apply post process effects
     final useBloom = options.useBloom;
