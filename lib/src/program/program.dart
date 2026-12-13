@@ -364,14 +364,21 @@ class M3Program {
     }
   }
 
-  void setSkinning(M3Skin? skin) {
-    // Skinned Mesh support
-    if (isLocationValid(uniformBoneCount)) {
-      gl.uniform1i(uniformBoneCount, skin?.boneCount ?? 0);
+  /// Matches MAX_BONES in SkinningVS.es3.glsl.
+  static const int maxBones = 32;
 
-      if (skin != null) {
-        final boneArray = Float32List(skin.boneCount * 16);
-        for (int i = 0; i < skin.boneCount; i++) {
+  void setSkinning(M3Skin? skin) {
+    // Skinned Mesh support. BoneCount is the total bone count
+    // (0 = not skinned); the shader always blends 4 influences.
+    if (isLocationValid(uniformBoneCount)) {
+      final boneCount = skin?.boneCount ?? 0;
+      assert(boneCount <= maxBones, 'skin has $boneCount bones, shader MAX_BONES is $maxBones');
+      final uploadCount = min(boneCount, maxBones);
+      gl.uniform1i(uniformBoneCount, uploadCount);
+
+      if (skin != null && uploadCount > 0) {
+        final boneArray = Float32List(uploadCount * 16);
+        for (int i = 0; i < uploadCount; i++) {
           boneArray.setAll(i * 16, skin.boneMatrices[i].storage);
         }
         gl.uniformMatrix4fv(uniformBoneMatrixArray, false, boneArray);

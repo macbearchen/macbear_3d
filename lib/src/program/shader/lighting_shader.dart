@@ -46,9 +46,10 @@ mixin M3LightingShader {
       gl.uniform3fv(uniformLightDirection, lightDir.storage);
     }
 
-    // directional light color: RGB
+    // directional light color: RGB (black when the scene has no
+    // directional light, so diffuse/specular terms drop out)
     if (M3Program.isLocationValid(uniformLightColor)) {
-      gl.uniform3fv(uniformLightColor, _dirLight!.color.storage);
+      gl.uniform3fv(uniformLightColor, (_dirLight?.color ?? Vector3.zero()).storage);
     }
 
     if (M3Program.isLocationValid(_uniformLightCounts)) {

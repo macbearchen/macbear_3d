@@ -31,6 +31,8 @@ class M3Camera extends M3Projection {
   int _csmCount = 4;
   int get csmCount => _csmCount;
   set csmCount(int val) {
+    // Shadow shaders hold at most 4 cascades (MatrixCSM[4]/DepthCSM).
+    val = val.clamp(0, 4);
     if (_csmCount != val) {
       _csmCount = val;
       updateSplitDistances();
