@@ -14,9 +14,19 @@ abstract class M3ProgramShadow extends M3ProgramLighting with M3ShadowShader {
   @override
   void applyFrameUniforms(M3Camera cam) {
     super.applyFrameUniforms(cam);
-    // for shadowmap: apply shadow
-    _applyShadow(_dirLight!);
+    // for shadowmap: apply shadow (no directional light = no shadow)
+    final light = _dirLight;
+    if (light != null) {
+      _applyShadow(light);
+    }
   }
+
+  /// Matrix that projects every fragment outside the shadow map,
+  /// so the shader's out-of-bounds check returns fully lit.
+  /// Used when there is no directional light / cascade to sample.
+  static final Matrix4 _litMatrix = Matrix4.zero()
+    ..setEntry(0, 3, 2.0)
+    ..setEntry(3, 3, 1.0);
 }
 
 /// shadowmap program
@@ -37,7 +47,12 @@ class M3ProgramShadowmap extends M3ProgramShadow {
     super.setMatrices(cam, mMatrix);
 
     if (M3Program.isLocationValid(uniformMatrixShadowmap)) {
-      final viewer = _dirLight!.lightViewer;
+      final light = _dirLight;
+      if (light == null) {
+        gl.uniformMatrix4fv(uniformMatrixShadowmap, false, M3ProgramShadow._litMatrix.storage);
+        return;
+      }
+      final viewer = light.lightViewer;
       // light-space
       Matrix4 lightMatrix = viewer.projectionMatrix * viewer.viewMatrix * mMatrix;
       Matrix4 shadowMatrix = M3Constants.biasMatrix * lightMatrix;
@@ -67,9 +82,11 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
 
     if (M3Program.isLocationValid(uniformDepthCSM)) {
       final maxCSM = 4;
-      final numCSM = min(maxCSM, cam.csmCount);
+      final numCSM = min(maxCSM, min(cam.csmCount, cam.csmSplitDistances.length - 1)).clamp(0, maxCSM);
 
-      Float32List depthBuffer = Float32List(maxCSM);
+      // Unused slots stay at frag-z 1.0 so selection falls through
+      // to the replicated last cascade instead of a zero matrix.
+      Float32List depthBuffer = Float32List(maxCSM)..fillRange(0, maxCSM, 1.0);
       for (int i = 0; i < numCSM; i++) {
         // eye-depth to frag-z
         final eyeDepth = cam.csmSplitDistances[i + 1];
@@ -83,10 +100,10 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
   void setMatrices(M3Camera cam, Matrix4 mMatrix) {
     super.setMatrices(cam, mMatrix);
 
-    final light = _dirLight!;
     if (M3Program.isLocationValid(uniformMatrixCSM)) {
       final maxCSM = 4;
-      final numCSM = min(maxCSM, light.cascades.length);
+      final light = _dirLight;
+      final numCSM = light == null ? 0 : min(maxCSM, light.cascades.length);
 
       Float32List matricesBuffer = Float32List(maxCSM * 16);
       Matrix4 biasMatrix = Matrix4.copy(M3Constants.biasMatrix);
@@ -99,9 +116,19 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
         biasMatrix.setEntry(1, 3, halfH + cascade.atlasBiasV);
 
         // light-space
-        Matrix4 lightMatrix = cascade.projectionMatrix * light.lightViewer.viewMatrix;
+        Matrix4 lightMatrix = cascade.projectionMatrix * light!.lightViewer.viewMatrix;
         Matrix4 shadowMatrix = biasMatrix * lightMatrix;
         matricesBuffer.setRange(i * 16, i * 16 + 16, shadowMatrix.storage);
+      }
+      // Replicate the last cascade into unused slots (or the lit
+      // matrix when there are none) so the shader never samples a
+      // zero matrix for fragments beyond the last split.
+      for (int i = numCSM; i < maxCSM; i++) {
+        if (numCSM > 0) {
+          matricesBuffer.setRange(i * 16, i * 16 + 16, matricesBuffer, (numCSM - 1) * 16);
+        } else {
+          matricesBuffer.setRange(i * 16, i * 16 + 16, M3ProgramShadow._litMatrix.storage);
+        }
       }
 
       gl.uniformMatrix4fv(uniformMatrixCSM, false, matricesBuffer);

@@ -33,35 +33,26 @@ void ComputeSkinningVertex(out highp vec4 objVert)
 {
     highp vec4 srcVert = vec4(inVertex, 1.0);
     
-    // Cast uvec4 to ivec4 for lookup
-    ivec4 boneIndex = ivec4(inBoneIndex);
+    // Cast uvec4 to ivec4 for lookup. BoneCount is the total bone
+    // count; clamp indices into range so a stray index can't read
+    // a stale matrix. All 4 influences always blend (unused ones
+    // carry zero weight) -- gating on BoneCount dropped influences
+    // 3-4 for skeletons with fewer than 4 bones.
+    ivec4 boneIndex = clamp(ivec4(inBoneIndex), 0, BoneCount - 1);
 
     objVert = BoneMatrixArray[boneIndex.x] * srcVert * inBoneWeight.x;
 #ifdef ENABLE_NORMAL
     objNormal = mat3(BoneMatrixArray[boneIndex.x]) * inNormal * inBoneWeight.x;
 #endif // ENABLE_NORMAL
 
-    if (BoneCount > 1)
-    {
-        objVert += BoneMatrixArray[boneIndex.y] * srcVert * inBoneWeight.y;
+    objVert += BoneMatrixArray[boneIndex.y] * srcVert * inBoneWeight.y;
+    objVert += BoneMatrixArray[boneIndex.z] * srcVert * inBoneWeight.z;
+    objVert += BoneMatrixArray[boneIndex.w] * srcVert * inBoneWeight.w;
 #ifdef ENABLE_NORMAL
-        objNormal += mat3(BoneMatrixArray[boneIndex.y]) * inNormal * inBoneWeight.y;
+    objNormal += mat3(BoneMatrixArray[boneIndex.y]) * inNormal * inBoneWeight.y;
+    objNormal += mat3(BoneMatrixArray[boneIndex.z]) * inNormal * inBoneWeight.z;
+    objNormal += mat3(BoneMatrixArray[boneIndex.w]) * inNormal * inBoneWeight.w;
 #endif // ENABLE_NORMAL
-        if (BoneCount > 2)
-        {
-            objVert += BoneMatrixArray[boneIndex.z] * srcVert * inBoneWeight.z;
-#ifdef ENABLE_NORMAL
-            objNormal += mat3(BoneMatrixArray[boneIndex.z]) * inNormal * inBoneWeight.z;
-#endif // ENABLE_NORMAL
-            if (BoneCount > 3)
-            {
-                objVert += BoneMatrixArray[boneIndex.w] * srcVert * inBoneWeight.w;
-#ifdef ENABLE_NORMAL
-                objNormal += mat3(BoneMatrixArray[boneIndex.w]) * inNormal * inBoneWeight.w;
-#endif // ENABLE_NORMAL
-            }
-        }
-    }
 #ifdef ENABLE_NORMAL
     objNormal = normalize(objNormal);
 #endif // ENABLE_NORMAL

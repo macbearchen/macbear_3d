@@ -43,7 +43,7 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3MaterialSh
     // specular: RGB
     if (M3Program.isLocationValid(uniformSpecular)) {
       Vector3 outSpecular = M3Light.blendRGB(mtr.specular, color.rgb);
-      outSpecular = M3Light.blendRGB(_dirLight!.color, outSpecular);
+      outSpecular = M3Light.blendRGB(_dirLight?.color ?? Vector3.zero(), outSpecular);
 
       // Pass as vec4: RGB, w = Shininess
       gl.uniform4f(uniformSpecular, outSpecular.x, outSpecular.y, outSpecular.z, mtr.shininess);
