@@ -36,3 +36,7 @@ migrate_working_dir/
 /android/app/profile
 /android/app/release
 android/.gradle/
+
+# Swift Package Manager
+.build/
+.swiftpm/
