@@ -17,19 +17,33 @@ bool useAngleAndroid = true;
 
 void initPlatformImpl() {}
 
-web.WebGLRenderingContext? getWebGL() {
-  final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
-  // Try WebGL 2 first
-  var gl = canvas.getContext('webgl2') as web.WebGLRenderingContext?;
-  gl ??= canvas.getContext('webgl') as web.WebGLRenderingContext?;
+// Cached probe contexts: browsers cap the number of live WebGL contexts
+// (~8-16), so capability/GPU queries must reuse one context instead of
+// creating a new canvas + context on every call. The probe result is
+// cached even when null, so unsupported browsers are not re-probed.
+web.WebGLRenderingContext? _cachedWebGL;
+bool _webGLProbed = false;
+web.WebGL2RenderingContext? _cachedWebGL2;
+bool _webGL2Probed = false;
 
-  return gl;
+web.WebGLRenderingContext? getWebGL() {
+  if (!_webGLProbed) {
+    _webGLProbed = true;
+    final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
+    // Try WebGL 2 first
+    _cachedWebGL = canvas.getContext('webgl2') as web.WebGLRenderingContext?;
+    _cachedWebGL ??= canvas.getContext('webgl') as web.WebGLRenderingContext?;
+  }
+  return _cachedWebGL;
 }
 
 web.WebGL2RenderingContext? getWebGL2() {
-  final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
-  // Try WebGL 2 first
-  return canvas.getContext('webgl2') as web.WebGL2RenderingContext?;
+  if (!_webGL2Probed) {
+    _webGL2Probed = true;
+    final canvas = web.document.createElement('canvas') as web.HTMLCanvasElement;
+    _cachedWebGL2 = canvas.getContext('webgl2') as web.WebGL2RenderingContext?;
+  }
+  return _cachedWebGL2;
 }
 
 Int32List getGLCapability(int param, {int count = 1}) {
@@ -109,7 +123,9 @@ GraphicsInfo getGpuInfo() {
 /// ANGLE web: API directly from GLES lib via FFI.
 class M3AngleNative {
   static int getUniformBlockIndex(Program program, String blockName) {
-    final gl = getWebGL2();
+    // The program object belongs to the engine's context; querying a
+    // separate probe context cannot resolve its uniform blocks.
+    final gl = M3AppEngine.instance.renderEngine.gl.gl.gl as web.WebGL2RenderingContext?;
     if (gl == null) return -1;
     final webProgram = program.id as web.WebGLProgram;
     return gl.getUniformBlockIndex(webProgram, blockName);

@@ -30,9 +30,15 @@ void initPlatformImpl() {
 }
 
 Int32List getGLCapability(int pname, {int count = 1}) {
+  final glGetIntegerv = _resolveGlGetIntegerv();
+  if (glGetIntegerv == null) {
+    // GLES library/symbol unavailable: same -1 sentinel the web
+    // implementation returns, instead of crashing on call order.
+    return Int32List.fromList([-1]);
+  }
   final Pointer<Int32> resultPtr = calloc<Int32>(count);
   try {
-    _glGetIntegerv(pname, resultPtr);
+    glGetIntegerv(pname, resultPtr);
     return Int32List.fromList(resultPtr.asTypedList(count));
   } finally {
     calloc.free(resultPtr);
@@ -200,7 +206,28 @@ typedef GLGetStringDart = Pointer<Uint8> Function(int name);
 
 typedef GLGetIntegervC = Void Function(Uint32 name, Pointer<Int32> data);
 typedef GLGetIntegervDart = void Function(int pname, Pointer<Int32> data);
-late GLGetIntegervDart _glGetIntegerv;
+GLGetIntegervDart? _glGetIntegerv;
+bool _glGetIntegervResolved = false;
+
+/// Resolves `glGetIntegerv` on first use, independent of whether
+/// [getGpuInfo] has run. Returns null when the GLES library or symbol
+/// is unavailable. The library is intentionally left open: the cached
+/// function pointer must stay valid.
+GLGetIntegervDart? _resolveGlGetIntegerv() {
+  if (!_glGetIntegervResolved) {
+    _glGetIntegervResolved = true;
+    try {
+      final glesLib = _loadGLESv2Lib();
+      _glGetIntegerv = glesLib
+          ?.lookup<NativeFunction<GLGetIntegervC>>('glGetIntegerv')
+          .asFunction<GLGetIntegervDart>();
+    } catch (e) {
+      M3Log.e('PlatformInfo', 'glGetIntegerv unavailable: $e');
+      _glGetIntegerv = null;
+    }
+  }
+  return _glGetIntegerv;
+}
 
 String safeGetString(Pointer<Uint8> ptr) {
   if (ptr.address == 0) return "Unknown";
@@ -217,7 +244,6 @@ GraphicsInfo getGpuInfo() {
     return const GraphicsInfo(vendor: "None", renderer: "None", version: "None", shadingVersion: "None");
   }
   final GLGetStringDart glGetString = glesLib.lookup<NativeFunction<GLGetStringC>>('glGetString').asFunction();
-  _glGetIntegerv = glesLib.lookup<NativeFunction<GLGetIntegervC>>('glGetIntegerv').asFunction<GLGetIntegervDart>();
 
   Pointer<Uint8> vendorPtr = glGetString(WebGL.VENDOR);
   Pointer<Uint8> rendererPtr = glGetString(WebGL.RENDERER);
