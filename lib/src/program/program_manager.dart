@@ -99,6 +99,15 @@ class M3ProgramManager {
 
   M3ProgramManager() {
     M3Log.i('M3ProgramManager', 'initializing shader programs...');
+    // Auto-select MAX_BONES from the device uniform budget before
+    // compiling any skinning program (manual override wins).
+    try {
+      final maxVectors = M3AppEngine.instance.renderEngine.gl.getIntegerv(WebGL.MAX_VERTEX_UNIFORM_VECTORS);
+      final selected = M3Program.autoSelectMaxBones(maxVectors);
+      M3Log.i('M3ProgramManager', 'MAX_VERTEX_UNIFORM_VECTORS=$maxVectors, MAX_BONES=$selected');
+    } catch (e) {
+      M3Log.w('M3ProgramManager', 'uniform-vector query failed ($e); MAX_BONES=${M3Program.maxBones}');
+    }
     programSimple = M3Program(_skinningVS + Simple_vert, Simple_frag);
     programSkybox = M3Program(Skybox_vert, Skybox_frag);
     programRectangle = M3Program(Rect_vert, Rect_frag);

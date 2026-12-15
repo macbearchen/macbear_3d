@@ -3,10 +3,29 @@ import 'package:macbear_3d/src/program/program.dart';
 
 void main() {
   group('M3Program.maxBones experiment switch', () {
-    tearDown(() => M3Program.maxBones = 32);
+    tearDown(() => M3Program.maxBones = null);
 
-    test('defaults to 32', () {
+    test('defaults to 32 before auto-select runs', () {
       expect(M3Program.maxBones, 32);
+    });
+
+    test('auto-select picks largest cap that fits the device', () {
+      expect(M3Program.autoSelectMaxBones(4096), 64);
+      expect(M3Program.autoSelectMaxBones(1024), 64);
+      expect(M3Program.autoSelectMaxBones(512), 64);
+      expect(M3Program.autoSelectMaxBones(284), 64);
+      expect(M3Program.autoSelectMaxBones(283), 48);
+      expect(M3Program.autoSelectMaxBones(256), 48); // ES 3.0 floor (some Mali)
+      expect(M3Program.autoSelectMaxBones(220), 48);
+      expect(M3Program.autoSelectMaxBones(219), 32);
+      expect(M3Program.autoSelectMaxBones(0), 32);
+    });
+
+    test('manual override wins over auto-select; null re-enables', () {
+      M3Program.maxBones = 32;
+      expect(M3Program.autoSelectMaxBones(4096), 32);
+      M3Program.maxBones = null;
+      expect(M3Program.maxBones, 64);
     });
 
     test('accepts 32, 48, 64', () {

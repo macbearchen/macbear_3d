@@ -365,25 +365,39 @@ class M3Program {
   }
 
   /// Bone-matrix array size compiled into skinning shaders
-  /// (`MAX_BONES` in SkinningVS.es3.glsl).
+  /// (`MAX_BONES` in SkinningVS.es3.glsl): 32, 48, or 64.
   ///
-  /// Experiment switch: 32 (default), 48, or 64. Set before engine
-  /// initialization; programs compiled afterwards pick the value up
-  /// via a `#define MAX_BONES` prefix (see M3ProgramManager).
-  /// Changing it after programs exist does not recompile them.
+  /// By default this is auto-selected from the device's
+  /// MAX_VERTEX_UNIFORM_VECTORS when programs are built (see
+  /// [autoSelectMaxBones]): most hardware reports 512-4096, so 64 is
+  /// typical; floor-spec devices reporting 256 get 48. Assigning
+  /// [maxBones] before engine initialization overrides auto-selection;
+  /// assigning null re-enables it. Changing the value after programs
+  /// exist does not recompile them.
   ///
   /// Uniform budget (vertex, vec4 units, worst-case shadow/water
-  /// program): 32 -> ~156, 48 -> ~220, 64 -> ~284. The OpenGL ES 3.0
-  /// / WebGL2 guaranteed minimum MAX_VERTEX_UNIFORM_VECTORS is 256,
-  /// so 48 fits the guarantee and 64 does not (many devices report
-  /// far more; query the device before choosing 64).
-  static int _maxBones = 32;
-  static int get maxBones => _maxBones;
-  static set maxBones(int value) {
-    if (value != 32 && value != 48 && value != 64) {
-      throw ArgumentError.value(value, 'maxBones', 'must be 32, 48, or 64');
+  /// program): 32 -> 156, 48 -> 220, 64 -> 284. The OpenGL ES 3.0 /
+  /// WebGL2 guaranteed minimum MAX_VERTEX_UNIFORM_VECTORS is 256.
+  static int? _maxBonesOverride;
+  static int _maxBonesAuto = 32;
+  static int get maxBones => _maxBonesOverride ?? _maxBonesAuto;
+  static set maxBones(int? value) {
+    if (value != null && value != 32 && value != 48 && value != 64) {
+      throw ArgumentError.value(value, 'maxBones', 'must be 32, 48, 64, or null (auto)');
     }
-    _maxBones = value;
+    _maxBonesOverride = value;
+  }
+
+  /// Picks the largest bone cap whose worst-case vertex uniform count
+  /// fits [maxVertexUniformVectors], and records it as the auto value.
+  /// Returns the effective [maxBones] (the override, if one is set).
+  static int autoSelectMaxBones(int maxVertexUniformVectors) {
+    _maxBonesAuto = maxVertexUniformVectors >= vertexUniformVectorsWorstCase(64)
+        ? 64
+        : maxVertexUniformVectors >= vertexUniformVectorsWorstCase(48)
+            ? 48
+            : 32;
+    return maxBones;
   }
 
   /// Worst-case vertex uniform vectors (vec4 units) for a skinning
