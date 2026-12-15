@@ -364,8 +364,32 @@ class M3Program {
     }
   }
 
-  /// Matches MAX_BONES in SkinningVS.es3.glsl.
-  static const int maxBones = 32;
+  /// Bone-matrix array size compiled into skinning shaders
+  /// (`MAX_BONES` in SkinningVS.es3.glsl).
+  ///
+  /// Experiment switch: 32 (default), 48, or 64. Set before engine
+  /// initialization; programs compiled afterwards pick the value up
+  /// via a `#define MAX_BONES` prefix (see M3ProgramManager).
+  /// Changing it after programs exist does not recompile them.
+  ///
+  /// Uniform budget (vertex, vec4 units, worst-case shadow/water
+  /// program): 32 -> ~156, 48 -> ~220, 64 -> ~284. The OpenGL ES 3.0
+  /// / WebGL2 guaranteed minimum MAX_VERTEX_UNIFORM_VECTORS is 256,
+  /// so 48 fits the guarantee and 64 does not (many devices report
+  /// far more; query the device before choosing 64).
+  static int _maxBones = 32;
+  static int get maxBones => _maxBones;
+  static set maxBones(int value) {
+    if (value != 32 && value != 48 && value != 64) {
+      throw ArgumentError.value(value, 'maxBones', 'must be 32, 48, or 64');
+    }
+    _maxBones = value;
+  }
+
+  /// Worst-case vertex uniform vectors (vec4 units) for a skinning
+  /// program at [bones]: bone matrices (4 per bone) + BoneCount +
+  /// the largest non-bone vertex uniform set (water + CSM shadow).
+  static int vertexUniformVectorsWorstCase(int bones) => bones * 4 + 28;
 
   void setSkinning(M3Skin? skin) {
     // Skinned Mesh support. BoneCount is the total bone count
