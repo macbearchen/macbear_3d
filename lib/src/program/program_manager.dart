@@ -28,8 +28,11 @@ import '../shaders_gen/glsl/SkinningVS.es3.glsl.g.dart';
 import '../shaders_gen/glsl/SurfaceGeometry.glsl.g.dart';
 
 class M3ProgramManager {
+  // Skinning vertex-shader prefix with the selected MAX_BONES.
+  // The define must precede SkinningVS (which has #ifndef MAX_BONES).
+  String get _skinningVS => '#define MAX_BONES ${M3Program.maxBones}\n$SkinningVS_glsl';
   // ignore: non_constant_identifier_names
-  final _SkinNormalVS_glsl = "#define ENABLE_NORMAL \n$SkinningVS_glsl";
+  String get _SkinNormalVS_glsl => '#define ENABLE_NORMAL\n$_skinningVS';
 
   // ------------------------------
   // Programs
@@ -96,7 +99,16 @@ class M3ProgramManager {
 
   M3ProgramManager() {
     M3Log.i('M3ProgramManager', 'initializing shader programs...');
-    programSimple = M3Program(SkinningVS_glsl + Simple_vert, Simple_frag);
+    // Auto-select MAX_BONES from the device uniform budget before
+    // compiling any skinning program (manual override wins).
+    try {
+      final maxVectors = M3AppEngine.instance.renderEngine.gl.getIntegerv(WebGL.MAX_VERTEX_UNIFORM_VECTORS);
+      final selected = M3Program.autoSelectMaxBones(maxVectors);
+      M3Log.i('M3ProgramManager', 'MAX_VERTEX_UNIFORM_VECTORS=$maxVectors, MAX_BONES=$selected');
+    } catch (e) {
+      M3Log.w('M3ProgramManager', 'uniform-vector query failed ($e); MAX_BONES=${M3Program.maxBones}');
+    }
+    programSimple = M3Program(_skinningVS + Simple_vert, Simple_frag);
     programSkybox = M3Program(Skybox_vert, Skybox_frag);
     programRectangle = M3Program(Rect_vert, Rect_frag);
     programSkyboxReflect = M3ProgramEye(
@@ -108,10 +120,10 @@ class M3ProgramManager {
 
     // plane reflection (mirror / water)
     // programMirror = M3Program(Mirror_vert, Mirror_frag);
-    programMirror = M3Program(SkinningVS_glsl + Simple_vert, Mirror_frag, reflectionType: M3ReflectionType.planar);
+    programMirror = M3Program(_skinningVS + Simple_vert, Mirror_frag, reflectionType: M3ReflectionType.planar);
 
     // depth-only masked: skinning + alpha test (for shadow depth pass)
-    String vsDepth = SkinningVS_glsl + DepthMasked_vert;
+    String vsDepth = _skinningVS + DepthMasked_vert;
     String fsDepth = DepthMasked_frag;
     programDepth = M3Program(vsDepth, fsDepth);
     programDepth.name = 'Depth';
@@ -262,7 +274,7 @@ class M3ProgramManager {
     }
 
     // water program without shadow
-    String vsWater = SkinningVS_glsl + Water_vert;
+    String vsWater = _skinningVS + Water_vert;
     String fsWater = SurfaceGeometry_glsl + Water_frag;
     fsWater = "#define ENABLE_WATER_SPECULAR \n$fsWater";
 
