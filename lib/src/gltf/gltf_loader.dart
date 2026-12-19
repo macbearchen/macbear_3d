@@ -86,39 +86,40 @@ class M3GltfLoader {
     // downloading buffers/textures or building garbage geometry.
     checkExtensionsRequired(json, name);
 
-    // For plain .gltf files the caller passes embeddedBin = null.
-    // Resolve the binary buffer from the glTF buffers array when possible.
-    if (embeddedBin == null) {
-      final buffers = json['buffers'] as List<dynamic>?;
-      if (buffers != null && buffers.isNotEmpty) {
-        final firstBuffer = buffers[0] as Map<String, dynamic>;
-        final uri = firstBuffer['uri'] as String?;
-        if (uri != null) {
-          if (uri.startsWith('data:')) {
-            // Inline base64-encoded buffer (data URI)
-            final commaIdx = uri.indexOf(',');
-            if (commaIdx != -1) {
-              embeddedBin = base64Decode(uri.substring(commaIdx + 1));
-            }
-          } else {
-            // External .bin file – load it relative to the .gltf file
-            final dir = name.contains('/') ? name.substring(0, name.lastIndexOf('/') + 1) : '';
-            final binPath = resolveUri(dir, uri);
-            try {
-              final binBuffer = await M3ResourceManager.loadBuffer(binPath);
-              embeddedBin = binBuffer.asUint8List();
-            } catch (e) {
-              M3Log.w('M3GltfLoader', 'Failed to load external bin "$binPath": $e');
-            }
-          }
+    // Resolve every entry in the glTF buffers array: the GLB BIN
+    // chunk fills the buffer without a uri (buffers[0] in a GLB);
+    // data: URIs decode inline; other URIs load relative to the
+    // model. A buffer that fails to load stays null and accessors
+    // referencing it throw a descriptive FormatException.
+    final dir = name.contains('/') ? name.substring(0, name.lastIndexOf('/') + 1) : '';
+    final bufferDefs = json['buffers'] as List<dynamic>? ?? const [];
+    final buffers = List<Uint8List?>.filled(bufferDefs.length, null);
+    for (int i = 0; i < bufferDefs.length; i++) {
+      final def = bufferDefs[i] as Map<String, dynamic>;
+      final uri = def['uri'] as String?;
+      if (uri == null) {
+        buffers[i] = embeddedBin;
+      } else if (uri.startsWith('data:')) {
+        final commaIdx = uri.indexOf(',');
+        if (commaIdx != -1) {
+          buffers[i] = base64Decode(uri.substring(commaIdx + 1));
+        }
+      } else {
+        final binPath = resolveUri(dir, uri);
+        try {
+          final binBuffer = await M3ResourceManager.loadBuffer(binPath);
+          buffers[i] = binBuffer.asUint8List();
+        } catch (e) {
+          M3Log.w('M3GltfLoader', 'Failed to load buffer $i "$binPath": $e');
         }
       }
     }
+    // No buffers array but a BIN chunk present: keep it reachable.
+    if (buffers.isEmpty && embeddedBin != null) buffers.add(embeddedBin);
 
-    final doc = GltfDocument.parse(json, name, embeddedBin);
+    final doc = GltfDocument.parse(json, name, buffers);
 
     // Load and initialize textures defined in the document
-    final dir = name.contains('/') ? name.substring(0, name.lastIndexOf('/') + 1) : '';
 
     // Collect all texture indices that should be decoded/sampled in sRGB
     // ex: baseColor, emissive

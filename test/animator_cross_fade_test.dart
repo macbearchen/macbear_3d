@@ -45,7 +45,7 @@ GltfDocument _buildDoc() {
       'animations': [animation('A', 1, 'translation'), animation('B', 2, 'scale'), animation('C', 3, 'translation')],
     },
     'test',
-    floats.buffer.asUint8List(),
+    [floats.buffer.asUint8List()],
   );
 }
 

@@ -15,7 +15,13 @@ export 'model/gltf_node.dart';
 class GltfDocument {
   final String name;
   final Map<String, dynamic> json;
-  final Uint8List? embeddedBin;
+
+  /// Loaded binary buffers, indexed as in the glTF `buffers` array.
+  /// Entries are null when that buffer could not be loaded.
+  final List<Uint8List?> buffers;
+
+  /// The GLB-embedded BIN chunk / first buffer, when present.
+  Uint8List? get embeddedBin => buffers.isEmpty ? null : buffers.first;
 
   late final List<GltfMesh> meshes;
   late final List<GltfMaterial> materials;
@@ -30,11 +36,11 @@ class GltfDocument {
   // Use dynamic to avoid circular dependency (should be List<M3Texture>)
   List<dynamic> runtimeTextures = [];
 
-  GltfDocument._(this.json, this.name, this.embeddedBin);
+  GltfDocument._(this.json, this.name, this.buffers);
 
   /// 從 JSON 解析 glTF 文件
-  static GltfDocument parse(Map<String, dynamic> json, String name, Uint8List? embeddedBin) {
-    final doc = GltfDocument._(json, name, embeddedBin);
+  static GltfDocument parse(Map<String, dynamic> json, String name, List<Uint8List?> buffers) {
+    final doc = GltfDocument._(json, name, buffers);
     doc._parseAll();
     return doc;
   }
@@ -88,15 +94,15 @@ class GltfDocument {
 
   /// 取得 Accessor 資料
   Float32List getFloatAccessor(int accessorIndex) {
-    return GltfAccessor.getFloatList(json, embeddedBin!, accessorIndex);
+    return GltfAccessor.getFloatList(json, buffers, accessorIndex);
   }
 
   Uint16List getUint16Accessor(int accessorIndex) {
-    return GltfAccessor.getUint16List(json, embeddedBin!, accessorIndex);
+    return GltfAccessor.getUint16List(json, buffers, accessorIndex);
   }
 
   Uint32List getUint32Accessor(int accessorIndex) {
-    return GltfAccessor.getUint32List(json, embeddedBin!, accessorIndex);
+    return GltfAccessor.getUint32List(json, buffers, accessorIndex);
   }
 
   int getAccessorCount(int accessorIndex) {
@@ -115,12 +121,20 @@ class GltfDocument {
     final byteOffset = bufferView['byteOffset'] as int? ?? 0;
     final byteLength = bufferView['byteLength'] as int;
 
-    // 假設只有一個 binary buffer (GLB 標準情況)
-    // 如果是 glTF 且有 external bin，需要額外處理 (這裡簡化只支援 GLB embedded bin)
-    if (embeddedBin == null) {
-      throw UnimplementedError('Only GLB embedded buffers are supported for now');
+    final bufferIndex = bufferView['buffer'] as int? ?? 0;
+    if (bufferIndex < 0 || bufferIndex >= buffers.length || buffers[bufferIndex] == null) {
+      throw FormatException(
+        'glTF bufferView $bufferViewIndex references buffer $bufferIndex, '
+        'which was not loaded (${buffers.length} buffer(s) available).',
+      );
     }
-
-    return embeddedBin!.sublist(byteOffset, byteOffset + byteLength);
+    final buffer = buffers[bufferIndex]!;
+    if (byteOffset < 0 || byteOffset + byteLength > buffer.length) {
+      throw FormatException(
+        'glTF bufferView $bufferViewIndex (offset $byteOffset, length $byteLength) '
+        'is out of bounds for buffer $bufferIndex (${buffer.length} bytes).',
+      );
+    }
+    return buffer.sublist(byteOffset, byteOffset + byteLength);
   }
 }
