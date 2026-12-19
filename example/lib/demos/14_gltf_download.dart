@@ -9,7 +9,7 @@ class GltfDownloadScene_14 extends DemoScene {
   bool _isLoading = false;
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
-  int _selectedIndex = 31; // Default to Compare Alpha Coverage (index 31)
+  int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
   double _baseScale = 1.0;
   double _userScale = 1.0;
   double _rotYDeg = 90.0; // Rotation Y in degrees (0 ~ 360)

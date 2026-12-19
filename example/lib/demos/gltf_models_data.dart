@@ -22,9 +22,19 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AnimatedColorsCube/glTF-Binary/AnimatedColorsCube.glb",
   ),
   GltfSampleModel(
+    "Animated Cube",
+    "AnimatedCube",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AnimatedCube/glTF/AnimatedCube.gltf",
+  ),
+  GltfSampleModel(
     "Animated Morph Cube",
     "AnimatedMorphCube",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AnimatedMorphCube/glTF-Binary/AnimatedMorphCube.glb",
+  ),
+  GltfSampleModel(
+    "Animated Triangle",
+    "AnimatedTriangle",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AnimatedTriangle/glTF/AnimatedTriangle.gltf",
   ),
   GltfSampleModel(
     "AnimationPointerUVs",
@@ -77,9 +87,19 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BoomBox/glTF-Binary/BoomBox.glb",
   ),
   GltfSampleModel(
+    "Boom Box with Axes",
+    "BoomBoxWithAxes",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BoomBoxWithAxes/glTF/BoomBoxWithAxes.gltf",
+  ),
+  GltfSampleModel(
     "Box",
     "Box",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Box/glTF-Binary/Box.glb",
+  ),
+  GltfSampleModel(
+    "Box With Spaces",
+    "Box%20With%20Spaces",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Box%20With%20Spaces/glTF/Box%20With%20Spaces.gltf",
   ),
   GltfSampleModel(
     "Box Animated",
@@ -110,6 +130,11 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "BrainStem",
     "BrainStem",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BrainStem/glTF-Binary/BrainStem.glb",
+  ),
+  GltfSampleModel(
+    "Cameras",
+    "Cameras",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cameras/glTF/Cameras.gltf",
   ),
   GltfSampleModel(
     "Car Concept",
@@ -247,6 +272,11 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Corset/glTF-Binary/Corset.glb",
   ),
   GltfSampleModel(
+    "Cube",
+    "Cube",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Cube/glTF/Cube.gltf",
+  ),
+  GltfSampleModel(
     "CubeVisibility",
     "CubeVisibility",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CubeVisibility/glTF-Binary/CubeVisibility.glb",
@@ -302,6 +332,16 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/EmissiveStrengthTest/glTF-Binary/EmissiveStrengthTest.glb",
   ),
   GltfSampleModel(
+    "Environment Test",
+    "EnvironmentTest",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/EnvironmentTest/glTF/EnvironmentTest.gltf",
+  ),
+  GltfSampleModel(
+    "Flight Helmet",
+    "FlightHelmet",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/FlightHelmet/glTF/FlightHelmet.gltf",
+  ),
+  GltfSampleModel(
     "Fox",
     "Fox",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb",
@@ -342,9 +382,19 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/IridescenceAbalone/glTF-Binary/IridescenceAbalone.glb",
   ),
   GltfSampleModel(
+    "Iridescence Dielectric Spheres",
+    "IridescenceDielectricSpheres",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/IridescenceDielectricSpheres/glTF/IridescenceDielectricSpheres.gltf",
+  ),
+  GltfSampleModel(
     "Iridescence Lamp",
     "IridescenceLamp",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/IridescenceLamp/glTF-Binary/IridescenceLamp.glb",
+  ),
+  GltfSampleModel(
+    "Iridescence Metallic Spheres",
+    "IridescenceMetallicSpheres",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/IridescenceMetallicSpheres/glTF/IridescenceMetallicSpheres.gltf",
   ),
   GltfSampleModel(
     "Iridescence Suzanne",
@@ -372,9 +422,24 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/LightsPunctualLamp/glTF-Binary/LightsPunctualLamp.glb",
   ),
   GltfSampleModel(
+    "MandarinOrange",
+    "MandarinOrange",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MandarinOrange/glTF/MandarinOrange.gltf",
+  ),
+  GltfSampleModel(
     "Materials Variants Shoe",
     "MaterialsVariantsShoe",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb",
+  ),
+  GltfSampleModel(
+    "Mesh Primitive Modes",
+    "MeshPrimitiveModes",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MeshPrimitiveModes/glTF/MeshPrimitiveModes.gltf",
+  ),
+  GltfSampleModel(
+    "Meshopt Cube Test",
+    "MeshoptCubeTest",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MeshoptCubeTest/glTF/MeshoptCubeTest.gltf",
   ),
   GltfSampleModel(
     "Metal-Rough Spheres",
@@ -405,6 +470,11 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "MultiUV Test",
     "MultiUVTest",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MultiUVTest/glTF-Binary/MultiUVTest.glb",
+  ),
+  GltfSampleModel(
+    "Multiple Scenes",
+    "MultipleScenes",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MultipleScenes/glTF/MultipleScenes.gltf",
   ),
   GltfSampleModel(
     "Negative Scale Test",
@@ -457,6 +527,11 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/PotOfCoalsAnimationPointer/glTF-Binary/PotOfCoalsAnimationPointer.glb",
   ),
   GltfSampleModel(
+    "Primitive Mode Normals Test",
+    "PrimitiveModeNormalsTest",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/PrimitiveModeNormalsTest/glTF/PrimitiveModeNormalsTest.gltf",
+  ),
+  GltfSampleModel(
     "Recursive Skeletons",
     "RecursiveSkeletons",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/RecursiveSkeletons/glTF-Binary/RecursiveSkeletons.glb",
@@ -477,9 +552,29 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterAnemone/glTF-Binary/ScatterAnemone.glb",
   ),
   GltfSampleModel(
+    "Scatter Anisotropy",
+    "ScatterAnisotropy",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterAnisotropy/glTF-Binary/ScatterAnisotropy.glb",
+  ),
+  GltfSampleModel(
+    "Scatter Color and Density",
+    "ScatterColorAndDensity",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterColorAndDensity/glTF-Binary/ScatterColorAndDensity.glb",
+  ),
+  GltfSampleModel(
     "ScatterPlant",
     "ScatterPlant",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterPlant/glTF-Binary/ScatterPlant.glb",
+  ),
+  GltfSampleModel(
+    "Scatter Strength",
+    "ScatterStrength",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterStrength/glTF-Binary/ScatterStrength.glb",
+  ),
+  GltfSampleModel(
+    "Scatter Strength Thin-Walled",
+    "ScatterStrengthThin-Walled",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatterStrengthThin-Walled/glTF-Binary/ScatterStrengthThin-Walled.glb",
   ),
   GltfSampleModel(
     "ScatterTest",
@@ -492,9 +587,19 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ScatteringSkull/glTF-Binary/ScatteringSkull.glb",
   ),
   GltfSampleModel(
+    "SciFi Helmet",
+    "SciFiHelmet",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SciFiHelmet/glTF/SciFiHelmet.gltf",
+  ),
+  GltfSampleModel(
     "Sheen Chair",
     "SheenChair",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb",
+  ),
+  GltfSampleModel(
+    "Sheen Cloth",
+    "SheenCloth",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenCloth/glTF/SheenCloth.gltf",
   ),
   GltfSampleModel(
     "SheenTestGrid",
@@ -512,6 +617,36 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleInstancing/glTF-Binary/SimpleInstancing.glb",
   ),
   GltfSampleModel(
+    "Simple Material",
+    "SimpleMaterial",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleMaterial/glTF/SimpleMaterial.gltf",
+  ),
+  GltfSampleModel(
+    "Simple Meshes",
+    "SimpleMeshes",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleMeshes/glTF/SimpleMeshes.gltf",
+  ),
+  GltfSampleModel(
+    "Simple Morph",
+    "SimpleMorph",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleMorph/glTF/SimpleMorph.gltf",
+  ),
+  GltfSampleModel(
+    "Simple Skin",
+    "SimpleSkin",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleSkin/glTF/SimpleSkin.gltf",
+  ),
+  GltfSampleModel(
+    "Simple Sparse Accessor",
+    "SimpleSparseAccessor",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleSparseAccessor/glTF/SimpleSparseAccessor.gltf",
+  ),
+  GltfSampleModel(
+    "Simple Texture",
+    "SimpleTexture",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SimpleTexture/glTF/SimpleTexture.gltf",
+  ),
+  GltfSampleModel(
     "SpecGlossVsMetalRough",
     "SpecGlossVsMetalRough",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SpecGlossVsMetalRough/glTF-Binary/SpecGlossVsMetalRough.glb",
@@ -527,9 +662,24 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SpecularTest/glTF-Binary/SpecularTest.glb",
   ),
   GltfSampleModel(
+    "Sponza",
+    "Sponza",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf",
+  ),
+  GltfSampleModel(
+    "Stained Glass Lamp",
+    "StainedGlassLamp",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/StainedGlassLamp/glTF/StainedGlassLamp.gltf",
+  ),
+  GltfSampleModel(
     "Sunglasses Khronos",
     "SunglassesKhronos",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SunglassesKhronos/glTF-Binary/SunglassesKhronos.glb",
+  ),
+  GltfSampleModel(
+    "Suzanne",
+    "Suzanne",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Suzanne/glTF/Suzanne.gltf",
   ),
   GltfSampleModel(
     "Texture Coordinate Test",
@@ -555,6 +705,11 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "Texture Transform Multi Test",
     "TextureTransformMultiTest",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TextureTransformMultiTest/glTF-Binary/TextureTransformMultiTest.glb",
+  ),
+  GltfSampleModel(
+    "Texture Transform Test",
+    "TextureTransformTest",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TextureTransformTest/glTF/TextureTransformTest.gltf",
   ),
   GltfSampleModel(
     "Toy Car",
@@ -585,6 +740,21 @@ const List<GltfSampleModel> kGltfSampleModels = [
     "TransmissionThinwallTestGrid",
     "TransmissionThinwallTestGrid",
     "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TransmissionThinwallTestGrid/glTF-Binary/TransmissionThinwallTestGrid.glb",
+  ),
+  GltfSampleModel(
+    "Triangle",
+    "Triangle",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Triangle/glTF/Triangle.gltf",
+  ),
+  GltfSampleModel(
+    "Triangle Without Indices",
+    "TriangleWithoutIndices",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TriangleWithoutIndices/glTF/TriangleWithoutIndices.gltf",
+  ),
+  GltfSampleModel(
+    "Two Sided Plane",
+    "TwoSidedPlane",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TwoSidedPlane/glTF/TwoSidedPlane.gltf",
   ),
   GltfSampleModel(
     "USD Shader Ball for glTF",
