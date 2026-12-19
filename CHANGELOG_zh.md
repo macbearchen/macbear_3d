@@ -1,5 +1,24 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.2
+#### 2026-12-19
+* 新增功能 (Add):
+  * **動態 `MAX_BONES` 選擇**：在 `M3ProgramManager` / `M3Program` 中依裝置的 `MAX_VERTEX_UNIFORM_VECTORS` 預算自動選擇 `MAX_BONES`（`32`、`48` 或 `64`，預設 `32`）。
+  * **單元測試套件**：新增 glTF accessor 解析（`gltf_accessor_test.dart`）、GLB 容器驗證（`glb_container_test.dart`）、不支援 `extensionsRequired` 攔截（`gltf_extensions_required_test.dart`）、透明物件渲染佇列排序（`render_queue_transparent_test.dart`）、動畫交叉淡入混合（`animator_cross_fade_test.dart`）、CSM 光源數量（`csm_count_test.dart`）、`MAX_BONES` 選擇（`max_bones_test.dart`）與平台資訊（`platform_info_test.dart`）單元測試。
+  * **glTF 範例模型庫擴充**：在 `14_gltf_download.dart` 新增上/下一個模型切換按鈕，並在 `gltf_models_data.dart` 納入 `glTF-Sample-Assets` 全部 157 個模型。
+  * **macOS 隱私清單與 SwiftPM 就緒**：在 `macos/macbear_3d/Package.swift` 將 `PrivacyInfo.xcprivacy` 打包為資源，並移除已提交的 `.swiftpm` 使用者資料。
+
+* 修復 (Fix):
+  * **完整 glTF Accessor 與 GLB 容器支援**：重寫 `GltfAccessor` 以支援 `byteStride`、正規化整數屬性、`sparse` 稀疏存取器、`bufferView.byteOffset` 與多緩衝區文件；新增 `GlbContainer` 容器驗證、buffer/image URI 解析，以及對不支援 `extensionsRequired` 的快速失敗攔截。
+  * **透明物件由遠到近排序**：在 `M3RenderQueue`（`M3RenderContext`、`M3Material`）中將透明物件依由遠到近排序，確保 Alpha 混合正確。
+  * **骨架動畫交叉淡入與蒙皮安全性**：在 `M3Animator` 交叉淡入時將兩個動畫片段分別採樣至暫存姿勢；在 `SkinningVS.es3.glsl` 夾限蒙皮骨骼索引，並在 `M3Program` / `M3ProgramShadowCSM` 加入 `_dirLight` 空值與 CSM 級聯槽位防護。
+  * **GL 狀態與幀緩衝區還原**：在後處理通道進入時明確設定 GL 狀態，並於 `sceneDepth` 與清除操作後還原場景預設值（`depthMask`、`DEPTH_TEST`、`CULL_FACE`、`BLEND`）；當關閉後處理時重新綁定主幀緩衝區。
+  * **平台資訊初始化修正**：在 `platform_info_web.dart` 快取 WebGL 探測上下文，並在 `platform_info_native.dart` 延遲解析 `glGetIntegerv`。
+
+* 優化與重構 (Optimize / Refactor):
+  * **後處理管線清理**：從 `M3RenderOptions`、`M3ScenePass` 與 `M3PostProcessControlWidget` 移除 `usePostProcess` 選項。
+  * **依賴升級與 CI 調整**：將 `pubspec.yaml` 的 `flutter_angle` 升級至 `^0.4.5`、`example/pubspec.yaml` 的 `rapier_physics` 升級至 `^0.7.0`；將 Web 範例部署工作流程（`.github/workflows/deploy_web.yml`）限制僅於版本標籤觸發。
+
 ## 0.14.1
 #### 2026-12-10
 * 新增功能 (Add):

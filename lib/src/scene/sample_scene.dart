@@ -146,7 +146,8 @@ class MassiveScene extends M3Scene {
           double g = (j.toDouble() + 1) / count;
           double b = (k.toDouble() + 1) / count;
           // cylinder
-          M3Entity ball = addMesh(M3Mesh(cylinderGeom, material: mtr), Vector3(x, y, z))
+          M3Entity ball = addMesh(M3Mesh(cylinderGeom, material: mtr), Vector3(x, y, z));
+          ball
             ..color = Vector4(r, g, b, 1.0)
             ..rotation.setEuler(roll, pitch, yaw);
 

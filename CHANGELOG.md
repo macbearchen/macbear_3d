@@ -1,5 +1,24 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.14.2
+#### 2026-12-19
+* Add:
+  * **Dynamic `MAX_BONES` Selection**: Auto-selects `MAX_BONES` (`32`, `48`, or `64`, default `32`) from the device's `MAX_VERTEX_UNIFORM_VECTORS` budget in `M3ProgramManager` / `M3Program`.
+  * **Unit Test Suite**: Added unit tests for glTF accessor parsing (`gltf_accessor_test.dart`), GLB container validation (`glb_container_test.dart`), unsupported `extensionsRequired` gate (`gltf_extensions_required_test.dart`), transparent render queue sorting (`render_queue_transparent_test.dart`), animation cross-fade blending (`animator_cross_fade_test.dart`), CSM light count (`csm_count_test.dart`), `MAX_BONES` selection (`max_bones_test.dart`), and platform info (`platform_info_test.dart`).
+  * **glTF Sample Assets Demo Expansion**: Added prev/next navigation buttons in `14_gltf_download.dart` and included all 157 models from `glTF-Sample-Assets` in `gltf_models_data.dart`.
+  * **macOS Privacy Manifest & SwiftPM Readiness**: Bundled `PrivacyInfo.xcprivacy` as a resource in `macos/macbear_3d/Package.swift` and removed committed `.swiftpm` user data.
+
+* Fix:
+  * **Full glTF Accessor & GLB Container Support**: Rewrote `GltfAccessor` to support `byteStride`, normalized integer attributes, `sparse` accessors, `bufferView.byteOffset`, and multi-buffer documents; added `GlbContainer` validation, buffer/image URI resolution, and fast-fail gating on unsupported `extensionsRequired`.
+  * **Transparent Object Sorting**: Sorted transparent items far-to-near in `M3RenderQueue` (`M3RenderContext`, `M3Material`) for accurate alpha blending.
+  * **Skeletal Animation Cross-Fading & Skinning Safety**: Sampled both clips into scratch poses when cross-fading in `M3Animator`; clamped skinning bone indices in `SkinningVS.es3.glsl` and guarded null `_dirLight` and CSM cascade slots in `M3Program` / `M3ProgramShadowCSM`.
+  * **GL State & Framebuffer Restoration**: Explicitly configured GL state at post-process pass entry and restored scene defaults (`depthMask`, `DEPTH_TEST`, `CULL_FACE`, `BLEND`) after `sceneDepth` and clear; rebound main framebuffer when post-processing is off.
+  * **Platform Info Initialization**: Cached the WebGL probe context in `platform_info_web.dart` and lazily resolved `glGetIntegerv` in `platform_info_native.dart`.
+
+* Optimize / Refactor:
+  * **Post-Processing Pipeline Cleanup**: Removed the `usePostProcess` option from `M3RenderOptions`, `M3ScenePass`, and `M3PostProcessControlWidget`.
+  * **Dependencies & CI**: Bumped `flutter_angle` to `^0.4.5` in `pubspec.yaml` and `rapier_physics` to `^0.7.0` in `example/pubspec.yaml`; restricted web example deployment (`.github/workflows/deploy_web.yml`) to version tags.
+
 ## 0.14.1
 #### 2026-12-10
 * Add:
