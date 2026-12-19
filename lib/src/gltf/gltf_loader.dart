@@ -2,6 +2,7 @@ import 'dart:convert';
 
 // Macbear3D engine
 import '../m3_internal.dart';
+import 'glb_container.dart';
 
 /// Loader for glTF and GLB 3D model files from assets or binary data.
 ///
@@ -37,6 +38,22 @@ class M3GltfLoader {
     }
   }
 
+  /// Resolves a buffer/image URI against the model file's directory.
+  ///
+  /// Absolute http(s) URIs pass through untouched; relative URIs are
+  /// percent-decoded (glTF URIs are percent-encoded, asset paths are
+  /// not) and joined onto [dir].
+  static String resolveUri(String dir, String uri) {
+    if (uri.startsWith('http://') || uri.startsWith('https://')) return uri;
+    String decoded;
+    try {
+      decoded = Uri.decodeComponent(uri);
+    } on ArgumentError {
+      decoded = uri;
+    }
+    return '$dir$decoded';
+  }
+
   /// Loads a glTF or GLB file from the assets folder or URL.
   static Future<GltfDocument> load(String path, {M3DownloadProgressCallback? onProgress}) async {
     final bytes = await M3ResourceManager.loadBuffer(path, onProgress: onProgress);
@@ -47,8 +64,9 @@ class M3GltfLoader {
   ///
   /// Automatically detects if the data is in binary GLB format via its [magic] header.
   static Future<GltfDocument> loadFromBytes(Uint8List bytes, String name) async {
-    if (_isGlb(bytes)) {
-      return _parseGlb(bytes, name);
+    if (M3GlbContainer.isGlb(bytes)) {
+      final container = M3GlbContainer.parse(bytes, name);
+      return _parseGltf(container.json, name, container.bin);
     } else {
       // Treat as standard JSON-based glTF
       final jsonStr = utf8.decode(bytes);
@@ -56,46 +74,13 @@ class M3GltfLoader {
     }
   }
 
-  /// Checks for the GLB binary magic header ("glTF" in ASCII).
-  static bool _isGlb(Uint8List bytes) {
-    if (bytes.length < 12) return false;
-    final magic = bytes.buffer.asByteData().getUint32(0, Endian.little);
-    return magic == 0x46546C67; // "glTF"
-  }
-
-  /// Parses the GLB binary format.
-  ///
-  /// GLB consists of a header followed by chunks.
-  /// Chunk 0 is always JSON, Chunk 1 is typically binary data (BIN).
-  static Future<GltfDocument> _parseGlb(Uint8List bytes, String name) async {
-    final byteData = bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes);
-
-    // GLB Header (12 bytes)
-    // byte 0-3: magic (0x46546C67)
-    // byte 4-7: version
-    // byte 8-11: total length
-
-    // --- Chunk 0: JSON ---
-    final jsonChunkLength = byteData.getUint32(12, Endian.little);
-    // byte 16-19: chunkType (0x4E4F534A -> JSON)
-    final jsonBytes = bytes.sublist(20, 20 + jsonChunkLength);
-    final jsonStr = utf8.decode(jsonBytes);
-
-    // --- Chunk 1: BIN (optional) ---
-    Uint8List? binData;
-    final binChunkOffset = 20 + jsonChunkLength;
-    if (binChunkOffset + 8 <= bytes.length) {
-      final binChunkLength = byteData.getUint32(binChunkOffset, Endian.little);
-      // byte +4: chunkType (0x004E4942 -> BIN)
-      binData = bytes.sublist(binChunkOffset + 8, binChunkOffset + 8 + binChunkLength);
-    }
-
-    return _parseGltf(jsonStr, name, binData);
-  }
-
   /// Parses the main glTF JSON structure and initializes resource loading.
   static Future<GltfDocument> _parseGltf(String jsonStr, String name, Uint8List? embeddedBin) async {
-    final json = jsonDecode(jsonStr) as Map<String, dynamic>;
+    final decoded = jsonDecode(jsonStr);
+    if (decoded is! Map<String, dynamic>) {
+      throw FormatException('Invalid glTF model "$name": top-level JSON must be an object.');
+    }
+    final json = decoded;
 
     // Fail fast on required extensions we don't implement, before
     // downloading buffers/textures or building garbage geometry.
@@ -118,7 +103,7 @@ class M3GltfLoader {
           } else {
             // External .bin file – load it relative to the .gltf file
             final dir = name.contains('/') ? name.substring(0, name.lastIndexOf('/') + 1) : '';
-            final binPath = '$dir$uri';
+            final binPath = resolveUri(dir, uri);
             try {
               final binBuffer = await M3ResourceManager.loadBuffer(binPath);
               embeddedBin = binBuffer.asUint8List();
@@ -165,7 +150,7 @@ class M3GltfLoader {
             var uri = imgDef.uri!;
             if (!uri.startsWith('data:')) {
               // Path is relative to the glTF file
-              final path = '$dir$uri';
+              final path = resolveUri(dir, uri);
               tex = await M3Texture.fromPath(path, isSrgb: isSrgb);
             } else {
               // Data URI format: data:[<media_type>][;base64],<data>
