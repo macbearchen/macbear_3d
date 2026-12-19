@@ -49,7 +49,21 @@ class KtxInfo {
   final Uint8List texData;
 
   /// Image data per mip level, level 0 first. Length == mipCount.
+  /// For cubemaps each level holds all 6 faces concatenated in
+  /// +X, -X, +Y, -Y, +Z, -Z order; use [faceSlice] to split.
   final List<Uint8List> levelData;
+
+  /// 1 for 2D textures, 6 for cubemaps.
+  final int faceCount;
+
+  bool get isCubemap => faceCount == 6;
+
+  /// The [face] (0..5) slice of mip [level] of a cubemap.
+  Uint8List faceSlice(int level, int face) {
+    final data = levelData[level];
+    final faceSize = data.length ~/ faceCount;
+    return Uint8List.sublistView(data, face * faceSize, (face + 1) * faceSize);
+  }
 
   KtxInfo({
     required this.isKtx2,
@@ -61,6 +75,7 @@ class KtxInfo {
     required this.glFormat,
     required this.texData,
     required this.levelData,
+    this.faceCount = 1,
   });
 
   static Future<KtxInfo> parseKtx(String assetPath, {bool isSrgb = false}) async {
@@ -178,11 +193,25 @@ KtxInfo _parseKtx1(ByteData data) {
     }
     final imageSize = data.getUint32(offset, e);
     offset += 4;
-    if (offset + imageSize > full.length) {
-      throw FormatException('KTX1 level $level ($imageSize bytes at $offset) overruns the file (${full.length} bytes).');
+    // Cubemaps store 6 faces per level, each imageSize bytes with
+    // padding to a multiple of 4 between faces.
+    final faces = numberOfFaces == 6 ? 6 : 1;
+    final faceStride = imageSize + ((4 - (imageSize % 4)) % 4);
+    final totalSize = faces == 6 ? faceStride * 5 + imageSize : imageSize;
+    if (offset + totalSize > full.length) {
+      throw FormatException('KTX1 level $level ($totalSize bytes at $offset) overruns the file (${full.length} bytes).');
     }
-    levelData.add(Uint8List.sublistView(full, offset, offset + imageSize));
-    offset += imageSize + ((4 - (imageSize % 4)) % 4);
+    if (faces == 6 && faceStride != imageSize) {
+      // Strip inter-face padding so faces are tightly concatenated.
+      final joined = Uint8List(imageSize * 6);
+      for (int f = 0; f < 6; f++) {
+        joined.setRange(f * imageSize, (f + 1) * imageSize, full, offset + f * faceStride);
+      }
+      levelData.add(joined);
+    } else {
+      levelData.add(Uint8List.sublistView(full, offset, offset + totalSize));
+    }
+    offset += faces == 6 ? faceStride * 6 : faceStride;
   }
 
   final formatName = _glFormatName(glInternalFormat);
@@ -197,6 +226,7 @@ KtxInfo _parseKtx1(ByteData data) {
     glFormat: glInternalFormat,
     texData: levelData.first,
     levelData: levelData,
+    faceCount: numberOfFaces == 6 ? 6 : 1,
   );
 }
 
@@ -216,7 +246,22 @@ KtxInfo _parseKtx2(ByteData data) {
   final vkFormat = data.getUint32(0x0C, e);
   final pixelWidth = data.getUint32(0x14, e);
   final pixelHeight = data.getUint32(0x18, e);
+  final pixelDepth = data.getUint32(0x1C, e);
+  final layerCount = data.getUint32(0x20, e);
+  final faceCount = data.getUint32(0x24, e);
   final levelCount = data.getUint32(0x28, e);
+  if (faceCount != 1 && faceCount != 6) {
+    throw FormatException('KTX2 faceCount $faceCount is invalid (1 or 6).');
+  }
+  if (layerCount > 0) {
+    throw FormatException('KTX2 texture arrays (layerCount $layerCount) are not supported.');
+  }
+  if (pixelDepth > 0) {
+    throw FormatException('KTX2 3D textures (pixelDepth $pixelDepth) are not supported.');
+  }
+  if (faceCount == 6 && pixelWidth != pixelHeight) {
+    throw FormatException('KTX2 cubemap faces must be square (${pixelWidth}x$pixelHeight).');
+  }
   final supercompressionScheme = data.getUint32(0x2C, e);
   if (supercompressionScheme != 0) {
     const schemes = {1: 'BasisLZ', 2: 'Zstandard', 3: 'zlib'};
@@ -245,6 +290,9 @@ KtxInfo _parseKtx2(ByteData data) {
         'KTX2 level $i ($byteLength bytes at $byteOffset) overruns the file (${full.length} bytes).',
       );
     }
+    if (faceCount == 6 && byteLength % 6 != 0) {
+      throw FormatException('KTX2 cubemap level $i length $byteLength is not divisible by 6 faces.');
+    }
     levelData.add(Uint8List.sublistView(full, byteOffset, byteOffset + byteLength));
   }
   return KtxInfo(
@@ -257,6 +305,7 @@ KtxInfo _parseKtx2(ByteData data) {
     glFormat: _mapVkToGL(vkFormat),
     texData: levelData.first,
     levelData: levelData,
+    faceCount: faceCount,
   );
 }
 
