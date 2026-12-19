@@ -44,7 +44,12 @@ class KtxInfo {
   final int vkFormat;
   final String formatName;
   final int glFormat;
+
+  /// Level 0 image data (== levelData.first).
   final Uint8List texData;
+
+  /// Image data per mip level, level 0 first. Length == mipCount.
+  final List<Uint8List> levelData;
 
   KtxInfo({
     required this.isKtx2,
@@ -55,12 +60,17 @@ class KtxInfo {
     required this.formatName,
     required this.glFormat,
     required this.texData,
+    required this.levelData,
   });
 
   static Future<KtxInfo> parseKtx(String assetPath, {bool isSrgb = false}) async {
     final buffer = await M3ResourceManager.loadBuffer(assetPath);
-    final ByteData data = buffer.asByteData();
-    final u8List = buffer.asUint8List();
+    return parseBytes(buffer.asUint8List(), name: assetPath, isSrgb: isSrgb);
+  }
+
+  /// Parses KTX1/KTX2/ASTC data already in memory.
+  static KtxInfo parseBytes(Uint8List u8List, {String name = '<bytes>', bool isSrgb = false}) {
+    final ByteData data = ByteData.sublistView(u8List);
     final idAstc = Uint8List.fromList([0x13, 0xAB, 0xA1, 0x5C]);
     final idKtx = Uint8List.fromList([0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]);
     final idKtx2 = Uint8List.fromList([0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]);
@@ -72,7 +82,7 @@ class KtxInfo {
     } else if (listEquals(u8List.sublist(0, 12), idKtx2)) {
       return _parseKtx2(data); // parse KTX2
     } else {
-      throw Exception('Unsupported file extension: $assetPath');
+      throw FormatException('Unsupported texture file (not KTX1/KTX2/ASTC): $name');
     }
   }
 }
@@ -88,7 +98,7 @@ KtxInfo _parseAstc(ByteData data, {bool isSrgb = false}) {
   final dim_x = data.getUint16(0x07, Endian.little);
   final dim_y = data.getUint16(0x0A, Endian.little);
   final dim_z = data.getUint16(0x0D, Endian.little);
-  final texData = data.buffer.asUint8List().sublist(16); // texture data
+  final texData = Uint8List.sublistView(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), 16);
   int glInternalFormat = 0;
 
   if (block_x == 4 && block_y == 4) {
@@ -118,6 +128,7 @@ KtxInfo _parseAstc(ByteData data, {bool isSrgb = false}) {
     formatName: formatName,
     glFormat: glInternalFormat,
     texData: texData,
+    levelData: [texData],
   );
 }
 
@@ -155,19 +166,24 @@ KtxInfo _parseKtx1(ByteData data) {
   final numberOfMipmapLevels = data.getUint32(0x38, e);
   final bytesOfKeyValueData = data.getUint32(0x3C, e);
 
-  // ─────────────────────────────────────────────
-  // 第一個 image data 區塊 (level 0)
-  // ─────────────────────────────────────────────
+  // Image data blocks, one per mip level, each prefixed by its
+  // size and padded to a multiple of 4 bytes.
+  final full = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  final levelData = <Uint8List>[];
   int offset = 64 + bytesOfKeyValueData;
-  final imageSize = data.getUint32(offset, e);
-  offset += 4;
-
-  // 拿出整個 block
-  final full = data.buffer.asUint8List();
-  final texData = full.sublist(offset, offset + imageSize);
-
-  // 如果 imageSize 不是 4 byte 對齊，下一層會有 padding (這裡先忽略)
-  // mipmapLevel 也可以在此循環讀取，但目前只取第 0 層。
+  final levels = numberOfMipmapLevels == 0 ? 1 : numberOfMipmapLevels;
+  for (int level = 0; level < levels; level++) {
+    if (offset + 4 > full.length) {
+      throw FormatException('KTX1 level $level size field is out of bounds (file ${full.length} bytes).');
+    }
+    final imageSize = data.getUint32(offset, e);
+    offset += 4;
+    if (offset + imageSize > full.length) {
+      throw FormatException('KTX1 level $level ($imageSize bytes at $offset) overruns the file (${full.length} bytes).');
+    }
+    levelData.add(Uint8List.sublistView(full, offset, offset + imageSize));
+    offset += imageSize + ((4 - (imageSize % 4)) % 4);
+  }
 
   final formatName = _glFormatName(glInternalFormat);
 
@@ -175,11 +191,12 @@ KtxInfo _parseKtx1(ByteData data) {
     isKtx2: false,
     width: pixelWidth,
     height: pixelHeight,
-    mipCount: numberOfMipmapLevels,
+    mipCount: levels,
     vkFormat: glInternalFormat,
     formatName: formatName,
     glFormat: glInternalFormat,
-    texData: texData,
+    texData: levelData.first,
+    levelData: levelData,
   );
 }
 
@@ -189,81 +206,58 @@ KtxInfo _parseKtx1(ByteData data) {
 // identifier: AB 4B 54 58 20 32 30 BB 0D 0A 1A 0A
 // ─────────────────────────────────────────────────────────────
 KtxInfo _parseKtx2(ByteData data) {
-  // ─────────────────────────────────────────────
-  // 驗證 magic number
-  // ─────────────────────────────────────────────
-  final magic = List.generate(12, (i) => data.getUint8(i));
-  final validMagic =
-      magic.toString() == [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A].toString();
-  if (!validMagic) throw Exception('Invalid KTX2 magic number');
-
+  // KTX2 header is 80 bytes: identifier(12) + 9x u32 fields,
+  // dfd/kvd offset+length as u32 pairs, sgd offset+length as u64.
+  // The level index (24 bytes per level) follows at offset 80.
+  if (data.lengthInBytes < 80) {
+    throw FormatException('KTX2 file too small for its 80-byte header (${data.lengthInBytes} bytes).');
+  }
   final e = Endian.little;
-
-  // ─────────────────────────────────────────────
-  // Header fields
-  // ─────────────────────────────────────────────
   final vkFormat = data.getUint32(0x0C, e);
-  final typeSize = data.getUint32(0x10, e);
   final pixelWidth = data.getUint32(0x14, e);
   final pixelHeight = data.getUint32(0x18, e);
-  final pixelDepth = data.getUint32(0x1C, e);
-  final layerCount = data.getUint32(0x20, e);
-  final faceCount = data.getUint32(0x24, e);
   final levelCount = data.getUint32(0x28, e);
   final supercompressionScheme = data.getUint32(0x2C, e);
-
-  // offsets/sizes of sections
-  final dfdByteOffset = data.getUint64(0x30, e);
-  final dfdByteLength = data.getUint64(0x38, e);
-  final kvdByteOffset = data.getUint64(0x40, e);
-  final kvdByteLength = data.getUint64(0x48, e);
-  final sgdByteOffset = data.getUint64(0x50, e);
-  final sgdByteLength = data.getUint64(0x58, e);
-
-  // Level Index table offset = immediately after the header (0x68)
-  final levelIndexOffset = 0x68;
-  final levels = <_Ktx2Level>[];
-
-  for (int i = 0; i < (levelCount == 0 ? 1 : levelCount); i++) {
-    final levelOffset = levelIndexOffset + i * 24;
-    final byteOffset = data.getUint64(levelOffset, e);
-    final byteLength = data.getUint64(levelOffset + 8, e);
-    final uncompressedLength = data.getUint64(levelOffset + 16, e);
-    levels.add(_Ktx2Level(byteOffset, byteLength, uncompressedLength));
+  if (supercompressionScheme != 0) {
+    const schemes = {1: 'BasisLZ', 2: 'Zstandard', 3: 'zlib'};
+    throw FormatException(
+      'KTX2 supercompression ${schemes[supercompressionScheme] ?? supercompressionScheme} '
+      'is not supported; re-encode without supercompression.',
+    );
   }
-
-  if (levels.isEmpty) throw Exception('No level data found in KTX2');
-
-  // ─────────────────────────────────────────────
-  // 讀取 Level 0 的 tex data
-  // ─────────────────────────────────────────────
-  final level0 = levels.first;
-  final full = data.buffer.asUint8List();
-  final texData = full.sublist(level0.byteOffset.toInt(), level0.byteOffset.toInt() + level0.byteLength.toInt());
-
-  final formatName = _vkFormatName(vkFormat);
-  final glFormat = _mapVkToGL(vkFormat);
-
-  // ─────────────────────────────────────────────
-  // 返回解析資訊
-  // ─────────────────────────────────────────────
+  if (vkFormat == 0) {
+    throw const FormatException(
+      'KTX2 vkFormat is VK_FORMAT_UNDEFINED (Basis Universal); transcoding is not supported.',
+    );
+  }
+  final levels = levelCount == 0 ? 1 : levelCount;
+  final full = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  final levelData = <Uint8List>[];
+  for (int i = 0; i < levels; i++) {
+    final indexOffset = 80 + i * 24;
+    if (indexOffset + 24 > full.length) {
+      throw FormatException('KTX2 level index $i is out of bounds (file ${full.length} bytes).');
+    }
+    final byteOffset = data.getUint64(indexOffset, e);
+    final byteLength = data.getUint64(indexOffset + 8, e);
+    if (byteOffset + byteLength > full.length) {
+      throw FormatException(
+        'KTX2 level $i ($byteLength bytes at $byteOffset) overruns the file (${full.length} bytes).',
+      );
+    }
+    levelData.add(Uint8List.sublistView(full, byteOffset, byteOffset + byteLength));
+  }
   return KtxInfo(
     isKtx2: true,
     width: pixelWidth,
     height: pixelHeight,
-    mipCount: levelCount == 0 ? 1 : levelCount,
+    mipCount: levels,
     vkFormat: vkFormat,
-    formatName: formatName,
-    glFormat: glFormat,
-    texData: texData,
+    formatName: _vkFormatName(vkFormat),
+    glFormat: _mapVkToGL(vkFormat),
+    texData: levelData.first,
+    levelData: levelData,
   );
-}
-
-class _Ktx2Level {
-  final int byteOffset;
-  final int byteLength;
-  final int uncompressedLength;
-  _Ktx2Level(this.byteOffset, this.byteLength, this.uncompressedLength);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -310,16 +304,34 @@ String _glFormatName(int f) {
 }
 
 int _mapVkToGL(int vkFormat) {
+  // VK_FORMAT_ASTC_*_UNORM_BLOCK 157..170 and *_SRGB_BLOCK 171..184
+  // map onto the contiguous GL ASTC ranges in the same block order.
+  if (vkFormat >= 157 && vkFormat <= 170) {
+    return M3GL.COMPRESSED_RGBA_ASTC_4x4_KHR + (vkFormat - 157);
+  }
+  if (vkFormat >= 171 && vkFormat <= 184) {
+    return M3GL.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR + (vkFormat - 171);
+  }
   const vkToGL = {
-    157: M3GL.COMPRESSED_RGBA_ASTC_4x4_KHR,
-    162: M3GL.COMPRESSED_RGBA_ASTC_8x8_KHR,
     147: 0x9274, // ETC2 RGB8
+    148: 0x9275, // ETC2 SRGB8
+    149: 0x9276, // ETC2 RGB8 punchthrough alpha
     150: 0x9278, // ETC2 RGBA8
+    151: 0x9279, // ETC2 SRGB8 alpha8
+    152: 0x9270, // EAC R11
+    154: 0x9272, // EAC RG11
     135: 0x8C02, // PVRTC 4bpp
-    70: 0x83F0, // BC1
+    70: 0x83F0, // BC1 RGB
+    71: 0x8C4C, // BC1 SRGB
     72: 0x83F2, // BC3
+    73: 0x8C4F, // BC3 SRGB
     79: 0x8E8C, // BC7
+    80: 0x8E8D, // BC7 SRGB
     36: 0x1908, // RGBA8
   };
-  return vkToGL[vkFormat] ?? 0x93B0;
+  final gl = vkToGL[vkFormat];
+  if (gl == null) {
+    throw FormatException('Unsupported KTX2 vkFormat $vkFormat; no GL mapping.');
+  }
+  return gl;
 }
