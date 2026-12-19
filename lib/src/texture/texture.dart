@@ -436,7 +436,7 @@ class M3Texture {
   /// KtxInfo.glFormat 已包含 sRGB/linear 資訊（由 parseKtx 決定），
   /// 直接作為 internalFormat 傳入，isSrgb getter 會自動從 _internalFormat 推導。
   static M3Texture fromKtx(KtxInfo ktxInfo) {
-    final target = WebGL.TEXTURE_2D;
+    final target = ktxInfo.isCubemap ? WebGL.TEXTURE_CUBE_MAP : WebGL.TEXTURE_2D;
     final ktxW = ktxInfo.width;
     final ktxH = ktxInfo.height;
     M3Texture tex = M3Texture(target: target, mipmaps: false, internalFormat: ktxInfo.glFormat)
@@ -450,7 +450,22 @@ class M3Texture {
     for (int level = 0; level < ktxInfo.levelData.length; level++) {
       final levelW = ktxW >> level < 1 ? 1 : ktxW >> level;
       final levelH = ktxH >> level < 1 ? 1 : ktxH >> level;
-      gl.compressedTexSubImage2D(target, level, 0, 0, levelW, levelH, ktxInfo.glFormat, ktxInfo.levelData[level]);
+      if (ktxInfo.isCubemap) {
+        for (int face = 0; face < 6; face++) {
+          gl.compressedTexSubImage2D(
+            _cubeMapFaceTargets[face],
+            level,
+            0,
+            0,
+            levelW,
+            levelH,
+            ktxInfo.glFormat,
+            ktxInfo.faceSlice(level, face),
+          );
+        }
+      } else {
+        gl.compressedTexSubImage2D(target, level, 0, 0, levelW, levelH, ktxInfo.glFormat, ktxInfo.levelData[level]);
+      }
     }
 
     // B) mutable (alternative)：

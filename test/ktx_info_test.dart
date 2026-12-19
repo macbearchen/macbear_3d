@@ -11,6 +11,9 @@ Uint8List _ktx2({
   int width = 64,
   int height = 64,
   int supercompression = 0,
+  int faceCount = 1,
+  int layerCount = 0,
+  int pixelDepth = 0,
   List<List<int>> levels = const [
     [1, 2, 3, 4],
     [5, 6],
@@ -36,7 +39,9 @@ Uint8List _ktx2({
   data.setUint32(0x10, 1, Endian.little); // typeSize
   data.setUint32(0x14, width, Endian.little);
   data.setUint32(0x18, height, Endian.little);
-  data.setUint32(0x24, 1, Endian.little); // faceCount
+  data.setUint32(0x1C, pixelDepth, Endian.little);
+  data.setUint32(0x20, layerCount, Endian.little);
+  data.setUint32(0x24, faceCount, Endian.little);
   data.setUint32(0x28, levels.length, Endian.little);
   data.setUint32(0x2C, supercompression, Endian.little);
   data.setUint32(0x30, dfdOffset, Endian.little);
@@ -83,6 +88,20 @@ void main() {
 
     test('unknown vkFormat fails instead of defaulting to ASTC 4x4', () {
       expect(() => KtxInfo.parseBytes(_ktx2(vkFormat: 999)), throwsFormatException);
+    });
+
+    test('cubemap: faceCount 6, faces split in order', () {
+      final level0 = [for (int f = 0; f < 6; f++) ...[f, f]];
+      final info = KtxInfo.parseBytes(_ktx2(faceCount: 6, levels: [level0]));
+      expect(info.isCubemap, isTrue);
+      expect(info.faceCount, 6);
+      expect(info.faceSlice(0, 0), [0, 0]);
+      expect(info.faceSlice(0, 5), [5, 5]);
+    });
+
+    test('array and 3D KTX2 fail descriptively', () {
+      expect(() => KtxInfo.parseBytes(_ktx2(layerCount: 4)), throwsFormatException);
+      expect(() => KtxInfo.parseBytes(_ktx2(pixelDepth: 8)), throwsFormatException);
     });
 
     test('truncated level data fails descriptively', () {
