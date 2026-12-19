@@ -39,6 +39,15 @@ class GltfDownloadScene_14 extends DemoScene {
     });
   }
 
+  void _selectModel(int newIndex) {
+    if (_isLoading || kGltfSampleModels.isEmpty) return;
+    final count = kGltfSampleModels.length;
+    final wrapped = (newIndex % count + count) % count;
+    if (wrapped == _selectedIndex) return;
+    _selectedIndex = wrapped;
+    _loadModel(kGltfSampleModels[_selectedIndex]);
+  }
+
   Future<void> _loadModel(GltfSampleModel model) async {
     if (_isLoading) return;
 
@@ -121,7 +130,7 @@ class GltfDownloadScene_14 extends DemoScene {
   void update(double delta) {
     super.update(delta);
     // Slowly rotate the active model
-    double sec = totalTime;
+    // double sec = totalTime;
     final quatRot = Quaternion.euler(0, pi / 2, 0);
 
     if (_modelEntity != null) {
@@ -160,7 +169,19 @@ class GltfDownloadScene_14 extends DemoScene {
                         'glTF Model:',
                         style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left),
+                        color: Colors.cyanAccent,
+                        disabledColor: Colors.white24,
+                        iconSize: 20,
+                        padding: const EdgeInsets.all(4),
+                        constraints: const BoxConstraints(),
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Previous model',
+                        onPressed: _isLoading ? null : () => _selectModel(_selectedIndex - 1),
+                      ),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -182,14 +203,25 @@ class GltfDownloadScene_14 extends DemoScene {
                               onChanged: _isLoading
                                   ? null
                                   : (int? newIndex) {
-                                      if (newIndex != null && newIndex != _selectedIndex) {
-                                        _selectedIndex = newIndex;
-                                        _loadModel(kGltfSampleModels[_selectedIndex]);
+                                      if (newIndex != null) {
+                                        _selectModel(newIndex);
                                       }
                                     },
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right),
+                        color: Colors.cyanAccent,
+                        disabledColor: Colors.white24,
+                        iconSize: 20,
+                        padding: const EdgeInsets.all(4),
+                        constraints: const BoxConstraints(),
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Next model',
+                        onPressed: _isLoading ? null : () => _selectModel(_selectedIndex + 1),
                       ),
                     ],
                   ),
