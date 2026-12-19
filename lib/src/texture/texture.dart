@@ -447,7 +447,11 @@ class M3Texture {
     final gl = tex.gl;
     // A) immutable: storage already allocated, just sub-upload the data
     gl.texStorage2D(target, ktxInfo.mipCount, ktxInfo.glFormat, ktxW, ktxH);
-    gl.compressedTexSubImage2D(target, 0, 0, 0, ktxW, ktxH, ktxInfo.glFormat, ktxInfo.texData);
+    for (int level = 0; level < ktxInfo.levelData.length; level++) {
+      final levelW = ktxW >> level < 1 ? 1 : ktxW >> level;
+      final levelH = ktxH >> level < 1 ? 1 : ktxH >> level;
+      gl.compressedTexSubImage2D(target, level, 0, 0, levelW, levelH, ktxInfo.glFormat, ktxInfo.levelData[level]);
+    }
 
     // B) mutable (alternative)：
     // gl.compressedTexImage2D(target, 0, ktxInfo.glFormat, ktxInfo.width, ktxInfo.height, 0, ktxInfo.texData);
