@@ -18,7 +18,10 @@ class GltfAccessor {
     final bufferViewIndex = accessor['bufferView'] as int;
     final bufferView = gltf['bufferViews'][bufferViewIndex] as Map<String, dynamic>;
 
-    final byteOffset = (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
+    // bufferData may be a view into a larger buffer (e.g. the BIN
+    // chunk of a GLB); .buffer.asXList offsets are from the backing
+    // buffer start, so the view offset must be included.
+    final byteOffset = bufferData.offsetInBytes + (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
     final count = accessor['count'] as int;
     final type = accessor['type'] as String;
     final componentCount = _getComponentCount(type);
@@ -33,7 +36,10 @@ class GltfAccessor {
     final bufferViewIndex = accessor['bufferView'] as int;
     final bufferView = gltf['bufferViews'][bufferViewIndex] as Map<String, dynamic>;
 
-    final byteOffset = (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
+    // bufferData may be a view into a larger buffer (e.g. the BIN
+    // chunk of a GLB); .buffer.asXList offsets are from the backing
+    // buffer start, so the view offset must be included.
+    final byteOffset = bufferData.offsetInBytes + (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
     final count = accessor['count'] as int;
     final type = accessor['type'] as String;
     final componentType = accessor['componentType'] as int;
@@ -56,7 +62,10 @@ class GltfAccessor {
     final bufferViewIndex = accessor['bufferView'] as int;
     final bufferView = gltf['bufferViews'][bufferViewIndex] as Map<String, dynamic>;
 
-    final byteOffset = (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
+    // bufferData may be a view into a larger buffer (e.g. the BIN
+    // chunk of a GLB); .buffer.asXList offsets are from the backing
+    // buffer start, so the view offset must be included.
+    final byteOffset = bufferData.offsetInBytes + (bufferView['byteOffset'] as int? ?? 0) + (accessor['byteOffset'] as int? ?? 0);
     final count = accessor['count'] as int;
     final type = accessor['type'] as String;
     final componentType = accessor['componentType'] as int;

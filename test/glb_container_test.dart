@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macbear_3d/src/gltf/glb_container.dart';
+import 'package:macbear_3d/src/gltf/gltf_accessor.dart';
 import 'package:macbear_3d/src/gltf/gltf_loader.dart';
 
 Uint8List _chunk(int type, List<int> data) {
@@ -66,6 +67,33 @@ void main() {
       final bad = _chunk(0x004E4942, [1, 2, 3, 4]);
       ByteData.sublistView(bad).setUint32(0, 9999, Endian.little);
       expect(() => M3GlbContainer.parse(_glb([jsonChunk, bad]), 'a.glb'), throwsFormatException);
+    });
+  });
+
+  group('accessor over GLB BIN view', () {
+    test('indices read from BIN chunk, not from container start', () {
+      // Regression: BIN is a sublistView with non-zero offsetInBytes;
+      // GltfAccessor used .buffer.asUint16List without the view
+      // offset, reading JSON bytes as indices (RangeError downstream).
+      final bin = ByteData(6)
+        ..setUint16(0, 0, Endian.little)
+        ..setUint16(2, 1, Endian.little)
+        ..setUint16(4, 2, Endian.little);
+      final json = jsonEncode({
+        'asset': {'version': '2.0'},
+        'bufferViews': [
+          {'buffer': 0, 'byteOffset': 0, 'byteLength': 6},
+        ],
+        'accessors': [
+          {'bufferView': 0, 'componentType': 5123, 'count': 3, 'type': 'SCALAR'},
+        ],
+      });
+      final c = M3GlbContainer.parse(
+        _glb([_chunk(0x4E4F534A, utf8.encode(json)), _chunk(0x004E4942, bin.buffer.asUint8List())]),
+        'a.glb',
+      );
+      expect(c.bin!.offsetInBytes, greaterThan(0));
+      expect(GltfAccessor.getUint16List(jsonDecode(c.json), c.bin!, 0), [0, 1, 2]);
     });
   });
 
