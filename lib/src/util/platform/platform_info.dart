@@ -122,4 +122,17 @@ class PlatformInfo {
     M3Log.h('WebGL', 'Enable extension: $extension, ${ext != null ? "success" : "fail"}');
     return ext != null;
   }
+
+  /// Query a single integer GL parameter on both native and web.
+  /// Returns `-1` if unavailable.
+  static int getGLInteger(int pname) {
+    final res = getGLCapability(pname, count: 1);
+    return res.isNotEmpty ? res[0] : -1;
+  }
+
+  /// Query an integer-array GL parameter on both native and web.
+  /// Returns `[-1]` if unavailable.
+  static Int32List getGLIntegerv(int pname, {int count = 1}) {
+    return getGLCapability(pname, count: count);
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macbear_3d/src/util/platform/platform_info.dart';
 // Native implementation directly: the regression is in its lazy
 // glGetIntegerv resolution. (VM tests only; web uses the other impl.)
 import 'package:macbear_3d/src/util/platform/platform_info_native.dart'
@@ -21,6 +22,17 @@ void main() {
       final a = native_platform.getGLCapability(0x0D33 /* GL_MAX_TEXTURE_SIZE */);
       final b = native_platform.getGLCapability(0x0D33 /* GL_MAX_TEXTURE_SIZE */);
       expect(b, a);
+    });
+  });
+
+  group('PlatformInfo.getGLInteger / getGLIntegerv', () {
+    test('returns an int or -1 sentinel without throwing', () {
+      final maxVectors =
+          PlatformInfo.getGLInteger(0x8DFB /* GL_MAX_VERTEX_UNIFORM_VECTORS */);
+      final list =
+          PlatformInfo.getGLIntegerv(0x8DFB /* GL_MAX_VERTEX_UNIFORM_VECTORS */);
+      expect(list, isNotEmpty);
+      expect(maxVectors, list.first);
     });
   });
 }

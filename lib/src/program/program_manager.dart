@@ -102,9 +102,13 @@ class M3ProgramManager {
     // Auto-select MAX_BONES from the device uniform budget before
     // compiling any skinning program (manual override wins).
     try {
-      final maxVectors = M3AppEngine.instance.renderEngine.gl.getIntegerv(WebGL.MAX_VERTEX_UNIFORM_VECTORS);
-      final selected = M3Program.autoSelectMaxBones(maxVectors);
-      M3Log.i('M3ProgramManager', 'MAX_VERTEX_UNIFORM_VECTORS=$maxVectors, MAX_BONES=$selected');
+      final maxVectors = PlatformInfo.getGLInteger(WebGL.MAX_VERTEX_UNIFORM_VECTORS);
+      if (maxVectors > 0) {
+        final selected = M3Program.autoSelectMaxBones(maxVectors);
+        M3Log.i('M3ProgramManager', 'MAX_VERTEX_UNIFORM_VECTORS=$maxVectors, MAX_BONES=$selected');
+      } else {
+        M3Log.w('M3ProgramManager', 'uniform-vector query unavailable ($maxVectors); MAX_BONES=${M3Program.maxBones}');
+      }
     } catch (e) {
       M3Log.w('M3ProgramManager', 'uniform-vector query failed ($e); MAX_BONES=${M3Program.maxBones}');
     }
