@@ -437,7 +437,7 @@ class M3RenderContext {
 
       prog.setMatrices(_viewer, representativeItem.worldMatrix);
       prog.setMaterial(mtrOverride, colorOverride);
-      prog.setSkinning(entity.mesh.skin);
+      prog.setSkinning(sub.skin);
 
       if (currentCubemap != nextCubemap) {
         currentCubemap = nextCubemap;

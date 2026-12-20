@@ -145,7 +145,7 @@ class M3RenderQueue {
       // Items that cannot be batched with others:
       // - Skinned meshes (animated bones)
       // - Already pre-instanced mesh entities (e.g. M3InstancedMesh)
-      final bool canBatch = item.entity.mesh.skin == null && !item.entity.isInstanced;
+      final bool canBatch = sub.skin == null && !item.entity.isInstanced;
 
       if (!canBatch) {
         final singleBatch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item);

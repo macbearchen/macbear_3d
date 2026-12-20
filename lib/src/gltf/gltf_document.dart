@@ -32,6 +32,30 @@ class GltfDocument {
   late final List<GltfAnimation> animations;
   late final List<int> rootNodes;
 
+  /// Root node indices per scene (`scenes[].nodes`); empty when the
+  /// file declares no scenes.
+  late final List<List<int>> scenes;
+
+  /// The default scene index (`scene`), when declared.
+  int? defaultScene;
+
+  /// Roots to render for [scene] (or the default scene): the scene's
+  /// roots when scenes are declared, else the inferred [rootNodes].
+  /// Throws [ArgumentError] for an out-of-range [scene].
+  List<int> sceneRoots([int? scene]) {
+    if (scene != null) {
+      if (scene < 0 || scene >= scenes.length) {
+        throw ArgumentError('glTF scene $scene out of range (${scenes.length} scenes declared).');
+      }
+      return scenes[scene];
+    }
+    if (defaultScene != null && defaultScene! >= 0 && defaultScene! < scenes.length) {
+      return scenes[defaultScene!];
+    }
+    if (scenes.isNotEmpty) return scenes.first;
+    return rootNodes;
+  }
+
   // Runtime loaded assets
   // Use dynamic to avoid circular dependency (should be List<M3Texture>)
   List<dynamic> runtimeTextures = [];
@@ -89,6 +113,14 @@ class GltfDocument {
         rootNodes.add(i);
       }
     }
+    // 9. Scenes
+    final sceneList = json['scenes'] as List<dynamic>? ?? [];
+    scenes = sceneList.map((e) {
+      final nodes = (e as Map<String, dynamic>)['nodes'] as List<dynamic>? ?? [];
+      return nodes.map((n) => n as int).toList();
+    }).toList();
+    defaultScene = json['scene'] as int?;
+
     M3Log.i('GltfDocument', 'Found ${rootNodes.length} root nodes: $rootNodes');
   }
 
