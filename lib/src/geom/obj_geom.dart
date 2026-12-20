@@ -18,6 +18,9 @@ class M3ObjGeom extends M3Geom {
       _uvs!.buffer[i] = uvs[i];
     }
 
+    // Tangents for normal mapping (Lengyel, from positions/normals/UVs)
+    _computeTangents(indices);
+
     // vertex buffer object
     _createVBO();
 
