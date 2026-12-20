@@ -17,6 +17,11 @@ class M3SubMesh {
   /// The index of the glTF node this submesh is associated with, used for node animations.
   int? nodeIndex;
 
+  /// The skin deforming this submesh, or null for rigid submeshes.
+  /// Per-submesh so multi-character files route each character to
+  /// its own bone palette.
+  M3Skin? skin;
+
   /// World bounding volume (AABB and Sphere) for culling
   final M3Bounding worldBounding = M3Bounding();
 
@@ -93,8 +98,25 @@ class M3Mesh {
   /// Optional initial transform from glTF mesh node.
   Matrix4 initMatrix = Matrix4.identity();
 
-  /// Optional skin data for skeletal animation.
-  M3Skin? skin;
+  /// All skins used by this mesh's submeshes, in first-use order.
+  /// One entry per distinct glTF skin referenced by a mesh node;
+  /// submeshes sharing a skin share the instance.
+  List<M3Skin> skins = [];
+
+  /// The first skin, for compatibility. Setting it replaces the
+  /// skin list with just that skin (or empty for null) and re-points
+  /// submeshes that used the previous first skin.
+  M3Skin? get skin => skins.isEmpty ? null : skins.first;
+  set skin(M3Skin? value) {
+    final old = skin;
+    skins = value == null ? [] : [value];
+    for (final sub in subMeshes) {
+      if (identical(sub.skin, old)) sub.skin = value;
+    }
+  }
+
+  /// Scene root node indices this mesh was built from (for clone).
+  List<int>? sceneRoots;
 
   /// Optional animator for playing back animations.
   M3Animator? animator;
@@ -103,9 +125,10 @@ class M3Mesh {
   List<GltfNode>? nodes;
 
   /// Creates a mesh from the given geometry and optional material/skin.
-  M3Mesh(M3Geom? geom, {M3Material? material, this.skin}) {
+  M3Mesh(M3Geom? geom, {M3Material? material, M3Skin? skin}) {
+    if (skin != null) skins = [skin];
     if (geom != null) {
-      subMeshes.add(M3SubMesh(geom, material: material));
+      subMeshes.add(M3SubMesh(geom, material: material)..skin = skin);
     }
   }
 
@@ -121,7 +144,7 @@ class M3Mesh {
   ///
   /// Automatically detects the file format by extension (.obj, .gltf, .glb)
   /// and the source (asset or remote URL).
-  static Future<M3Mesh> load(String path, {M3DownloadProgressCallback? onProgress}) async {
+  static Future<M3Mesh> load(String path, {M3DownloadProgressCallback? onProgress, int? scene}) async {
     // Centrally fetch raw bytes via ResourceManager
     final buffer = await M3ResourceManager.loadBuffer(path, onProgress: onProgress);
     if (buffer.lengthInBytes == 0) {
@@ -142,7 +165,7 @@ class M3Mesh {
     } else if (ext == 'gltf' || ext == 'glb') {
       // glTF/GLB are parsed as JSON or binary documents
       final doc = await M3GltfLoader.loadFromBytes(buffer.asUint8List(), path);
-      return _meshFromGltfDoc(doc);
+      return _meshFromGltfDoc(doc, scene: scene);
     } else {
       throw UnsupportedError('Unsupported format: $ext');
     }
@@ -151,16 +174,51 @@ class M3Mesh {
   /// Internal helper to construct an [M3Mesh] from a parsed [GltfDocument].
   ///
   /// Currently only processes the first primitive of the first mesh in the document.
-  static M3Mesh _meshFromGltfDoc(dynamic doc) {
-    // 1. First compute default world matrices for all nodes in case they are static/not animated
+  static M3Mesh _meshFromGltfDoc(dynamic doc, {int? scene}) {
+    // 1. Resolve scene roots and compute world matrices from them.
+    // Nodes outside the selected scene are not rendered.
+    final roots = (doc.sceneRoots(scene) as List<int>);
     final identity = Matrix4.identity();
-    for (final rootIndex in doc.rootNodes) {
+    for (final rootIndex in roots) {
       doc.nodes[rootIndex].computeWorldMatrix(identity);
     }
+    final reachable = <int>{};
+    void collect(int index) {
+      if (!reachable.add(index)) return;
+      for (final child in doc.nodes[index].children as List<int>) {
+        collect(child);
+      }
+    }
 
-    // 2. Process all primitives of all meshes by traversing the node hierarchy
+    for (final rootIndex in roots) {
+      collect(rootIndex);
+    }
+
+    // Skins are built lazily, one per distinct skinIndex referenced
+    // by a reachable mesh node, shared by its submeshes.
+    final skinByIndex = <int, M3Skin>{};
+    M3Skin? skinFor(int? skinIndex) {
+      if (skinIndex == null || skinIndex >= doc.skins.length) return null;
+      return skinByIndex.putIfAbsent(skinIndex, () {
+        final gltfSkin = doc.skins[skinIndex];
+        final ibm = gltfSkin.getInverseBindMatrices();
+        final List<Matrix4>? inverseMatrices = ibm != null
+            ? List.generate(gltfSkin.joints.length, (i) {
+                return Matrix4.fromFloat32List(ibm.sublist(i * 16, i * 16 + 16));
+              })
+            : null;
+        return M3Skin(
+          gltfSkin.joints.length,
+          inverseBindMatrices: inverseMatrices,
+          jointNodes: (gltfSkin.joints as List<int>).map<GltfNode>((index) => doc.nodes[index] as GltfNode).toList(),
+        );
+      });
+    }
+
+    // 2. Process primitives of reachable mesh nodes
     final List<M3SubMesh> primitives = [];
     for (int i = 0; i < doc.nodes.length; i++) {
+      if (!reachable.contains(i)) continue;
       final node = doc.nodes[i];
       if (node.meshIndex != null && node.meshIndex! < doc.meshes.length) {
         final gltfMesh = doc.meshes[node.meshIndex!];
@@ -174,6 +232,7 @@ class M3Mesh {
           }
           final subMesh = M3SubMesh(geom, material: mtr);
           subMesh.nodeIndex = i;
+          subMesh.skin = skinFor(node.skinIndex as int?);
 
           if (node.skinIndex != null) {
             // Skinned submesh uses identity localMatrix (bone matrices handle the transforms relative to entity origin)
@@ -200,35 +259,9 @@ class M3Mesh {
       }
     }
 
-    // 3. Process Skeletal Animation Skin if available (from any node in the doc)
-    M3Skin? skin;
-    int? skinIndex;
-    for (final node in doc.nodes) {
-      if (node.skinIndex != null) {
-        skinIndex = node.skinIndex;
-        break;
-      }
-    }
-
-    if (skinIndex != null && skinIndex < doc.skins.length) {
-      final gltfSkin = doc.skins[skinIndex];
-      final ibm = gltfSkin.getInverseBindMatrices();
-
-      // Convert flat float list to Matrix4 instances
-      final List<Matrix4>? inverseMatrices = ibm != null
-          ? List.generate(gltfSkin.joints.length, (i) {
-              return Matrix4.fromFloat32List(ibm.sublist(i * 16, i * 16 + 16));
-            })
-          : null;
-
-      skin = M3Skin(
-        gltfSkin.joints.length,
-        inverseBindMatrices: inverseMatrices,
-        jointNodes: (gltfSkin.joints as List<int>).map<GltfNode>((index) => doc.nodes[index] as GltfNode).toList(),
-      );
-    }
-
-    final mesh = M3Mesh(null, skin: skin);
+    final mesh = M3Mesh(null);
+    mesh.skins = skinByIndex.values.toList();
+    mesh.sceneRoots = roots;
     mesh.subMeshes = primitives;
     mesh.initMatrix = Matrix4.identity(); // Node transforms are flattened into submesh localMatrix
     mesh.nodes = doc.nodes;
@@ -236,7 +269,7 @@ class M3Mesh {
     // 4. Initialize Animator
     if (doc.animations.isNotEmpty) {
       final nodeMap = {for (int i = 0; i < doc.nodes.length; i++) i: doc.nodes[i]};
-      mesh.animator = M3Animator((doc.animations as List).cast<GltfAnimation>(), nodeMap.cast<int, GltfNode>());
+      mesh.animator = M3Animator((doc.animations as List).cast<GltfAnimation>(), nodeMap.cast<int, GltfNode>(), rootIndices: roots);
     }
 
     return mesh;
@@ -263,16 +296,24 @@ class M3Mesh {
       return cn;
     }).toList();
 
-    final clonedSkin = skin != null && clonedNodes != null
-        ? skin!.clone((skin!.jointNodes as List<GltfNode>).map((n) => nodeCloneMap[n]!).toList())
-        : null;
+    final clonedSkinByOriginal = <M3Skin, M3Skin>{};
+    M3Skin? cloneSkin(M3Skin? original) {
+      if (original == null || clonedNodes == null) return null;
+      return clonedSkinByOriginal.putIfAbsent(
+        original,
+        () => original.clone((original.jointNodes as List<GltfNode>).map((n) => nodeCloneMap[n]!).toList()),
+      );
+    }
 
-    final clonedMesh = M3Mesh(null, skin: clonedSkin);
+    final clonedMesh = M3Mesh(null);
+    clonedMesh.skins = skins.map((s) => cloneSkin(s)).whereType<M3Skin>().toList();
+    clonedMesh.sceneRoots = sceneRoots;
     for (final sub in subMeshes) {
       clonedMesh.subMeshes.add(
         M3SubMesh(sub.geom, material: sub.mtr)
           ..localMatrix.setFrom(sub.localMatrix)
-          ..nodeIndex = sub.nodeIndex,
+          ..nodeIndex = sub.nodeIndex
+          ..skin = cloneSkin(sub.skin),
       );
     }
     clonedMesh.nodes = clonedNodes;
@@ -280,7 +321,7 @@ class M3Mesh {
 
     if (animator != null && clonedNodes != null) {
       final clonedNodeMap = {for (int i = 0; i < clonedNodes.length; i++) i: clonedNodes[i]};
-      clonedMesh.animator = M3Animator(animator!.animations, clonedNodeMap, allNodes: clonedNodes);
+      clonedMesh.animator = M3Animator(animator!.animations, clonedNodeMap, allNodes: clonedNodes, rootIndices: sceneRoots);
       clonedMesh.animator!.playRate = animator!.playRate;
     }
 

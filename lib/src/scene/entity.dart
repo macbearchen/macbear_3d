@@ -156,11 +156,11 @@ class M3Entity extends M3Node {
     mesh.updateSubMeshTransforms();
 
     // 2. Update Skin
-    if (mesh.skin != null) {
-      // In the current architecture, M3Entity represents the local space
-      // for the mesh. We pass Identity as the MeshWorldMatrix because the
-      // entity's matrix is applied later in the shader.
-      mesh.skin!.update(null);
+    // In the current architecture, M3Entity represents the local space
+    // for the mesh. We pass Identity as the MeshWorldMatrix because the
+    // entity's matrix is applied later in the shader.
+    for (final skin in mesh.skins) {
+      skin.update(null);
     }
   }
 

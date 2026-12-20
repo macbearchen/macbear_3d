@@ -18,6 +18,7 @@ class M3Animator {
   final List<GltfAnimation> animations;
   final Map<int, GltfNode> nodes; // target node index to node
   final List<GltfNode>? allNodes; // optional full node list for cloned instances
+  final List<int>? rootIndices; // scene roots; null = inferred document roots
   final Map<int, _NodeTransform> _bindTransforms = {};
   int _currentAnimationIndex = 0;
   int get currentAnimationIndex => _currentAnimationIndex;
@@ -38,7 +39,7 @@ class M3Animator {
   /// as the outgoing pose instead of snapping to the current clip.
   Map<int, _NodeTransform>? _prevPoseSnapshot;
 
-  M3Animator(this.animations, this.nodes, {this.allNodes}) {
+  M3Animator(this.animations, this.nodes, {this.allNodes, this.rootIndices}) {
     for (final entry in nodes.entries) {
       _bindTransforms[entry.key] = _NodeTransform(
         entry.value.translation.clone(),
@@ -249,7 +250,7 @@ class M3Animator {
     if (nodes.isEmpty) return;
     final doc = nodes.values.first.document;
     final identity = Matrix4.identity();
-    for (final rootIndex in doc.rootNodes) {
+    for (final rootIndex in rootIndices ?? doc.rootNodes) {
       final rootNode = allNodes != null ? allNodes![rootIndex] : doc.nodes[rootIndex];
       rootNode.computeWorldMatrix(identity, allNodes);
     }
