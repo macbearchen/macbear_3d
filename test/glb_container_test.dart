@@ -93,7 +93,7 @@ void main() {
         'a.glb',
       );
       expect(c.bin!.offsetInBytes, greaterThan(0));
-      expect(GltfAccessor.getUint16List(jsonDecode(c.json), c.bin!, 0), [0, 1, 2]);
+      expect(GltfAccessor.getUint16List(jsonDecode(c.json), [c.bin!], 0), [0, 1, 2]);
     });
   });
 
