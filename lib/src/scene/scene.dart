@@ -159,8 +159,8 @@ abstract class M3Scene {
     M3Log.i('M3Scene', '<<< Physics System >>>\n${physicsSystem.info}\n');
   }
 
-  M3Entity addMesh(M3Mesh mesh, Vector3 position) {
-    final entity = M3Entity(mesh: mesh);
+  M3Entity addMesh(M3Mesh mesh, Vector3 position, {bool shared = false}) {
+    final entity = M3Entity(mesh: mesh, shared: shared);
     entity.position = position;
 
     entities.add(entity);

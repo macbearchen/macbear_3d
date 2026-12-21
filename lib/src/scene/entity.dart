@@ -16,7 +16,12 @@ class M3Entity extends M3Node {
   /// Whether this entity uses instanced rendering.
   bool get isInstanced => false;
 
-  M3Entity({required this.mesh});
+  /// Creates an entity owning a per-instance clone of [mesh]
+  /// (geometry/material shared; animator, skins, nodes, and bounds
+  /// duplicated), so entities sharing a source mesh animate and
+  /// cull independently. Pass [shared] true only for deliberately
+  /// shared static meshes, accepting shared animation/bounds state.
+  M3Entity({required M3Mesh mesh, bool shared = false}) : mesh = shared ? mesh : mesh.clone();
 
   /// Mark this entity as dirty, invalidating its world matrix and bounds.
   @override

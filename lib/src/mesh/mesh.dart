@@ -298,10 +298,14 @@ class M3Mesh {
 
     final clonedSkinByOriginal = <M3Skin, M3Skin>{};
     M3Skin? cloneSkin(M3Skin? original) {
-      if (original == null || clonedNodes == null) return null;
+      if (original == null) return null;
       return clonedSkinByOriginal.putIfAbsent(
         original,
-        () => original.clone((original.jointNodes as List<GltfNode>).map((n) => nodeCloneMap[n]!).toList()),
+        () => original.clone(
+          clonedNodes == null
+              ? List<GltfNode>.of(original.jointNodes ?? [])
+              : (original.jointNodes as List<GltfNode>).map((n) => nodeCloneMap[n]!).toList(),
+        ),
       );
     }
 
@@ -322,7 +326,7 @@ class M3Mesh {
     if (animator != null && clonedNodes != null) {
       final clonedNodeMap = {for (int i = 0; i < clonedNodes.length; i++) i: clonedNodes[i]};
       clonedMesh.animator = M3Animator(animator!.animations, clonedNodeMap, allNodes: clonedNodes, rootIndices: sceneRoots);
-      clonedMesh.animator!.playRate = animator!.playRate;
+      clonedMesh.animator!.copyStateFrom(animator!);
     }
 
     return clonedMesh;
