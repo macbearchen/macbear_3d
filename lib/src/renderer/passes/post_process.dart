@@ -14,16 +14,24 @@ import '../../shaders_gen/post/glsl/Tonemap.es3.glsl.g.dart';
 class M3PostProcess {
   static RenderingContext get gl => M3AppEngine.instance.renderEngine.gl;
   // dummy VAO for ES3; otherwise WebGL errors if no VAO is bound when drawing
-  static VertexArrayObject emptyVao = gl.createVertexArray();
+  static VertexArrayObject? _emptyVao;
+  static VertexArrayObject get emptyVao => _emptyVao ??= gl.createVertexArray();
 
   // post processing programs
-  static M3Program programFullscreen = M3Program(Fullscreen_vert, Fullscreen_frag + Tonemap_glsl)..name = 'Fullscreen';
-  static M3Program programSceneDepth = M3Program(Fullscreen_vert, SceneDepth_frag)..name = 'SceneDepth';
-  static M3Program programBrightPass = M3Program(Fullscreen_vert, BrightPass_frag)..name = 'BrightPass';
-  static M3Program programBlur = M3Program(Fullscreen_vert, Blur_frag)..name = 'Blur';
-  static M3Program programComposite = M3Program(Fullscreen_vert, Composite_frag + Tonemap_glsl)..name = 'Composite';
-  static M3Program programFxaa = M3Program(Fullscreen_vert, FXAA_frag)..name = 'FXAA';
-  static M3Program programDof = M3Program(Fullscreen_vert, Dof_frag)..name = 'DOF';
+  static M3Program? _programFullscreen;
+  static M3Program get programFullscreen => _programFullscreen ??= M3Program(Fullscreen_vert, Fullscreen_frag + Tonemap_glsl)..name = 'Fullscreen';
+  static M3Program? _programSceneDepth;
+  static M3Program get programSceneDepth => _programSceneDepth ??= M3Program(Fullscreen_vert, SceneDepth_frag)..name = 'SceneDepth';
+  static M3Program? _programBrightPass;
+  static M3Program get programBrightPass => _programBrightPass ??= M3Program(Fullscreen_vert, BrightPass_frag)..name = 'BrightPass';
+  static M3Program? _programBlur;
+  static M3Program get programBlur => _programBlur ??= M3Program(Fullscreen_vert, Blur_frag)..name = 'Blur';
+  static M3Program? _programComposite;
+  static M3Program get programComposite => _programComposite ??= M3Program(Fullscreen_vert, Composite_frag + Tonemap_glsl)..name = 'Composite';
+  static M3Program? _programFxaa;
+  static M3Program get programFxaa => _programFxaa ??= M3Program(Fullscreen_vert, FXAA_frag)..name = 'FXAA';
+  static M3Program? _programDof;
+  static M3Program get programDof => _programDof ??= M3Program(Fullscreen_vert, Dof_frag)..name = 'DOF';
 
   // Uniform locations: Fullscreen
   static late UniformLocation _uFullscreenTonemapMode;
@@ -128,17 +136,31 @@ class M3PostProcess {
     M3Log.i('M3PostProcess', 'init done');
   }
 
+  /// Releases GL objects and clears the lazy statics so a later
+  /// [init] recreates them (dispose is resettable, never terminal).
   static void dispose() {
-    gl.deleteVertexArray(emptyVao);
-
-    // post processing programs
-    programFullscreen.dispose();
-    programSceneDepth.dispose();
-    programBrightPass.dispose();
-    programBlur.dispose();
-    programComposite.dispose();
-    programFxaa.dispose();
-    programDof.dispose();
+    if (_emptyVao != null) {
+      gl.deleteVertexArray(_emptyVao!);
+      _emptyVao = null;
+    }
+    for (final program in [
+      _programFullscreen,
+      _programSceneDepth,
+      _programBrightPass,
+      _programBlur,
+      _programComposite,
+      _programFxaa,
+      _programDof,
+    ]) {
+      program?.dispose();
+    }
+    _programFullscreen = null;
+    _programSceneDepth = null;
+    _programBrightPass = null;
+    _programBlur = null;
+    _programComposite = null;
+    _programFxaa = null;
+    _programDof = null;
   }
 
   /// Fullscreen triangle: no depth, cull, or blending, regardless

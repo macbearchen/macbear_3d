@@ -175,5 +175,9 @@ class M3RenderTargetManager {
       rt.dispose();
     }
     _targets.clear();
+    // Reset cached size so re-init at the same size recreates targets
+    // instead of early-returning in resize() with an empty map.
+    _viewportWidth = 0;
+    _viewportHeight = 0;
   }
 }
