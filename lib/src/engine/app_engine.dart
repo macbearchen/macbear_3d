@@ -20,13 +20,15 @@ Widget _buildSplashWidget() {
 /// The main application engine singleton that manages the Flutter-ANGLE context.
 ///
 /// Provides initialization, update loop, rendering, input handling, and scene management.
+enum M3EngineState { uninitialized, ready }
+
 class M3AppEngine with ChangeNotifier {
   static final M3AppEngine instance = M3AppEngine._internal();
 
   static const String version = "macbear3d-lib v0.14.2 powered by ANGLE";
   final FlutterAngle _angle = FlutterAngle();
-  late FlutterAngleTexture _sourceTexture; // main framebuffer
-  static Framebuffer get mainFbo => Framebuffer(kIsWeb ? null : instance._sourceTexture.fboId);
+  FlutterAngleTexture? _sourceTexture; // main framebuffer
+  static Framebuffer get mainFbo => Framebuffer(kIsWeb ? null : instance._sourceTexture?.fboId);
   static Vector3 backgroundColor = Vector3.zero();
 
   /// Bind main framebuffer.
@@ -34,7 +36,7 @@ class M3AppEngine with ChangeNotifier {
   /// Clears to [backgroundColor] unless [clear] is false, for rebinding
   /// mid-frame after the scene has already been drawn into it.
   void bindMainFramebuffer({bool clear = true}) {
-    _sourceTexture.activate(); // main framebuffer
+    _sourceTexture?.activate(); // main framebuffer
     if (kIsWeb) {
       final pixelW = (appWidth * devicePixelRatio).toInt();
       final pixelH = (appHeight * devicePixelRatio).toInt();
@@ -47,7 +49,11 @@ class M3AppEngine with ChangeNotifier {
   }
 
   // did init engine completed
-  bool _didInit = false; // context initialized
+  /// Engine lifecycle: dispose is always resettable, never terminal.
+  /// [dispose] returns to [M3EngineState.uninitialized] and a later
+  /// [initApp] recreates everything.
+  M3EngineState state = M3EngineState.uninitialized;
+  bool get _didInit => state == M3EngineState.ready;
   Future<void> Function()? onDidInit;
 
   final M3RenderEngine renderEngine = M3RenderEngine();
@@ -117,14 +123,14 @@ class M3AppEngine with ChangeNotifier {
     _sourceTexture = await _angle.createTexture(options);
 
     // init render engine and resources
-    renderEngine.gl = _sourceTexture.getContext();
+    renderEngine.gl = _sourceTexture!.getContext();
     // PlatformInfo.checkGLExtensions();    // check OpenGL extensions
     await M3Resources.init();
     renderEngine.init(width, height, dpr);
 
     M3Log.s('AppEngine', 'render engine init done');
 
-    _didInit = true;
+    state = M3EngineState.ready;
     if (onDidInit != null) {
       await onDidInit!();
     }
@@ -180,13 +186,14 @@ class M3AppEngine with ChangeNotifier {
     resume();
   }
 
-  // dispose app
+  /// Tears down GL resources and returns to
+  /// [M3EngineState.uninitialized]; safe before [initApp] and safe
+  /// to call twice. Does not call `super.dispose()` — the singleton
+  /// must stay usable as a [ChangeNotifier] after re-init.
   @override
   void dispose() {
-    // for keyboard
     keyboard.stop();
 
-    // for ticker
     final t = ticker;
     if (t != null) {
       t.stop(canceled: true);
@@ -194,14 +201,19 @@ class M3AppEngine with ChangeNotifier {
       ticker = null;
     }
 
-    // for render engine
-    renderEngine.dispose();
+    activeScene?.dispose();
+    activeScene = null;
 
-    // for angle
-    _angle.deleteTexture(_sourceTexture);
-    _angle.dispose([_sourceTexture]);
-
-    super.dispose();
+    if (state == M3EngineState.ready) {
+      renderEngine.dispose();
+      M3Resources.dispose();
+      if (_sourceTexture != null) {
+        _angle.deleteTexture(_sourceTexture!);
+        _angle.dispose([_sourceTexture!]);
+        _sourceTexture = null;
+      }
+    }
+    state = M3EngineState.uninitialized;
   }
 
   bool _isLoadingScene = false;
@@ -301,8 +313,8 @@ class M3AppEngine with ChangeNotifier {
     }
 
     Widget textureSurface = kIsWeb
-        ? HtmlElementView(viewType: _sourceTexture.textureId.toString())
-        : _flipY(Texture(textureId: _sourceTexture.textureId));
+        ? HtmlElementView(viewType: _sourceTexture!.textureId.toString())
+        : _flipY(Texture(textureId: _sourceTexture!.textureId));
 
     return Listener(
       onPointerDown: (event) {
@@ -369,15 +381,15 @@ class M3AppEngine with ChangeNotifier {
     // so resize it
     final options = AngleOptions(width: width, height: height, dpr: dpr, useSurfaceProducer: true);
     if (PlatformInfo.isAndroid) {
-      await _angle.deleteTexture(_sourceTexture);
+      await _angle.deleteTexture(_sourceTexture!);
       _sourceTexture = await _angle.createTexture(options);
       // Fix: after an Android resize the GL context may change, so we must
       // update renderEngine.gl. Without this, all subsequent texture GL calls
       // (texStorage2D, texSubImage2D, etc.) will operate on the stale context
       // and silently fail, causing textures to appear missing.
-      renderEngine.gl = _sourceTexture.getContext();
+      renderEngine.gl = _sourceTexture!.getContext();
     } else {
-      await _angle.resize(_sourceTexture, options);
+      await _angle.resize(_sourceTexture!, options);
     }
 
     appWidth = width;
@@ -499,7 +511,7 @@ class M3AppEngine with ChangeNotifier {
 
     // await _angle.updateTexture(_sourceTexture);
 
-    await _sourceTexture.signalNewFrameAvailable();
+    await _sourceTexture!.signalNewFrameAvailable();
   }
 
   Widget _flipY(Widget widgetSrc) {
