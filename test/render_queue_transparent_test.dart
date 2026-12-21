@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macbear_3d/macbear_3d.dart';
+import 'package:macbear_3d/src/renderer/render_queue.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// Geometry without GPU buffers: real primitives create VBOs in their
