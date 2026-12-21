@@ -61,8 +61,43 @@ class M3RenderTarget {
     assert(renderScale > 0 && renderScale <= 1.0);
     width = max((width * _renderScale).toInt(), 2);
     height = max((height * _renderScale).toInt(), 2);
-    _framebuffer = M3Framebuffer(width, height)..createColorTexture(mipmaps: mipmaps, format: _colorFormat);
+    _framebuffer = _createWithFallback(width, height);
+  }
+
+  /// Format fallback chains: HDR formats are not color-renderable
+  /// everywhere (RGBA16F needs EXT_color_buffer_float on some
+  /// WebGL2/ANGLE stacks). Try the requested format, degrade to
+  /// the next renderable one instead of leaving an incomplete FBO.
+  static const _fallbacks = <int, List<int>>{
+    WebGL.RGBA16F: [WebGL.RGBA16F, WebGL.R11F_G11F_B10F, WebGL.RGBA8],
+    WebGL.R11F_G11F_B10F: [WebGL.R11F_G11F_B10F, WebGL.RGBA16F, WebGL.RGBA8],
+    WebGL.R32F: [WebGL.R32F, WebGL.R16F, WebGL.RGBA8],
+  };
+
+  M3Framebuffer _createWithFallback(int width, int height) {
+    final chain = _fallbacks[_colorFormat] ?? [_colorFormat];
+    for (final format in chain) {
+      final fb = M3Framebuffer(width, height)
+        ..createColorTexture(mipmaps: _useMipmaps, format: format);
+      _framebuffer = fb;
+      _attachDepth();
+      if (fb.isComplete) {
+        if (format != _colorFormat) {
+          M3Log.w('RenderTarget',
+              'format 0x${_colorFormat.toRadixString(16)} not renderable, '
+              'using 0x${format.toRadixString(16)}');
+        }
+        return fb;
+      }
+      fb.dispose();
+    }
+    // Last resort already tried; recreate so callers have an object
+    // and the incomplete status is logged by _checkStatus.
+    final fb = M3Framebuffer(width, height)
+      ..createColorTexture(mipmaps: _useMipmaps, format: WebGL.RGBA8);
+    _framebuffer = fb;
     _attachDepth();
+    return fb;
   }
 
   void _attachDepth() {
@@ -70,8 +105,10 @@ class M3RenderTarget {
       case M3DepthMode.renderBuffer:
         _framebuffer.createDepthRenderbuffer();
       case M3DepthMode.renderTexture:
-        // DEPTH_COMPONENT16, DEPTH_COMPONENT24 or DEPTH32F_STENCIL8
         _framebuffer.createDepthTexture(depthFormat: WebGL.DEPTH_COMPONENT32F, isCompareRef: false);
+        if (!_framebuffer.isComplete) {
+          _framebuffer.createDepthTexture(depthFormat: WebGL.DEPTH_COMPONENT24, isCompareRef: false);
+        }
       case M3DepthMode.none:
         break;
     }
@@ -93,8 +130,7 @@ class M3RenderTarget {
     if (width == this.width && height == this.height) return;
 
     dispose();
-    _framebuffer = M3Framebuffer(width, height)..createColorTexture(mipmaps: _useMipmaps, format: _colorFormat);
-    _attachDepth();
+    _framebuffer = _createWithFallback(width, height);
   }
 
   void bind() {
