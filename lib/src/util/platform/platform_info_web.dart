@@ -15,6 +15,10 @@ String getPlatformName() {
 /// Mock flag for web consistency.
 bool useAngleAndroid = true;
 
+/// True when the user explicitly set PlatformInfo.useAngle;
+/// auto-detection must not overwrite an explicit choice.
+bool useAngleOverridden = false;
+
 void initPlatformImpl() {}
 
 // Cached probe contexts: browsers cap the number of live WebGL contexts

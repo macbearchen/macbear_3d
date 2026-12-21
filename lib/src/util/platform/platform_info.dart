@@ -50,7 +50,10 @@ class PlatformInfo {
   /// Controls whether ANGLE (GLES-over-Vulkan/Backend) is used on Android.
   /// Set this to false to force native OpenGLES.
   static bool get useAngle => useAngleAndroid;
-  static set useAngle(bool value) => useAngleAndroid = value;
+  static set useAngle(bool value) {
+    useAngleAndroid = value;
+    useAngleOverridden = true;
+  }
 
   // GPU info: Vendor, Renderer, GLSL version
   static GraphicsInfo getGraphicsInfo() {
