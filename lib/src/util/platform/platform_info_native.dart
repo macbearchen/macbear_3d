@@ -19,10 +19,16 @@ String getPlatformName() {
 /// Can be set before engine initialization.
 bool useAngleAndroid = true;
 
+/// True when the user explicitly set PlatformInfo.useAngle;
+/// auto-detection must not overwrite an explicit choice.
+bool useAngleOverridden = false;
+
 void initPlatformImpl() {
   if (Platform.isAndroid) {
     bool hasVulkan = PlatformInfoVulkan.shouldInitVulkan();
-    useAngleAndroid = hasVulkan;
+    if (!useAngleOverridden) {
+      useAngleAndroid = hasVulkan;
+    }
     M3Log.i('PlatformInfo', 'Android GPU Detection (init)');
     M3Log.i('PlatformInfo', 'Vulkan Support Detected: $hasVulkan');
     M3Log.i('PlatformInfo', 'Current useAngle setting: $useAngleAndroid');
@@ -127,9 +133,9 @@ void getEGLExtensions() {
     }
   } catch (e) {
     M3Log.e('EGL', 'Error querying EGL extensions: $e');
-  } finally {
-    eglLib.close();
   }
+  // Deliberately not closing eglLib: other queries may hold
+  // function pointers into it; the OS reclaims it at exit.
 }
 
 void _printExtensionList(String extensions) {
