@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
@@ -35,6 +36,19 @@ class M3AppEngine with ChangeNotifier {
   ///
   /// Clears to [backgroundColor] unless [clear] is false, for rebinding
   /// mid-frame after the scene has already been drawn into it.
+  /// Reads back the main framebuffer as RGBA bytes (bottom-up,
+  /// device pixels). For golden-image tests and screenshots;
+  /// call after a frame has rendered. Returns null before init.
+  Uint8List? capturePixels() {
+    if (!_didInit) return null;
+    final w = (appWidth * devicePixelRatio).toInt();
+    final h = (appHeight * devicePixelRatio).toInt();
+    final pixels = Uint8List(w * h * 4);
+    renderEngine.gl.bindFramebuffer(WebGL.FRAMEBUFFER, mainFbo);
+    renderEngine.gl.readPixels(0, 0, w, h, WebGL.RGBA, WebGL.UNSIGNED_BYTE, pixels);
+    return pixels;
+  }
+
   void bindMainFramebuffer({bool clear = true}) {
     _sourceTexture?.activate(); // main framebuffer
     if (kIsWeb) {
