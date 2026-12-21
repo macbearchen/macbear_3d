@@ -95,8 +95,15 @@ class GltfAccessor {
     }
 
     final componentType = accessor['componentType'] as int;
-    final componentCount = _getComponentCount(accessor['type'] as String);
-    final elementSize = _componentSize(componentType) * componentCount;
+    final type = accessor['type'] as String;
+    final componentCount = _getComponentCount(type);
+    // glTF column padding: MAT2/MAT3 columns are padded to a
+    // multiple of 4 bytes (e.g. MAT3 of SHORT: 6 -> 8 bytes/col).
+    final columns = switch (type) { 'MAT2' => 2, 'MAT3' => 3, 'MAT4' => 4, _ => 1 };
+    final rows = componentCount ~/ columns;
+    final compSize = _componentSize(componentType);
+    final columnBytes = columns == 1 ? rows * compSize : ((rows * compSize + 3) ~/ 4) * 4;
+    final elementSize = columnBytes * columns;
     final count = accessor['count'] as int;
     final stride = bufferView['byteStride'] as int? ?? elementSize;
     if (stride < elementSize) {
@@ -121,6 +128,8 @@ class GltfAccessor {
       componentType: componentType,
       componentCount: componentCount,
       count: count,
+      columns: columns,
+      columnBytes: columnBytes,
     );
   }
 
@@ -261,8 +270,10 @@ class GltfAccessor {
       final compSize = _componentSize(componentType);
       for (int i = 0; i < count; i++) {
         final elementStart = source.start + i * source.stride;
+        final rows = componentCount ~/ source.columns;
         for (int c = 0; c < componentCount; c++) {
-          final raw = _readRaw(data, elementStart + c * compSize, componentType);
+          final offset = elementStart + (c ~/ rows) * source.columnBytes + (c % rows) * compSize;
+          final raw = _readRaw(data, offset, componentType);
           out[i * componentCount + c] = normalized ? _normalize(raw, componentType) : raw;
         }
       }
@@ -288,6 +299,7 @@ class GltfAccessor {
     if (accessor['normalized'] == true || accessor['sparse'] != null) return null;
     final source = _resolve(gltf, buffers, accessorIndex, accessor);
     if (source == null || source.stride != source.elementSize) return null;
+    if (source.columnBytes * source.columns != source.componentCount * _componentSize(wantedComponentType)) return null;
     // Typed views need natural alignment within the backing buffer.
     final compSize = _componentSize(wantedComponentType);
     if ((source.buffer.offsetInBytes + source.start) % compSize != 0) return null;
@@ -360,6 +372,8 @@ class _AccessorSource {
   final int componentType;
   final int componentCount;
   final int count;
+  final int columns;
+  final int columnBytes;
 
   const _AccessorSource({
     required this.buffer,
@@ -369,5 +383,7 @@ class _AccessorSource {
     required this.componentType,
     required this.componentCount,
     required this.count,
+    this.columns = 1,
+    this.columnBytes = 0,
   });
 }
