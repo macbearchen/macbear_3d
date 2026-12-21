@@ -1,3 +1,8 @@
+/// Macbear 3D public API.
+///
+/// Renderer internals (framebuffers, render queue/targets, passes,
+/// program manager, uniform/instance buffers) are intentionally not
+/// exported; they remain reachable only inside the package.
 export 'src/2d/shape_2d.dart';
 export 'src/2d/sprite_2d.dart';
 export 'src/2d/text_2d.dart';
@@ -22,21 +27,12 @@ export 'src/physics/no_physics_engine.dart';
 export 'src/physics/physics_engine.dart';
 export 'src/physics/physics_system.dart';
 export 'src/program/program.dart';
-export 'src/program/program_manager.dart';
 export 'src/reflection/planar_reflection.dart';
 export 'src/reflection/reflection_probe.dart';
-export 'src/renderer/framebuffer.dart';
-export 'src/renderer/instance_buffer.dart';
-export 'src/renderer/render_context.dart';
+export 'src/renderer/render_context.dart' show M3FillMode;
 export 'src/renderer/render_engine.dart';
-export 'src/renderer/render_queue.dart';
-export 'src/renderer/render_target.dart';
 export 'src/renderer/shadow_map.dart';
-export 'src/renderer/uniform_buffer.dart';
-export 'src/renderer/passes/bloom_pass.dart';
-export 'src/renderer/passes/dof_pass.dart';
 export 'src/renderer/passes/post_process.dart';
-export 'src/renderer/passes/scene_pass.dart';
 export 'src/scene/node.dart';
 export 'src/scene/scene.dart';
 export 'src/scene/water.dart';
