@@ -146,10 +146,10 @@ packages:
     dependency: transitive
     description:
       name: flutter_angle
-      sha256: b5678aedbff310e5d9a14e6db519c41597b656247b43cc04b92371a3aad8ea5f
+      sha256: b795dad8941632a6b99f36629e270ba0eb9a072313be024d7a4e51d8558d22ee
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.5"
+    version: "0.4.6"
   flutter_driver:
     dependency: transitive
     description: flutter
@@ -216,7 +216,7 @@ packages:
     source: hosted
     version: "4.1.3"
   image:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: image
       sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c

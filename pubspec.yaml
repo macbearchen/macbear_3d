@@ -25,7 +25,7 @@ dependencies:
   ffi: ^2.2.0
   flutter:
     sdk: flutter
-  flutter_angle: ^0.4.5
+  flutter_angle: ^0.4.6
   http: ^1.6.0
   image: ^4.9.1
   material_ui: ^1.1.1
