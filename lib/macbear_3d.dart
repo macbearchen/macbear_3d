@@ -3,6 +3,8 @@
 /// Renderer internals (framebuffers, render queue/targets, passes,
 /// program manager, uniform/instance buffers) are intentionally not
 /// exported; they remain reachable only inside the package.
+library;
+
 export 'src/2d/shape_2d.dart';
 export 'src/2d/sprite_2d.dart';
 export 'src/2d/text_2d.dart';
