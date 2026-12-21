@@ -240,6 +240,14 @@ class M3AppEngine with ChangeNotifier {
 
   int _sceneGeneration = 0;
 
+  void _discardProbesAddedSince(List<M3ReflectionProbe> before) {
+    final added = renderEngine.probes.where((p) => !before.contains(p)).toList();
+    for (final probe in added) {
+      renderEngine.probes.remove(probe);
+      probe.dispose();
+    }
+  }
+
   /// Transactional scene switch: the new scene loads fully before
   /// the old one is disposed. If loading throws, the old scene
   /// stays active and rendering resumes; the partially loaded new
@@ -251,11 +259,16 @@ class M3AppEngine with ChangeNotifier {
       pause(); // app ticker pause
     }
     final generation = ++_sceneGeneration;
+    // Probes belong to scenes (added in scene.load), so snapshot the
+    // pre-load set: at swap only those are freed, never the new
+    // scene's; on failure, probes added by the failed load are freed.
+    final probesBeforeLoad = List.of(renderEngine.probes);
     try {
       M3Log.h('AppEngine', 'load scene: ${scene.name}');
       await scene.load();
       if (generation != _sceneGeneration) {
         // Engine disposed (or superseded) while loading.
+        _discardProbesAddedSince(probesBeforeLoad);
         scene.dispose();
         return;
       }
@@ -267,13 +280,16 @@ class M3AppEngine with ChangeNotifier {
       final oldScene = activeScene;
       activeScene = scene;
       resizeCameraViewport();
-      renderEngine.cleanProbes();
+      for (final probe in probesBeforeLoad) {
+        if (renderEngine.probes.remove(probe)) probe.dispose();
+      }
       if (oldScene != null && !identical(oldScene, scene)) {
         oldScene.dispose();
       }
       notifyListeners();
     } catch (e) {
       M3Log.e('AppEngine', 'setScene failed, keeping current scene: $e');
+      _discardProbesAddedSince(probesBeforeLoad);
       scene.dispose();
       rethrow;
     } finally {
