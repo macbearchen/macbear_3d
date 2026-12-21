@@ -74,7 +74,7 @@ class M3Water extends M3Entity {
   M3Water({M3Mesh? waterMesh, bool useReflection = true, bool useRefraction = true})
     : reflectionPass = M3PlanarReflection('reflection'),
       refractionPass = M3PlanarReflection('refraction'),
-      super(mesh: waterMesh ?? createWaterSurface()) {
+      super(mesh: waterMesh ?? createWaterSurface(), shared: true) {
     // reflection/refraction enable state
     reflectionPass.enable = useReflection;
     refractionPass.enable = useRefraction;

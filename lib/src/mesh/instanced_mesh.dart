@@ -25,7 +25,7 @@ class M3InstancedMesh extends M3Entity {
   M3InstancedMesh(M3Geom geom, {M3Material? material, required this.maxInstances, int? initialCount})
     : _instanceCount = initialCount ?? maxInstances,
       _matricesData = Float32List(maxInstances * 12),
-      super(mesh: M3Mesh(geom, material: material)) {
+      super(mesh: M3Mesh(geom, material: material), shared: true) {
     // Initialize all matrices to identity
     for (int i = 0; i < maxInstances; i++) {
       setMatrixAt(i, Matrix4.identity());

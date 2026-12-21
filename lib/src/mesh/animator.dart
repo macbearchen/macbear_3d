@@ -72,6 +72,19 @@ class M3Animator {
     resetPose();
   }
 
+  /// Copies playback state (clip, time, playing, loop, rate) from
+  /// [other]. Used by mesh cloning so `animator.play(0)` before
+  /// `addMesh` keeps playing on the entity's clone.
+  void copyStateFrom(M3Animator other) {
+    _currentAnimationIndex = other._currentAnimationIndex;
+    _currentTime = other._currentTime;
+    isPlaying = other.isPlaying;
+    loop = other.loop;
+    playRate = other.playRate;
+  }
+
+  double get currentTime => _currentTime;
+
   void play(int index) {
     if (index < 0 || index >= animations.length) {
       stop();
