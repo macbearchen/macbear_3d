@@ -123,7 +123,8 @@ class M3Program {
     // check shader compile status
     if (gl.getShaderParameter(_shaderVert, WebGL.COMPILE_STATUS) == false) {
       final log = gl.getShaderInfoLog(_shaderVert);
-      M3Log.e('M3Program VS ERROR', '$log\n--- SOURCE ---\n$strVert');
+      gl.deleteShader(_shaderVert);
+      throw StateError('M3Program vertex shader compile failed: $log\n--- SOURCE ---\n$strVert');
     }
 
     // fragment shader
@@ -134,7 +135,9 @@ class M3Program {
     // check shader compile status
     if (gl.getShaderParameter(_shaderFrag, WebGL.COMPILE_STATUS) == false) {
       final log = gl.getShaderInfoLog(_shaderFrag);
-      M3Log.e('M3Program FS ERROR', '$log\n--- SOURCE ---\n$strFrag');
+      gl.deleteShader(_shaderVert);
+      gl.deleteShader(_shaderFrag);
+      throw StateError('M3Program fragment shader compile failed: $log\n--- SOURCE ---\n$strFrag');
     }
 
     // create program and attach shader
@@ -157,7 +160,10 @@ class M3Program {
     final param = gl.getProgramParameter(program, WebGL.LINK_STATUS);
     if (param.id == false) {
       final log = gl.getProgramInfoLog(program);
-      M3Log.e('M3Program LINK ERROR', '$log');
+      gl.deleteProgram(program);
+      gl.deleteShader(_shaderVert);
+      gl.deleteShader(_shaderFrag);
+      throw StateError('M3Program link failed: $log');
     }
 
     gl.useProgram(program);
