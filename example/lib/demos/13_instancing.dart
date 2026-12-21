@@ -124,9 +124,9 @@ class InstancingDemo extends DemoScene {
             _instancedMesh.setMatrixAt(idx, tempMat);
           } else {
             final entity = _multiEntities[idx];
-            entity.position.setValues(px, py, pz);
+            entity.position = Vector3(px, py, pz);
             entity.rotation.setEuler(rot, rot * 0.5, 0.0);
-            entity.scale.setValues(s, s, s);
+            entity.scale = Vector3.all(s);
             entity.markDirty();
           }
           idx++;

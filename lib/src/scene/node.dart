@@ -7,12 +7,17 @@ import 'transform.dart';
 class M3Node {
   final M3Transform _transform = M3Transform();
 
+  /// Local position. Mutating the returned vector in place is
+  /// allowed; call [markDirty] afterwards so the world matrix
+  /// updates. Assignment marks dirty automatically.
   Vector3 get position => _transform.position;
   set position(Vector3 v) {
     _transform.position.setFrom(v);
     markDirty();
   }
 
+  /// Local rotation. In-place edits (e.g. `rotation.setEuler(...)`)
+  /// need a following [markDirty]; assignment marks dirty.
   Quaternion get rotation => _transform.rotation;
   set rotation(Quaternion q) {
     _transform.rotation.setFrom(q);
@@ -37,6 +42,8 @@ class M3Node {
     rotation = Quaternion.fromRotation(rotMat);
   }
 
+  /// Local scale. In-place edits need a following [markDirty];
+  /// assignment marks dirty automatically.
   Vector3 get scale => _transform.scale;
   set scale(Vector3 v) {
     _transform.scale.setFrom(v);
