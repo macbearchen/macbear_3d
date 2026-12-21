@@ -71,7 +71,7 @@ Preview the `main_all.dart` example live in your browser!
 
 ### ⚙️ Physics & Interaction
 - **Android Stability**: Automated selection between Vulkan and OpenGLES for optimal compatibility.
-- **Integrated Physics**: Seamless integration with the **Rapier** rigid body physics engine (replacing Oimo). Added `Collider` and `RigidBody` system.
+- **Physics Interface**: The package ships the physics abstraction (`M3PhysicsEngine`, `Collider`, `RigidBody`, fixed-step accumulator) with a no-op default engine. A **Rapier** rigid-body adapter is provided in the example app (`example/lib/rapier/`, depends on `rapier_physics`) — copy it into your app or implement `M3PhysicsEngine` with your engine of choice; Rapier itself is not bundled in the package.
 - **Collision Detection**: Automatic AABB and Bounding Sphere calculation.
 - **Interaction**: Keyboard zoom support (+, -) and multi-touch orbit control.
 - **Touch Input**: Built-in interaction handling for 3D objects and orbit control.
