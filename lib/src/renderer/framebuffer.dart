@@ -40,6 +40,7 @@ class M3Framebuffer {
       ..allocateStorage(frameW, frameH)
       ..attachToFramebuffer(WebGL.COLOR_ATTACHMENT0, texTarget);
 
+    _colorTexture?.dispose();
     _colorTexture = tex;
     _checkStatus();
     return tex;
@@ -71,6 +72,7 @@ class M3Framebuffer {
       gl.texParameteri(WebGL.TEXTURE_2D, WebGL.TEXTURE_MAG_FILTER, WebGL.NEAREST);
     }
 
+    _depthTexture?.dispose();
     _depthTexture = tex;
     _checkStatus();
     return tex;
@@ -90,6 +92,10 @@ class M3Framebuffer {
 
     _checkStatus();
   }
+
+  /// True when the FBO is complete and renderable.
+  bool get isComplete =>
+      gl.checkFramebufferStatus(WebGL.FRAMEBUFFER) == WebGL.FRAMEBUFFER_COMPLETE;
 
   void _checkStatus() {
     final status = gl.checkFramebufferStatus(WebGL.FRAMEBUFFER);
