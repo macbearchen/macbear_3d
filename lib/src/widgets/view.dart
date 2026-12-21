@@ -4,8 +4,22 @@ import 'package:material_ui/material_ui.dart';
 // Macbear3D engine
 import '../m3_internal.dart';
 
+/// Hosts the Macbear 3D engine surface.
+///
+/// Parameters are optional; the parameterless form keeps the
+/// singleton-driven flow (set scenes via `M3AppEngine.instance`).
+/// With [scene], the view activates that scene after engine init
+/// and switches whenever the widget rebuilds with a different one.
 class M3View extends StatefulWidget {
-  const M3View({super.key});
+  const M3View({super.key, this.scene, this.onReady});
+
+  /// Scene to activate once the engine is ready. Changing it on
+  /// rebuild switches scenes (transactionally, via setScene).
+  final M3Scene? scene;
+
+  /// Called once after engine init completes and [scene] (if any)
+  /// is active.
+  final VoidCallback? onReady;
 
   @override
   State<M3View> createState() => _M3ViewState();
@@ -51,6 +65,21 @@ class _M3ViewState extends State<M3View> with SingleTickerProviderStateMixin, Wi
       engine.resume();
       M3Log.s('M3View', 'setState after initAppEngine');
     });
+
+    final scene = widget.scene;
+    if (scene != null && !identical(engine.activeScene, scene)) {
+      await engine.setScene(scene);
+    }
+    if (mounted) widget.onReady?.call();
+  }
+
+  @override
+  void didUpdateWidget(M3View oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final scene = widget.scene;
+    if (scene != null && !identical(scene, oldWidget.scene)) {
+      M3AppEngine.instance.setScene(scene);
+    }
   }
 
   /// 核心邏輯：在 Android 上不斷檢查直到尺寸就緒
