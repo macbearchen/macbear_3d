@@ -15,7 +15,7 @@ void main() {
 
     final q = Quaternion.axisAngle(Vector3(0, 1, 0), 1.0);
     node.rotation = q;
-    node.rotation.setIdentity();
+    node.rotation.setFrom(Quaternion.identity());
     expect(node.rotation.y, closeTo(q.y, 1e-9));
   });
 
