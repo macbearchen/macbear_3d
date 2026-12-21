@@ -57,6 +57,7 @@ class M3Camera extends M3Projection {
     _csmCount = other._csmCount;
     csmLambda = other.csmLambda;
     csmSplitDistances = List.from(other.csmSplitDistances);
+    updateFrustum();
   }
 
   /// Clone of this.
@@ -147,6 +148,7 @@ class M3Camera extends M3Projection {
   void setViewport(int x, int y, int w, int h, {double? fovy, double? near, double? far}) {
     super.setViewport(x, y, w, h, fovy: fovy, near: near, far: far);
     updateSplitDistances();
+    updateFrustum();
   }
 
   void updateSplitDistances() {
@@ -183,6 +185,14 @@ class M3Camera extends M3Projection {
 
     viewMatrix = makeViewMatrix(eye, target, up);
     _invViewMatrix = viewMatrix.orthoInverse(); // ortho inverse matrix
+    _syncDerived();
+  }
+
+  /// Single derived-state sync: rotation + frustum always match
+  /// the view matrix, whichever setter moved the camera.
+  void _syncDerived() {
+    rotation = Quaternion.fromRotation(_invViewMatrix.getRotation());
+    updateFrustum();
   }
 
   /// Move camera (both eye and target) by world-space delta.
@@ -217,6 +227,7 @@ class M3Camera extends M3Projection {
     _invViewMatrix.setRotation(rotMat3);
     _invViewMatrix.setTranslation(position);
     viewMatrix = _invViewMatrix.orthoInverse(); // compute model-view-matrix
+    updateFrustum();
   }
 
   /// set camera rotation by quaternion and distance to target.
@@ -245,6 +256,7 @@ class M3Camera extends M3Projection {
     position = _invViewMatrix.getTranslation();
     target = (mirrorMat * Vector4(target.x, target.y, target.z, 1.0)).xyz;
     up = (mirrorMat * Vector4(up.x, up.y, up.z, 0.0)).xyz;
+    _syncDerived();
   }
 
   /// reference to http://www.terathon.com/code/oblique.html
@@ -278,14 +290,9 @@ class M3Camera extends M3Projection {
 
   /// update reflection/fraction by clip plane (oblique frustum)
   void updateClipSpace(Plane clipPlane) {
-    // disable CSM
-    csmCount = 0;
-    csmSplitDistances = [];
-
-    final debugOptions = M3AppEngine.instance.renderEngine.options.debug;
-    if (debugOptions.showCamera) {
-      setObliqueClipPlane(clipPlane); // clip below the plane
-    }
+    // Oblique clipping is the point of this call; it was previously
+    // gated on a debug flag and permanently zeroed csmCount.
+    setObliqueClipPlane(clipPlane);
     updateFrustum();
   }
 
