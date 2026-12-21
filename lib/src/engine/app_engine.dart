@@ -201,6 +201,7 @@ class M3AppEngine with ChangeNotifier {
       ticker = null;
     }
 
+    _sceneGeneration++;
     activeScene?.dispose();
     activeScene = null;
 
@@ -237,32 +238,48 @@ class M3AppEngine with ChangeNotifier {
     }
   }
 
+  int _sceneGeneration = 0;
+
+  /// Transactional scene switch: the new scene loads fully before
+  /// the old one is disposed. If loading throws, the old scene
+  /// stays active and rendering resumes; the partially loaded new
+  /// scene is disposed. A generation counter discards the result
+  /// if the engine was disposed mid-load.
   Future<void> _setSceneImpl(M3Scene scene) async {
     final wasPaused = isPaused;
     if (!wasPaused) {
       pause(); // app ticker pause
     }
+    final generation = ++_sceneGeneration;
+    try {
+      M3Log.h('AppEngine', 'load scene: ${scene.name}');
+      await scene.load();
+      if (generation != _sceneGeneration) {
+        // Engine disposed (or superseded) while loading.
+        scene.dispose();
+        return;
+      }
+      // reset scene to initial state
+      scene.savePhysicsStates(); // Initial state for interpolation
+      scene.update(0.0);
 
-    // free probes
-    renderEngine.cleanProbes();
-
-    // free original scene
-    if (M3AppEngine.instance.activeScene != null) {
-      M3AppEngine.instance.activeScene!.dispose();
-      M3AppEngine.instance.activeScene = null;
-    }
-    M3Log.h('AppEngine', 'load scene: ${scene.name}');
-    await scene.load();
-    // reset scene to initial state
-    scene.savePhysicsStates(); // Initial state for interpolation
-    scene.update(0.0);
-
-    activeScene = scene;
-    resizeCameraViewport();
-
-    notifyListeners();
-    if (!wasPaused) {
-      resume(); // app ticker resume
+      // Swap only after successful load, then free the old scene.
+      final oldScene = activeScene;
+      activeScene = scene;
+      resizeCameraViewport();
+      renderEngine.cleanProbes();
+      if (oldScene != null && !identical(oldScene, scene)) {
+        oldScene.dispose();
+      }
+      notifyListeners();
+    } catch (e) {
+      M3Log.e('AppEngine', 'setScene failed, keeping current scene: $e');
+      scene.dispose();
+      rethrow;
+    } finally {
+      if (!wasPaused) {
+        resume(); // app ticker resume, success or failure
+      }
     }
   }
 

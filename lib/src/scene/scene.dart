@@ -146,6 +146,7 @@ abstract class M3Scene {
     skybox?.dispose();
     water?.dispose();
     physicsSystem.dispose();
+    _isLoaded = false;
   }
 
   bool _isLoaded = false;
@@ -153,9 +154,8 @@ abstract class M3Scene {
 
   // load skybox, meshes, etc.
   Future<void> load() async {
-    _isLoaded = true;
-
     await physicsSystem.init();
+    _isLoaded = true;
     M3Log.i('M3Scene', '<<< Physics System >>>\n${physicsSystem.info}\n');
   }
 
