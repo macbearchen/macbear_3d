@@ -261,5 +261,38 @@ void main() {
       );
       expect(GltfAccessor.getUint16List(gltf, [view], 0), [0, 1, 2]);
     });
+    test('MAT3 SHORT column padding (6 -> 8 bytes/col)', () {
+      // 1 MAT3 of UNSIGNED_SHORT: columns [1,2,3] pad [4,5,6] pad [7,8,9] pad
+      final data = ByteData(24);
+      final vals = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      for (var col = 0; col < 3; col++) {
+        for (var row = 0; row < 3; row++) {
+          data.setUint16(col * 8 + row * 2, vals[col * 3 + row], Endian.little);
+        }
+      }
+      final gltf = _gltf(
+        [
+          {'buffer': 0, 'byteOffset': 0, 'byteLength': 24},
+        ],
+        [
+          {'bufferView': 0, 'componentType': 5123, 'count': 1, 'type': 'MAT3'},
+        ],
+      );
+      expect(GltfAccessor.getFloatList(gltf, [data.buffer.asUint8List()], 0),
+          [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    });
+
+    test('MAT2 UNSIGNED_BYTE column padding (2 -> 4 bytes/col)', () {
+      final bytes = Uint8List.fromList([1, 2, 0, 0, 3, 4, 0, 0]);
+      final gltf = _gltf(
+        [
+          {'buffer': 0, 'byteOffset': 0, 'byteLength': 8},
+        ],
+        [
+          {'bufferView': 0, 'componentType': 5121, 'count': 1, 'type': 'MAT2'},
+        ],
+      );
+      expect(GltfAccessor.getFloatList(gltf, [bytes], 0), [1, 2, 3, 4]);
+    });
   });
 }
