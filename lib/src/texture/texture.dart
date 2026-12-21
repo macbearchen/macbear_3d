@@ -27,8 +27,33 @@ class M3Texture {
   ];
 
   String name = "noname";
-  late WebGLTexture _texture;
-  int get glId => _texture.id;
+  WebGLTexture? _texture;
+  int? _pendingWrap;
+  Vector4? _pendingSolidColor;
+
+  /// GL texture, created lazily on first use so constructing an
+  /// M3Texture needs no GL context (unit tests, pre-init setup).
+  WebGLTexture get texture {
+    if (_texture == null) {
+      _texture = gl.createTexture();
+      setParameters(wrap: _pendingWrap);
+      final solid = _pendingSolidColor;
+      if (solid != null) {
+        _pendingSolidColor = null;
+        allocateStorage(1, 1);
+        if (target == WebGL.TEXTURE_CUBE_MAP) {
+          for (int i = 0; i < 6; i++) {
+            _initColorPixel(solid, faceTarget: _cubeMapFaceTargets[i]);
+          }
+        } else {
+          _initColorPixel(solid);
+        }
+      }
+    }
+    return _texture!;
+  }
+
+  int get glId => texture.id;
   final bool _useMipmaps;
   final int target; // GL_TEXTURE_2D, GL_TEXTURE_CUBE_MAP
   int texW = 32;
@@ -54,20 +79,21 @@ class M3Texture {
   M3Texture({this.target = WebGL.TEXTURE_2D, bool mipmaps = true, int internalFormat = WebGL.RGBA8, int? wrap})
     : _useMipmaps = mipmaps,
       _internalFormat = internalFormat {
-    _texture = gl.createTexture();
-    setParameters(wrap: wrap);
+    _pendingWrap = wrap;
   }
 
   /// Create a texture from a WebGL texture.
   M3Texture.fromWebGLTexture(
-    this._texture, {
+    WebGLTexture texture, {
     required this.texW,
     required this.texH,
     bool mipmaps = false,
     this.target = WebGL.TEXTURE_2D,
     int internalFormat = WebGL.RGBA8,
   }) : _useMipmaps = mipmaps,
-       _internalFormat = internalFormat;
+       _internalFormat = internalFormat {
+    _texture = texture;
+  }
 
   void setParameters({int? wrap}) {
     final bool isCubemap = target == WebGL.TEXTURE_CUBE_MAP;
@@ -110,17 +136,17 @@ class M3Texture {
   }
 
   void dispose() {
-    gl.deleteTexture(_texture);
+    if (_texture != null) gl.deleteTexture(_texture!);
   }
 
   /// attach texture to framebuffer
   void attachToFramebuffer(int attachment, int texTarget) {
-    gl.framebufferTexture2D(WebGL.FRAMEBUFFER, attachment, texTarget, _texture, 0);
+    gl.framebufferTexture2D(WebGL.FRAMEBUFFER, attachment, texTarget, texture, 0);
   }
 
   /// bind texture
   void bind() {
-    gl.bindTexture(target, _texture);
+    gl.bindTexture(target, texture);
   }
 
   static final WebGLTexture _textureNone = WebGLTexture(kIsWeb ? null : 0);
@@ -153,20 +179,14 @@ class M3Texture {
   static M3Texture createSolidColor(Vector4 color) {
     return M3Texture(mipmaps: false, internalFormat: WebGL.SRGB8_ALPHA8)
       ..name = "solid_color"
-      ..allocateStorage(1, 1)
-      .._initColorPixel(color);
+      .._pendingSolidColor = color;
   }
 
   /// Create a solid color cubemap (cube) with specified color.
   static M3Texture createSolidColorCube(Vector4 color) {
-    M3Texture tex = M3Texture(target: WebGL.TEXTURE_CUBE_MAP, mipmaps: false, internalFormat: WebGL.SRGB8_ALPHA8)
+    return M3Texture(target: WebGL.TEXTURE_CUBE_MAP, mipmaps: false, internalFormat: WebGL.SRGB8_ALPHA8)
       ..name = "solid_color_cube"
-      ..allocateStorage(1, 1);
-
-    for (int i = 0; i < 6; i++) {
-      tex._initColorPixel(color, faceTarget: _cubeMapFaceTargets[i]);
-    }
-    return tex;
+      .._pendingSolidColor = color;
   }
 
   /// Create a default IBL cubemap with simple sky/ground gradient colors.
