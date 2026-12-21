@@ -143,67 +143,61 @@ class M3RenderTarget {
 }
 
 /// render target manager
+class _TargetSpec {
+  final bool mipmaps;
+  final M3DepthMode depthMode;
+  final int format;
+  final double renderScale;
+  const _TargetSpec(this.mipmaps, this.depthMode, this.format, this.renderScale);
+}
+
 class M3RenderTargetManager {
   final Map<String, M3RenderTarget> _targets = {};
 
   int _viewportWidth = 0;
   int _viewportHeight = 0;
 
-  /// 初始化或視窗 Resize 時統一更新所有 RenderTarget
+  /// Target definitions. Allocation is lazy (#22): a target is
+  /// created on first [get], not at init/resize, so scenes that
+  /// never use bloom/DOF/mirror/etc. don't pay GPU memory for them.
+  static const _specs = <String, _TargetSpec>{
+    'scene': _TargetSpec(false, M3DepthMode.renderTexture, WebGL.RGBA16F, 1.0),
+    'sceneDepth': _TargetSpec(false, M3DepthMode.none, WebGL.R32F, 1.0),
+    'mirror': _TargetSpec(true, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
+    'reflection': _TargetSpec(false, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
+    'refraction': _TargetSpec(false, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
+    'bloom_ping': _TargetSpec(false, M3DepthMode.none, WebGL.R11F_G11F_B10F, 0.5),
+    'bloom_pong': _TargetSpec(false, M3DepthMode.none, WebGL.R11F_G11F_B10F, 0.5),
+    'dof': _TargetSpec(false, M3DepthMode.none, WebGL.RGBA16F, 1.0),
+    'ldr_post': _TargetSpec(false, M3DepthMode.none, WebGL.RGBA8, 1.0),
+  };
+
+  /// Records viewport size; resizes only already-allocated targets.
   void resize(int width, int height) {
     if (_viewportWidth == width && _viewportHeight == height) return;
     _viewportWidth = width;
     _viewportHeight = height;
-
-    // 1. Scene Target (全解析度 HDR): RGBA16F, R11F_G11F_B10F
-    const sceneFormat = WebGL.RGBA16F;
-    _getOrCreate('scene', width, height, mipmaps: false, depthMode: .renderTexture, format: sceneFormat);
-    _getOrCreate('sceneDepth', width, height, mipmaps: false, depthMode: .none, format: WebGL.R32F);
-
-    // 2. Mirror/Reflection/Refraction Target (0.5x 降採樣)
-    _getOrCreate('mirror', width, height, mipmaps: true, depthMode: .renderBuffer, renderScale: 0.5);
-    _getOrCreate('reflection', width, height, mipmaps: false, depthMode: .renderBuffer, renderScale: 0.5);
-    _getOrCreate('refraction', width, height, mipmaps: false, depthMode: .renderBuffer, renderScale: 0.5);
-
-    // 3. Bloom Ping-Pong Targets (0.5x 降採樣, HDR)
-    const bloomFormat = WebGL.R11F_G11F_B10F;
-    _getOrCreate('bloom_ping', width, height, mipmaps: false, depthMode: .none, format: bloomFormat, renderScale: 0.5);
-    _getOrCreate('bloom_pong', width, height, mipmaps: false, depthMode: .none, format: bloomFormat, renderScale: 0.5);
-
-    // 4. Post Process Target (全解析度 HDR)
-    _getOrCreate('dof', width, height, mipmaps: false, depthMode: .none, format: sceneFormat);
-
-    // 5. Post Process LDR Target (for FXAA input: 全解析度 RGBA8)
-    _getOrCreate('ldr_post', width, height, mipmaps: false, depthMode: .none, format: WebGL.RGBA8);
+    for (final rt in _targets.values) {
+      rt.resize(width, height);
+    }
   }
 
   M3RenderTarget get(String key) {
-    final rt = _targets[key];
-    assert(rt != null, 'RenderTarget $key not initialized.');
-    return rt!;
-  }
-
-  void _getOrCreate(
-    String key,
-    int w,
-    int h, {
-    required bool mipmaps,
-    required M3DepthMode depthMode,
-    int format = WebGL.RGBA8,
-    double renderScale = 1.0,
-  }) {
-    if (_targets.containsKey(key)) {
-      _targets[key]!.resize(w, h);
-    } else {
-      _targets[key] = M3RenderTarget(
-        w,
-        h,
-        mipmaps: mipmaps,
-        format: format,
-        depthMode: depthMode,
-        renderScale: renderScale,
-      );
-    }
+    final existing = _targets[key];
+    if (existing != null) return existing;
+    final spec = _specs[key];
+    assert(spec != null, 'Unknown RenderTarget $key.');
+    assert(_viewportWidth > 0, 'RenderTarget $key requested before resize/init.');
+    final rt = M3RenderTarget(
+      _viewportWidth,
+      _viewportHeight,
+      mipmaps: spec!.mipmaps,
+      format: spec.format,
+      depthMode: spec.depthMode,
+      renderScale: spec.renderScale,
+    );
+    _targets[key] = rt;
+    return rt;
   }
 
   void dispose() {
