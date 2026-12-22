@@ -146,10 +146,23 @@ abstract class M3Geom {
   // list of indices for faces and edges
   final List<_M3Indices> _faceIndices = []; // solid faces
   final List<_M3Indices> _edgeIndices = []; // wireframe edges
+  // Triangle indices queued for wireframe generation, built only
+  // on first wireframe draw/count instead of at load time.
+  final List<List<int>> _pendingEdgeSources = [];
+
+  void _ensureEdgeIndices() {
+    if (_pendingEdgeSources.isEmpty) return;
+    final sources = List.of(_pendingEdgeSources);
+    _pendingEdgeSources.clear();
+    for (final indices in sources) {
+      _buildEdgeIndices(indices);
+    }
+  }
 
   int get vertexCount => _vertexCount;
   int getTriangleCount({M3FillMode fillMode = .solid}) {
     int count = 0;
+    if (fillMode == .wireframe) _ensureEdgeIndices();
     final indices = fillMode == .solid ? _faceIndices : _edgeIndices;
     for (var surface in indices) {
       count += surface.primitiveCount;
@@ -418,6 +431,10 @@ abstract class M3Geom {
   /// Optimized to add each edge only once.
   void _generateEdgeIndices(List<int> indices) {
     if (indices.isEmpty) return;
+    _pendingEdgeSources.add(List.of(indices));
+  }
+
+  void _buildEdgeIndices(List<int> indices) {
 
     final Set<int> edges = {};
     final List<int> lineIndices = [];
@@ -495,6 +512,7 @@ abstract class M3Geom {
     }
     _faceIndices.clear();
     _edgeIndices.clear();
+    _pendingEdgeSources.clear();
   }
 
   /// Binds all existing vertex attribute buffers and configures their attribute pointers.
@@ -591,6 +609,7 @@ abstract class M3Geom {
       _bindVertexAttributes();
     }
 
+    if (fillMode == .wireframe) _ensureEdgeIndices();
     List<_M3Indices> drawSurfaces = fillMode == .solid ? _faceIndices : _edgeIndices;
     for (var surface in drawSurfaces) {
       surface.draw(instanceCount: instanceCount);
