@@ -2,7 +2,8 @@
 ///
 /// Renderer internals (framebuffers, render queue/targets, passes,
 /// program manager, uniform/instance buffers) are intentionally not
-/// exported; they remain reachable only inside the package.
+/// exported here; power users can opt in via
+/// `package:macbear_3d/advanced.dart` (no stability guarantee).
 library;
 
 export 'src/2d/shape_2d.dart';
