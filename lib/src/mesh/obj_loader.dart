@@ -5,13 +5,48 @@ import '../geom/geom.dart';
 /// Parsed OBJ buffers, before GPU upload. Returned by
 /// [M3ObjLoader.parseData] so parsing is testable without a GL
 /// context.
+/// One `usemtl`/`o`/`g` run of faces within an OBJ file.
+class M3ObjGroup {
+  final String? name;
+  final String? materialName;
+  final List<int> indices;
+  const M3ObjGroup(this.name, this.materialName, this.indices);
+}
+
+/// One `newmtl` material from an MTL file.
+class M3MtlMaterial {
+  final String name;
+  List<double>? diffuse; // Kd
+  List<double>? specular; // Ks
+  List<double>? emissive; // Ke
+  double? shininess; // Ns
+  double opacity = 1.0; // d (or 1 - Tr)
+  String? diffuseMap; // map_Kd
+  M3MtlMaterial(this.name);
+}
+
 class M3ObjData {
   final List<double> vertices;
   final List<double> normals;
   final List<double> uvs;
   final List<int> indices;
 
-  const M3ObjData(this.vertices, this.normals, this.uvs, this.indices);
+  /// Face groups split by `usemtl` (and `o`/`g` name changes).
+  /// Always covers [indices]; a file without groups yields one
+  /// unnamed group.
+  final List<M3ObjGroup> groups;
+
+  /// `mtllib` file names declared by the OBJ, in order.
+  final List<String> materialLibraries;
+
+  const M3ObjData(
+    this.vertices,
+    this.normals,
+    this.uvs,
+    this.indices, {
+    this.groups = const [],
+    this.materialLibraries = const [],
+  });
 
   int get vertexCount => vertices.length ~/ 3;
 }
@@ -21,8 +56,9 @@ class M3ObjData {
 /// Handles `v`/`vn`/`vt`/`f`, negative (relative) indices, polygon
 /// faces triangulated by ear clipping (concave polygons included),
 /// and smooth-normal computation when the file has no `vn`.
-/// Materials/groups (`mtllib`/`usemtl`/`o`/`g`) are ignored: the
-/// result is a single geometry with one material.
+/// `mtllib`/`usemtl`/`o`/`g` split faces into [M3ObjGroup]s;
+/// [M3Mesh.load] resolves the MTL and builds one submesh per group.
+/// [parse] alone still returns a single merged geometry.
 class M3ObjLoader {
   /// Loads an OBJ file from the assets folder.
   ///
@@ -51,6 +87,16 @@ class M3ObjLoader {
     final uvs = <Vector2>[];
 
     final indices = <int>[];
+    final groups = <M3ObjGroup>[];
+    final materialLibraries = <String>[];
+    String? groupName;
+    String? materialName;
+    var groupIndices = <int>[];
+    void flushGroup() {
+      if (groupIndices.isEmpty) return;
+      groups.add(M3ObjGroup(groupName, materialName, groupIndices));
+      groupIndices = <int>[];
+    }
     final finalVertices = <double>[];
     final finalNormals = <double>[];
     final finalUvs = <double>[];
@@ -156,18 +202,82 @@ class M3ObjLoader {
             throw FormatException('OBJ "$name" line $lineNo: face needs at least 3 vertices.');
           }
           final face = [for (int i = 1; i < parts.length; i++) processVertex(parts[i], lineNo)];
-          indices.addAll(_triangulate(face, finalVertices));
+          final tris = _triangulate(face, finalVertices);
+          indices.addAll(tris);
+          groupIndices.addAll(tris);
+        case 'mtllib':
+          // File names may contain spaces; take the rest of the line.
+          if (parts.length > 1) materialLibraries.add(line.substring(6).trim());
+        case 'usemtl':
+          flushGroup();
+          materialName = parts.length > 1 ? line.substring(6).trim() : null;
+        case 'o':
+        case 'g':
+          flushGroup();
+          groupName = parts.length > 1 ? line.substring(1).trim() : null;
         default:
-          // mtllib/usemtl/o/g/s and anything else: single-geometry
-          // loader, ignored by design.
+          // s (smoothing groups) and anything else: ignored.
           break;
       }
     }
 
+    flushGroup();
     if (anyMissingNormal) {
       _computeSmoothNormals(finalVertices, finalNormals, indices);
     }
-    return M3ObjData(finalVertices, finalNormals, finalUvs, indices);
+    return M3ObjData(
+      finalVertices,
+      finalNormals,
+      finalUvs,
+      indices,
+      groups: groups,
+      materialLibraries: materialLibraries,
+    );
+  }
+
+  /// Parses MTL text into materials by name. Unknown statements
+  /// are ignored; malformed numbers throw [FormatException].
+  static Map<String, M3MtlMaterial> parseMtlData(String data, String name) {
+    final materials = <String, M3MtlMaterial>{};
+    M3MtlMaterial? current;
+    List<double> rgb(List<String> parts, int lineNo) {
+      if (parts.length < 4) {
+        throw FormatException('MTL "$name" line $lineNo: ${parts[0]} needs 3 components.');
+      }
+      return [for (int i = 1; i <= 3; i++) double.parse(parts[i])];
+    }
+
+    final lines = data.split('\n');
+    for (int lineNo = 1; lineNo <= lines.length; lineNo++) {
+      final line = lines[lineNo - 1].trim();
+      if (line.isEmpty || line.startsWith('#')) continue;
+      final parts = line.split(RegExp(r'\s+'));
+      switch (parts[0]) {
+        case 'newmtl':
+          final matName = line.substring(6).trim();
+          current = M3MtlMaterial(matName);
+          materials[matName] = current;
+        case 'Kd':
+          current?.diffuse = rgb(parts, lineNo);
+        case 'Ks':
+          current?.specular = rgb(parts, lineNo);
+        case 'Ke':
+          current?.emissive = rgb(parts, lineNo);
+        case 'Ns':
+          if (parts.length > 1) current?.shininess = double.parse(parts[1]);
+        case 'd':
+          if (parts.length > 1) current?.opacity = double.parse(parts[1]);
+        case 'Tr':
+          if (parts.length > 1) current?.opacity = 1.0 - double.parse(parts[1]);
+        case 'map_Kd':
+          // Options (-s, -o, ...) precede the file name; take the
+          // last token as the path.
+          if (parts.length > 1) current?.diffuseMap = parts.last;
+        default:
+          break;
+      }
+    }
+    return materials;
   }
 
   /// Ear-clipping triangulation of a simple polygon (possibly

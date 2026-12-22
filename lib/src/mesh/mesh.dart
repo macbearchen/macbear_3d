@@ -157,11 +157,7 @@ class M3Mesh {
     final ext = path.split('.').last.toLowerCase().split('?').first;
 
     if (ext == 'obj') {
-      // OBJ is a text-based format, decode as UTF-8
-      final bytes = buffer.asUint8List();
-      final geom = M3ObjLoader.parse(utf8.decode(bytes), path);
-      final mtr = M3Material();
-      return M3Mesh(geom, material: mtr);
+      return _meshFromObj(utf8.decode(buffer.asUint8List()), path);
     } else if (ext == 'gltf' || ext == 'glb') {
       // glTF/GLB are parsed as JSON or binary documents
       final doc = await M3GltfLoader.loadFromBytes(buffer.asUint8List(), path);
@@ -169,6 +165,63 @@ class M3Mesh {
     } else {
       throw UnsupportedError('Unsupported format: $ext');
     }
+  }
+
+  /// OBJ with `mtllib`/`usemtl`: one submesh per face group, MTL
+  /// materials applied (Kd/Ks/Ke/Ns/d/map_Kd). A missing MTL or
+  /// texture logs a warning and falls back to defaults rather
+  /// than failing the whole model.
+  static Future<M3Mesh> _meshFromObj(String text, String path) async {
+    final data = M3ObjLoader.parseData(text, path);
+    String resolve(String relative) {
+      final slash = path.lastIndexOf('/');
+      return slash < 0 ? relative : '${path.substring(0, slash + 1)}$relative';
+    }
+
+    final mtl = <String, M3MtlMaterial>{};
+    for (final lib in data.materialLibraries) {
+      try {
+        final bytes = await M3ResourceManager.loadBuffer(resolve(lib));
+        mtl.addAll(M3ObjLoader.parseMtlData(utf8.decode(bytes.asUint8List()), lib));
+      } catch (e) {
+        M3Log.w('M3Mesh', 'OBJ mtllib "$lib" not loaded ($e); using default materials');
+      }
+    }
+
+    final mesh = M3Mesh(null);
+    final groups = data.groups.isEmpty
+        ? [M3ObjGroup(null, null, data.indices)]
+        : data.groups;
+    for (final group in groups) {
+      final geom = M3ObjGeom(data.vertices, data.normals, data.uvs, group.indices);
+      geom.name = group.name ?? path;
+      final mtr = M3Material();
+      final def = group.materialName == null ? null : mtl[group.materialName];
+      if (def != null) {
+        if (def.diffuse != null) {
+          mtr.diffuse.setValues(def.diffuse![0], def.diffuse![1], def.diffuse![2], def.opacity);
+        } else {
+          mtr.diffuse.w = def.opacity;
+        }
+        if (def.opacity < 1.0) mtr.alphaMode = M3AlphaMode.blend;
+        if (def.specular != null) {
+          mtr.specular.setValues(def.specular![0], def.specular![1], def.specular![2]);
+        }
+        if (def.emissive != null) {
+          mtr.emissive.setValues(def.emissive![0], def.emissive![1], def.emissive![2]);
+        }
+        if (def.shininess != null) mtr.shininess = def.shininess!.clamp(1, 128).toDouble();
+        if (def.diffuseMap != null) {
+          try {
+            mtr.diffuseTexture = await M3Texture.fromPath(resolve(def.diffuseMap!), isSrgb: true);
+          } catch (e) {
+            M3Log.w('M3Mesh', 'OBJ map_Kd "${def.diffuseMap}" not loaded ($e)');
+          }
+        }
+      }
+      mesh.subMeshes.add(M3SubMesh(geom, material: mtr));
+    }
+    return mesh;
   }
 
   /// Internal helper to construct an [M3Mesh] from a parsed [GltfDocument].

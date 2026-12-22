@@ -111,4 +111,46 @@ f 1 2 3
       expect(data.indices, [0, 1, 2]);
     });
   });
+
+  group('mtllib/usemtl groups', () {
+    test('faces split by usemtl, mtllib recorded', () {
+      final data = M3ObjLoader.parseData('''
+mtllib mats.mtl
+v 0 0 0
+v 1 0 0
+v 0 1 0
+v 2 0 0
+v 3 0 0
+v 2 1 0
+usemtl red
+f 1 2 3
+usemtl blue
+f 4 5 6
+''', 'two.obj');
+      expect(data.materialLibraries, ['mats.mtl']);
+      expect(data.groups.length, 2);
+      expect(data.groups[0].materialName, 'red');
+      expect(data.groups[1].materialName, 'blue');
+      expect(data.groups[0].indices.length, 3);
+      expect(data.indices.length, 6);
+    });
+
+    test('MTL parses Kd/Ks/Ns/d/map_Kd and Tr', () {
+      final mtl = M3ObjLoader.parseMtlData('''
+newmtl red
+Kd 1 0 0
+Ks 0.5 0.5 0.5
+Ns 64
+d 0.5
+map_Kd textures/red.png
+newmtl ghost
+Tr 0.25
+''', 'mats.mtl');
+      expect(mtl['red']!.diffuse, [1, 0, 0]);
+      expect(mtl['red']!.shininess, 64);
+      expect(mtl['red']!.opacity, 0.5);
+      expect(mtl['red']!.diffuseMap, 'textures/red.png');
+      expect(mtl['ghost']!.opacity, 0.75);
+    });
+  });
 }
