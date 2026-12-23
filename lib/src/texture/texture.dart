@@ -465,6 +465,7 @@ class M3Texture {
       ..texH = ktxH;
 
     final gl = tex.gl;
+    tex.bind(); // ensure lazy GL texture is created and bound before texStorage2D
     // A) immutable: storage already allocated, just sub-upload the data
     gl.texStorage2D(target, ktxInfo.mipCount, ktxInfo.glFormat, ktxW, ktxH);
     for (int level = 0; level < ktxInfo.levelData.length; level++) {
