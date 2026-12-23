@@ -38,7 +38,19 @@ class _LazyProgram<T extends M3Program> {
     _compiled = null;
     _factory = factory;
   }
-  T get value => _compiled ??= _factory!();
+  T get value => _compiled ??= _compile();
+  T _compile() {
+    final prog = _factory!();
+    // Attach active scene lights on first compile so a variant compiled
+    // mid-frame (after attachAllProgramsLights) is still lit on frame 1.
+    if (prog is M3ProgramLighting) {
+      final scene = M3AppEngine.instance.activeScene;
+      if (scene != null) {
+        prog.attachSceneLights(scene);
+      }
+    }
+    return prog;
+  }
   T? get compiled => _compiled;
   void dispose() {
     _compiled?.dispose();
@@ -101,10 +113,8 @@ class M3ProgramManager {
   final _lazy_programShadowNormalmapMasked = _LazyProgram<M3ProgramShadow>();
   M3ProgramShadow get programShadowNormalmapMasked => _lazy_programShadowNormalmapMasked.value;
 
-  /// All currently initialized lighting programs
-  /// Only already-compiled programs: callers attach scene lights
-  /// per frame, so a variant compiled later is attached next frame
-  /// without forcing every variant to compile up front.
+  /// All currently compiled lighting programs.
+  /// Uncompiled variants attach active scene lights upon first compile.
   Iterable<M3ProgramLighting> get lightingPrograms => [
     _lazy_programTexture.compiled,
     _lazy_programTextureNormalmap.compiled,
@@ -196,8 +206,6 @@ class M3ProgramManager {
     }
     return strShadowFS;
   }
-
-  bool _isLightingInitialized = false;
 
   void setLightingProgram(M3ShaderOptions options) {
 
@@ -299,7 +307,6 @@ class M3ProgramManager {
     }
 
     _setWaterProgram(options);
-    _isLightingInitialized = true;
   }
 
   void _setWaterProgram(M3ShaderOptions options) {
