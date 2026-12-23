@@ -391,10 +391,10 @@ packages:
     dependency: "direct main"
     description:
       name: rapier_physics
-      sha256: ac6c3ba92a07f9ab273ba5c0e7aa33c46bfd0273470cf90569339afcd1cbc93f
+      sha256: "19bc116bac0725b39e31bb7d105520954c1b431711ec9b00f6ab6f54981f145e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.8.0"
   sky_engine:
     dependency: transitive
     description: flutter
