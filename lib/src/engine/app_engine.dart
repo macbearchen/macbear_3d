@@ -205,6 +205,7 @@ class M3AppEngine with ChangeNotifier {
   /// must stay usable as a [ChangeNotifier] after re-init.
   @override
   void dispose() {
+    super.dispose();
     keyboard.stop();
 
     final t = ticker;
