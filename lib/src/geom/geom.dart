@@ -48,7 +48,8 @@ class _M3Indices {
   final int _primitiveType;
   int _count = 0; // element count
   int _indexType = WebGL.UNSIGNED_SHORT; // or WebGL.UNSIGNED_INT for 32 bits index
-  late Buffer _indexBuffer;
+  Buffer? _indexBuffer;
+  dynamic _pendingIndices;
 
   _M3Indices(this._primitiveType, TypedData indices) {
     dynamic idxList;
@@ -64,10 +65,7 @@ class _M3Indices {
       throw ArgumentError('indices must be Uint16List or Uint32List');
     }
 
-    // buffers for indices
-    _indexBuffer = gl.createBuffer();
-    gl.bindBuffer(WebGL.ELEMENT_ARRAY_BUFFER, _indexBuffer);
-    gl.bufferData(WebGL.ELEMENT_ARRAY_BUFFER, idxList, WebGL.STATIC_DRAW);
+    _pendingIndices = idxList;
   }
 
   int get primitiveCount {
@@ -89,6 +87,12 @@ class _M3Indices {
 
   /// Draws the indexed geometry using the current rendering context.
   void draw({int instanceCount = 1}) {
+    if (_indexBuffer == null) {
+      _indexBuffer = gl.createBuffer();
+      gl.bindBuffer(WebGL.ELEMENT_ARRAY_BUFFER, _indexBuffer);
+      gl.bufferData(WebGL.ELEMENT_ARRAY_BUFFER, _pendingIndices, WebGL.STATIC_DRAW);
+      _pendingIndices = null;
+    }
     gl.bindBuffer(WebGL.ELEMENT_ARRAY_BUFFER, _indexBuffer);
     if (instanceCount == 1) {
       gl.drawElements(_primitiveType, _count, _indexType, 0);
@@ -99,7 +103,9 @@ class _M3Indices {
 
   /// Releases GPU resources associated with this index buffer.
   void dispose() {
-    gl.deleteBuffer(_indexBuffer);
+    if (_indexBuffer != null) gl.deleteBuffer(_indexBuffer!);
+    _indexBuffer = null;
+    _pendingIndices = null;
   }
 }
 
@@ -204,7 +210,11 @@ abstract class M3Geom {
     }
   }
 
-  // buffers for vertices, normals after init
+  bool _pendingUpload = false;
+
+  /// Finalizes geometry: bounds computed on CPU now; GL upload is
+  /// deferred to first draw so constructing geometry needs no GL
+  /// context (unit tests, pre-init loading).
   void _createVBO() {
     if (_vertices == null) {
       return;
@@ -225,6 +235,13 @@ abstract class M3Geom {
       localBounding.sphere.radius = localBounding.aabb.min.distanceTo(localBounding.aabb.max) * 0.5;
     }
 
+    _pendingUpload = true;
+  }
+
+  void _ensureUploaded() {
+    if (!_pendingUpload) return;
+    _pendingUpload = false;
+    if (_vertices == null) return;
     _vertexBuffer = gl.createBuffer();
     gl.bindBuffer(WebGL.ARRAY_BUFFER, _vertexBuffer);
     gl.bufferData(WebGL.ARRAY_BUFFER, toF32List(_vertices!.buffer), WebGL.STATIC_DRAW);
@@ -571,6 +588,7 @@ abstract class M3Geom {
   }
 
   void setInstanceBuffer(BindFunc bindAttributes, {int instanceOffset = 0}) {
+    _ensureUploaded();
     // If VAO is used, bind instance attributes into the VAO (3 vec4: locations 7..9)
     if (_vao != null) {
       gl.bindVertexArray(_vao!);
@@ -602,6 +620,7 @@ abstract class M3Geom {
   /// If [instanceCount] is null, defaults to 1.
   void drawInstanced({int instanceCount = 1, M3FillMode fillMode = .solid}) {
     if (instanceCount <= 0) return;
+    _ensureUploaded();
 
     if (_vao != null) {
       gl.bindVertexArray(_vao!);
