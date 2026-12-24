@@ -401,8 +401,8 @@ class M3Program {
     _maxBonesAuto = maxVertexUniformVectors >= vertexUniformVectorsWorstCase(64)
         ? 64
         : maxVertexUniformVectors >= vertexUniformVectorsWorstCase(48)
-            ? 48
-            : 32;
+        ? 48
+        : 32;
     return maxBones;
   }
 

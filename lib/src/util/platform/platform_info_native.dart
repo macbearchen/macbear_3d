@@ -224,9 +224,7 @@ GLGetIntegervDart? _resolveGlGetIntegerv() {
     _glGetIntegervResolved = true;
     try {
       final glesLib = _loadGLESv2Lib();
-      _glGetIntegerv = glesLib
-          ?.lookup<NativeFunction<GLGetIntegervC>>('glGetIntegerv')
-          .asFunction<GLGetIntegervDart>();
+      _glGetIntegerv = glesLib?.lookup<NativeFunction<GLGetIntegervC>>('glGetIntegerv').asFunction<GLGetIntegervDart>();
     } catch (e) {
       M3Log.e('PlatformInfo', 'glGetIntegerv unavailable: $e');
       _glGetIntegerv = null;

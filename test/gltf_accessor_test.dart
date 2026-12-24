@@ -133,11 +133,7 @@ void main() {
     test('sparse without bufferView starts from zeros', () {
       final sparseIdx = Uint16List.fromList([1]);
       final sparseVal = Float32List.fromList([7, 8, 9]);
-      final buffer = Uint8List.fromList([
-        ...sparseIdx.buffer.asUint8List(),
-        0, 0,
-        ...sparseVal.buffer.asUint8List(),
-      ]);
+      final buffer = Uint8List.fromList([...sparseIdx.buffer.asUint8List(), 0, 0, ...sparseVal.buffer.asUint8List()]);
       final gltf = _gltf(
         [
           {'buffer': 0, 'byteOffset': 0, 'byteLength': 2},
@@ -170,10 +166,7 @@ void main() {
           {'bufferView': 0, 'componentType': 5126, 'count': 1, 'type': 'VEC3'},
         ],
       );
-      expect(
-        GltfAccessor.getFloatList(gltf, [wrong.buffer.asUint8List(), right.buffer.asUint8List()], 0),
-        [1, 2, 3],
-      );
+      expect(GltfAccessor.getFloatList(gltf, [wrong.buffer.asUint8List(), right.buffer.asUint8List()], 0), [1, 2, 3]);
     });
 
     test('missing buffer throws FormatException, not RangeError', () {
@@ -278,8 +271,7 @@ void main() {
           {'bufferView': 0, 'componentType': 5123, 'count': 1, 'type': 'MAT3'},
         ],
       );
-      expect(GltfAccessor.getFloatList(gltf, [data.buffer.asUint8List()], 0),
-          [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(GltfAccessor.getFloatList(gltf, [data.buffer.asUint8List()], 0), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
 
     test('MAT2 UNSIGNED_BYTE column padding (2 -> 4 bytes/col)', () {

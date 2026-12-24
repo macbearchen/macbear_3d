@@ -91,7 +91,9 @@ void main() {
     });
 
     test('cubemap: faceCount 6, faces split in order', () {
-      final level0 = [for (int f = 0; f < 6; f++) ...[f, f]];
+      final level0 = [
+        for (int f = 0; f < 6; f++) ...[f, f],
+      ];
       final info = KtxInfo.parseBytes(_ktx2(faceCount: 6, levels: [level0]));
       expect(info.isCubemap, isTrue);
       expect(info.faceCount, 6);

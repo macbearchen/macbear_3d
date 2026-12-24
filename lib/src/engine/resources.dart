@@ -65,7 +65,8 @@ class M3Resources {
   static M3Geom? _debugSphere;
   static M3Geom get debugSphere => _debugSphere ??= M3DebugSphereGeom(radius: 1.0);
   static M3Geom? _debugSpotLight;
-  static M3Geom get debugSpotLight => _debugSpotLight ??= M3CylinderGeom(topRadius: 0.0, bottomRadius: 0.6, radiusSegments: 10, height: 1.0);
+  static M3Geom get debugSpotLight =>
+      _debugSpotLight ??= M3CylinderGeom(topRadius: 0.0, bottomRadius: 0.6, radiusSegments: 10, height: 1.0);
   static M3Geom? _debugView;
   static M3Geom get debugView => _debugView ??= M3PlaneGeom(1.8, 1.8, widthSegments: 6, heightSegments: 4);
 
@@ -173,8 +174,16 @@ class M3Resources {
   /// terminal).
   static void dispose() {
     for (final tex in [
-      _texWhite, _texBlack, _texRed, _texGreen, _texBlue, _texOrange,
-      _texPurple, _texYellow, _texDefaultNormal, _texDefaultCubemap,
+      _texWhite,
+      _texBlack,
+      _texRed,
+      _texGreen,
+      _texBlue,
+      _texOrange,
+      _texPurple,
+      _texYellow,
+      _texDefaultNormal,
+      _texDefaultCubemap,
       _texDefaultORM,
     ]) {
       tex?.dispose();
@@ -183,9 +192,18 @@ class M3Resources {
     _texOrange = _texPurple = _texYellow = null;
     _texDefaultNormal = _texDefaultCubemap = _texDefaultORM = null;
     for (final geom in [
-      _debugAxis, _debugDot, _debugFrustum, _debugPointLight, _debugSphere,
-      _debugSpotLight, _debugView, _unitCube, _unitCylinder, _unitBone,
-      _unitOctahedral, _unitSphere,
+      _debugAxis,
+      _debugDot,
+      _debugFrustum,
+      _debugPointLight,
+      _debugSphere,
+      _debugSpotLight,
+      _debugView,
+      _unitCube,
+      _unitCylinder,
+      _unitBone,
+      _unitOctahedral,
+      _unitSphere,
     ]) {
       geom?.dispose();
     }

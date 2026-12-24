@@ -132,6 +132,54 @@ class M3Mesh {
     }
   }
 
+  /// Creates an [M3Mesh] from [text] with one [M3SubMesh] (and [M3TextGeom]) per character.
+  ///
+  /// Each character's geometry is positioned via [M3SubMesh.localMatrix] using
+  /// the font's advance width, and all submeshes share [material] (or a default
+  /// material if omitted). Repeated characters share the same [M3TextGeom] instance.
+  static M3Mesh fromText(
+    String text,
+    M3TrueTypeParser parser, {
+    double size = 1.0,
+    double depth = 0.2,
+    int curveSubdivisions = 3,
+    double creaseAngle = 40.0,
+    M3Material? material,
+  }) {
+    final mesh = M3Mesh(null)..name = text;
+    final sharedMtr = material ?? M3Material();
+    final geomCache = <int, M3TextGeom>{};
+    double cursorX = 0.0;
+
+    for (int i = 0; i < text.length; i++) {
+      final charCode = text.codeUnitAt(i);
+      final glyphIndex = parser.getGlyphIndex(charCode);
+      final advance = parser.getAdvanceWidth(glyphIndex) * size;
+
+      if (charCode != 32) {
+        final geom = geomCache.putIfAbsent(
+          charCode,
+          () => M3TextGeom(
+            text[i],
+            parser,
+            size: size,
+            depth: depth,
+            curveSubdivisions: curveSubdivisions,
+            creaseAngle: creaseAngle,
+          ),
+        );
+        if (geom.vertexCount > 0) {
+          final sub = M3SubMesh(geom, material: sharedMtr)..localMatrix = Matrix4.translationValues(cursorX, 0.0, 0.0);
+          mesh.subMeshes.add(sub);
+        }
+      }
+
+      cursorX += advance;
+    }
+
+    return mesh;
+  }
+
   /// Primary material for single-material meshes.
   M3Material? get material => subMeshes.isNotEmpty ? subMeshes[0].mtr : null;
   set material(M3Material? value) {
@@ -189,9 +237,7 @@ class M3Mesh {
     }
 
     final mesh = M3Mesh(null);
-    final groups = data.groups.isEmpty
-        ? [M3ObjGroup(null, null, data.indices)]
-        : data.groups;
+    final groups = data.groups.isEmpty ? [M3ObjGroup(null, null, data.indices)] : data.groups;
     for (final group in groups) {
       final geom = M3ObjGeom(data.vertices, data.normals, data.uvs, group.indices);
       geom.name = group.name ?? path;
@@ -322,7 +368,11 @@ class M3Mesh {
     // 4. Initialize Animator
     if (doc.animations.isNotEmpty) {
       final nodeMap = {for (int i = 0; i < doc.nodes.length; i++) i: doc.nodes[i]};
-      mesh.animator = M3Animator((doc.animations as List).cast<GltfAnimation>(), nodeMap.cast<int, GltfNode>(), rootIndices: roots);
+      mesh.animator = M3Animator(
+        (doc.animations as List).cast<GltfAnimation>(),
+        nodeMap.cast<int, GltfNode>(),
+        rootIndices: roots,
+      );
     }
 
     return mesh;
@@ -378,7 +428,12 @@ class M3Mesh {
 
     if (animator != null && clonedNodes != null) {
       final clonedNodeMap = {for (int i = 0; i < clonedNodes.length; i++) i: clonedNodes[i]};
-      clonedMesh.animator = M3Animator(animator!.animations, clonedNodeMap, allNodes: clonedNodes, rootIndices: sceneRoots);
+      clonedMesh.animator = M3Animator(
+        animator!.animations,
+        clonedNodeMap,
+        allNodes: clonedNodes,
+        rootIndices: sceneRoots,
+      );
       clonedMesh.animator!.copyStateFrom(animator!);
     }
 

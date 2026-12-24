@@ -2,30 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macbear_3d/src/gltf/gltf_document.dart';
 
 Map<String, dynamic> _doc({bool withScenes = true}) => {
-      'nodes': [
-        {'name': 'charA', 'mesh': 0, 'skin': 0},
-        {'name': 'charB', 'mesh': 0, 'skin': 1},
-        {'name': 'orphan'},
-      ],
-      'meshes': [
-        {'primitives': []},
-      ],
-      'skins': [
-        {'joints': [0]},
-        {'joints': [1]},
-      ],
-      if (withScenes) ...{
-        'scenes': [
-          {
-            'nodes': [0]
-          },
-          {
-            'nodes': [1]
-          },
-        ],
-        'scene': 1,
+  'nodes': [
+    {'name': 'charA', 'mesh': 0, 'skin': 0},
+    {'name': 'charB', 'mesh': 0, 'skin': 1},
+    {'name': 'orphan'},
+  ],
+  'meshes': [
+    {'primitives': []},
+  ],
+  'skins': [
+    {
+      'joints': [0],
+    },
+    {
+      'joints': [1],
+    },
+  ],
+  if (withScenes) ...{
+    'scenes': [
+      {
+        'nodes': [0],
       },
-    };
+      {
+        'nodes': [1],
+      },
+    ],
+    'scene': 1,
+  },
+};
 
 void main() {
   group('GltfDocument scenes', () {

@@ -11,8 +11,7 @@ class M3PixelDiff {
 
   /// Pass when at most [maxFraction] of pixels differ by more than
   /// [channelTolerance] in any channel (GPU/driver noise allowance).
-  bool passes({double maxFraction = 0.001, int channelTolerance = 8}) =>
-      differingFraction <= maxFraction;
+  bool passes({double maxFraction = 0.001, int channelTolerance = 8}) => differingFraction <= maxFraction;
 }
 
 /// Compares two same-sized RGBA buffers.

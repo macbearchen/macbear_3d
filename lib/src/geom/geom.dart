@@ -452,7 +452,6 @@ abstract class M3Geom {
   }
 
   void _buildEdgeIndices(List<int> indices) {
-
     final Set<int> edges = {};
     final List<int> lineIndices = [];
 

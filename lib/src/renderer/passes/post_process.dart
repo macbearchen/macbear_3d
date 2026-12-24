@@ -19,15 +19,19 @@ class M3PostProcess {
 
   // post processing programs
   static M3Program? _programFullscreen;
-  static M3Program get programFullscreen => _programFullscreen ??= M3Program(Fullscreen_vert, Fullscreen_frag + Tonemap_glsl)..name = 'Fullscreen';
+  static M3Program get programFullscreen =>
+      _programFullscreen ??= M3Program(Fullscreen_vert, Fullscreen_frag + Tonemap_glsl)..name = 'Fullscreen';
   static M3Program? _programSceneDepth;
-  static M3Program get programSceneDepth => _programSceneDepth ??= M3Program(Fullscreen_vert, SceneDepth_frag)..name = 'SceneDepth';
+  static M3Program get programSceneDepth =>
+      _programSceneDepth ??= M3Program(Fullscreen_vert, SceneDepth_frag)..name = 'SceneDepth';
   static M3Program? _programBrightPass;
-  static M3Program get programBrightPass => _programBrightPass ??= M3Program(Fullscreen_vert, BrightPass_frag)..name = 'BrightPass';
+  static M3Program get programBrightPass =>
+      _programBrightPass ??= M3Program(Fullscreen_vert, BrightPass_frag)..name = 'BrightPass';
   static M3Program? _programBlur;
   static M3Program get programBlur => _programBlur ??= M3Program(Fullscreen_vert, Blur_frag)..name = 'Blur';
   static M3Program? _programComposite;
-  static M3Program get programComposite => _programComposite ??= M3Program(Fullscreen_vert, Composite_frag + Tonemap_glsl)..name = 'Composite';
+  static M3Program get programComposite =>
+      _programComposite ??= M3Program(Fullscreen_vert, Composite_frag + Tonemap_glsl)..name = 'Composite';
   static M3Program? _programFxaa;
   static M3Program get programFxaa => _programFxaa ??= M3Program(Fullscreen_vert, FXAA_frag)..name = 'FXAA';
   static M3Program? _programDof;

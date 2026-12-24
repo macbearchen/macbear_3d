@@ -15,9 +15,7 @@ class M3GltfLoader {
   /// rendered correctly (e.g. Draco/meshopt-compressed geometry would
   /// decode as garbage), so loading fails fast instead. Keep this in
   /// sync when adding extension support.
-  static const Set<String> supportedExtensions = {
-    'KHR_materials_emissive_strength',
-  };
+  static const Set<String> supportedExtensions = {'KHR_materials_emissive_strength'};
 
   /// Throws a [FormatException] if [json] requires an extension that
   /// is not in [supportedExtensions].

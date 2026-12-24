@@ -94,8 +94,7 @@ class M3Framebuffer {
   }
 
   /// True when the FBO is complete and renderable.
-  bool get isComplete =>
-      gl.checkFramebufferStatus(WebGL.FRAMEBUFFER) == WebGL.FRAMEBUFFER_COMPLETE;
+  bool get isComplete => gl.checkFramebufferStatus(WebGL.FRAMEBUFFER) == WebGL.FRAMEBUFFER_COMPLETE;
 
   void _checkStatus() {
     final status = gl.checkFramebufferStatus(WebGL.FRAMEBUFFER);

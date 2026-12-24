@@ -111,7 +111,14 @@ class M3Animator {
     }
 
     _prevPoseSnapshot = isFading
-        ? {for (final entry in nodes.entries) entry.key: _NodeTransform(entry.value.translation.clone(), entry.value.rotation.clone(), entry.value.scale.clone())}
+        ? {
+            for (final entry in nodes.entries)
+              entry.key: _NodeTransform(
+                entry.value.translation.clone(),
+                entry.value.rotation.clone(),
+                entry.value.scale.clone(),
+              ),
+          }
         : null;
     _prevAnimationIndex = _currentAnimationIndex;
     _prevTime = _currentTime;

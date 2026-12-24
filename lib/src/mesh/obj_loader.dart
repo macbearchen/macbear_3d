@@ -97,6 +97,7 @@ class M3ObjLoader {
       groups.add(M3ObjGroup(groupName, materialName, groupIndices));
       groupIndices = <int>[];
     }
+
     final finalVertices = <double>[];
     final finalNormals = <double>[];
     final finalUvs = <double>[];
@@ -111,9 +112,7 @@ class M3ObjLoader {
       // Negative indices are relative to the most recent element.
       final index = raw > 0 ? raw - 1 : count + raw;
       if (index < 0 || index >= count) {
-        throw FormatException(
-          'OBJ "$name" line $lineNo: $kind index $raw out of range ($count defined).',
-        );
+        throw FormatException('OBJ "$name" line $lineNo: $kind index $raw out of range ($count defined).');
       }
       return index;
     }
@@ -121,9 +120,7 @@ class M3ObjLoader {
     int processVertex(String vertexData, int lineNo) {
       final parts = vertexData.split('/');
       final vIndex = resolveIndex(parts[0], vertices.length, 'vertex', lineNo);
-      final vtIndex = parts.length > 1 && parts[1].isNotEmpty
-          ? resolveIndex(parts[1], uvs.length, 'uv', lineNo)
-          : -1;
+      final vtIndex = parts.length > 1 && parts[1].isNotEmpty ? resolveIndex(parts[1], uvs.length, 'uv', lineNo) : -1;
       final vnIndex = parts.length > 2 && parts[2].isNotEmpty
           ? resolveIndex(parts[2], normals.length, 'normal', lineNo)
           : -1;
@@ -175,28 +172,21 @@ class M3ObjLoader {
           if (parts.length < 4) {
             throw FormatException('OBJ "$name" line $lineNo: vertex needs 3 coordinates.');
           }
-          vertices.add(Vector3(
-            parseDouble(parts[1], lineNo),
-            parseDouble(parts[2], lineNo),
-            parseDouble(parts[3], lineNo),
-          ));
+          vertices.add(
+            Vector3(parseDouble(parts[1], lineNo), parseDouble(parts[2], lineNo), parseDouble(parts[3], lineNo)),
+          );
         case 'vn':
           if (parts.length < 4) {
             throw FormatException('OBJ "$name" line $lineNo: normal needs 3 components.');
           }
-          normals.add(Vector3(
-            parseDouble(parts[1], lineNo),
-            parseDouble(parts[2], lineNo),
-            parseDouble(parts[3], lineNo),
-          ));
+          normals.add(
+            Vector3(parseDouble(parts[1], lineNo), parseDouble(parts[2], lineNo), parseDouble(parts[3], lineNo)),
+          );
         case 'vt':
           if (parts.length < 2) {
             throw FormatException('OBJ "$name" line $lineNo: uv needs at least 1 component.');
           }
-          uvs.add(Vector2(
-            parseDouble(parts[1], lineNo),
-            parts.length > 2 ? parseDouble(parts[2], lineNo) : 0,
-          ));
+          uvs.add(Vector2(parseDouble(parts[1], lineNo), parts.length > 2 ? parseDouble(parts[2], lineNo) : 0));
         case 'f':
           if (parts.length < 4) {
             throw FormatException('OBJ "$name" line $lineNo: face needs at least 3 vertices.');
@@ -286,11 +276,7 @@ class M3ObjLoader {
   static List<int> _triangulate(List<int> face, List<double> positions) {
     if (face.length == 3) return List.of(face);
 
-    Vector3 pos(int index) => Vector3(
-          positions[index * 3],
-          positions[index * 3 + 1],
-          positions[index * 3 + 2],
-        );
+    Vector3 pos(int index) => Vector3(positions[index * 3], positions[index * 3 + 1], positions[index * 3 + 2]);
 
     // Polygon normal (Newell) picks the projection plane.
     final normal = Vector3.zero();
@@ -304,10 +290,10 @@ class M3ObjLoader {
     final absNormal = [normal.x.abs(), normal.y.abs(), normal.z.abs()];
     final dropAxis = absNormal.indexOf(absNormal.reduce((a, b) => a > b ? a : b));
     Vector2 project(Vector3 p) => switch (dropAxis) {
-          0 => Vector2(p.y, p.z),
-          1 => Vector2(p.z, p.x),
-          _ => Vector2(p.x, p.y),
-        };
+      0 => Vector2(p.y, p.z),
+      1 => Vector2(p.z, p.x),
+      _ => Vector2(p.x, p.y),
+    };
     final points = [for (final index in face) project(pos(index))];
     var area2 = 0.0;
     for (int i = 0; i < points.length; i++) {
@@ -317,8 +303,7 @@ class M3ObjLoader {
     }
     final orientation = area2 >= 0 ? 1.0 : -1.0;
 
-    double cross(Vector2 a, Vector2 b, Vector2 c) =>
-        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    double cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
     bool pointInTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c) {
       final d1 = cross(a, b, p) * orientation;

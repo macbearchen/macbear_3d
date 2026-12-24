@@ -77,15 +77,16 @@ class M3RenderTarget {
   M3Framebuffer _createWithFallback(int width, int height) {
     final chain = _fallbacks[_colorFormat] ?? [_colorFormat];
     for (final format in chain) {
-      final fb = M3Framebuffer(width, height)
-        ..createColorTexture(mipmaps: _useMipmaps, format: format);
+      final fb = M3Framebuffer(width, height)..createColorTexture(mipmaps: _useMipmaps, format: format);
       _framebuffer = fb;
       _attachDepth();
       if (fb.isComplete) {
         if (format != _colorFormat) {
-          M3Log.w('RenderTarget',
-              'format 0x${_colorFormat.toRadixString(16)} not renderable, '
-              'using 0x${format.toRadixString(16)}');
+          M3Log.w(
+            'RenderTarget',
+            'format 0x${_colorFormat.toRadixString(16)} not renderable, '
+                'using 0x${format.toRadixString(16)}',
+          );
         }
         return fb;
       }
@@ -93,8 +94,7 @@ class M3RenderTarget {
     }
     // Last resort already tried; recreate so callers have an object
     // and the incomplete status is logged by _checkStatus.
-    final fb = M3Framebuffer(width, height)
-      ..createColorTexture(mipmaps: _useMipmaps, format: WebGL.RGBA8);
+    final fb = M3Framebuffer(width, height)..createColorTexture(mipmaps: _useMipmaps, format: WebGL.RGBA8);
     _framebuffer = fb;
     _attachDepth();
     return fb;

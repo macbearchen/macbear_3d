@@ -99,7 +99,12 @@ class GltfAccessor {
     final componentCount = _getComponentCount(type);
     // glTF column padding: MAT2/MAT3 columns are padded to a
     // multiple of 4 bytes (e.g. MAT3 of SHORT: 6 -> 8 bytes/col).
-    final columns = switch (type) { 'MAT2' => 2, 'MAT3' => 3, 'MAT4' => 4, _ => 1 };
+    final columns = switch (type) {
+      'MAT2' => 2,
+      'MAT3' => 3,
+      'MAT4' => 4,
+      _ => 1,
+    };
     final rows = componentCount ~/ columns;
     final compSize = _componentSize(componentType);
     final columnBytes = columns == 1 ? rows * compSize : ((rows * compSize + 3) ~/ 4) * 4;
@@ -194,11 +199,21 @@ class GltfAccessor {
     final indicesDef = sparse['indices'] as Map<String, dynamic>;
     final indicesType = indicesDef['componentType'] as int;
     if (indicesType != UNSIGNED_BYTE && indicesType != UNSIGNED_SHORT && indicesType != UNSIGNED_INT) {
-      throw FormatException('glTF accessor $accessorIndex sparse indices componentType $indicesType is not unsigned integer.');
+      throw FormatException(
+        'glTF accessor $accessorIndex sparse indices componentType $indicesType is not unsigned integer.',
+      );
     }
     final indices = _readSparseBlock(gltf, buffers, accessorIndex, indicesDef, sparseCount, 1, indicesType);
     final valuesDef = sparse['values'] as Map<String, dynamic>;
-    final values = _readSparseBlock(gltf, buffers, accessorIndex, valuesDef, sparseCount, componentCount, componentType);
+    final values = _readSparseBlock(
+      gltf,
+      buffers,
+      accessorIndex,
+      valuesDef,
+      sparseCount,
+      componentCount,
+      componentType,
+    );
 
     for (int i = 0; i < sparseCount; i++) {
       final target = indices[i].toInt();
@@ -228,7 +243,13 @@ class GltfAccessor {
       'byteOffset': def['byteOffset'] ?? 0,
       'componentType': componentType,
       'count': count,
-      'type': switch (componentCount) { 1 => 'SCALAR', 2 => 'VEC2', 3 => 'VEC3', 4 => 'VEC4', _ => throw FormatException('glTF sparse accessor with $componentCount components is not supported.') },
+      'type': switch (componentCount) {
+        1 => 'SCALAR',
+        2 => 'VEC2',
+        3 => 'VEC3',
+        4 => 'VEC4',
+        _ => throw FormatException('glTF sparse accessor with $componentCount components is not supported.'),
+      },
     };
     // Sparse blocks are tightly packed by spec; a byteStride on the
     // referenced bufferView must not apply. Temporarily resolve with
@@ -248,11 +269,7 @@ class GltfAccessor {
   /// Core reader: every component as a double, normalization applied
   /// when the accessor declares it. Fast paths in the typed getters
   /// bypass this for tightly-packed data.
-  static List<double> _readDoubles(
-    Map<String, dynamic> gltf,
-    List<Uint8List?> buffers,
-    int accessorIndex,
-  ) {
+  static List<double> _readDoubles(Map<String, dynamic> gltf, List<Uint8List?> buffers, int accessorIndex) {
     final accessors = gltf['accessors'] as List<dynamic>?;
     if (accessors == null || accessorIndex < 0 || accessorIndex >= accessors.length) {
       throw FormatException('glTF accessor $accessorIndex does not exist.');

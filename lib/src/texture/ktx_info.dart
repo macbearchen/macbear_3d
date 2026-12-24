@@ -199,7 +199,9 @@ KtxInfo _parseKtx1(ByteData data) {
     final faceStride = imageSize + ((4 - (imageSize % 4)) % 4);
     final totalSize = faces == 6 ? faceStride * 5 + imageSize : imageSize;
     if (offset + totalSize > full.length) {
-      throw FormatException('KTX1 level $level ($totalSize bytes at $offset) overruns the file (${full.length} bytes).');
+      throw FormatException(
+        'KTX1 level $level ($totalSize bytes at $offset) overruns the file (${full.length} bytes).',
+      );
     }
     if (faces == 6 && faceStride != imageSize) {
       // Strip inter-face padding so faces are tightly concatenated.

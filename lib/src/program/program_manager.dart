@@ -70,62 +70,62 @@ class M3ProgramManager {
   // ------------------------------
   // Programs
   // ------------------------------
-  final _lazy_programSimple = _LazyProgram<M3Program>();
-  M3Program get programSimple => _lazy_programSimple.value;
-  final _lazy_programSkybox = _LazyProgram<M3Program>();
-  M3Program get programSkybox => _lazy_programSkybox.value;
-  final _lazy_programRectangle = _LazyProgram<M3Program>();
-  M3Program get programRectangle => _lazy_programRectangle.value;
-  final _lazy_programMirror = _LazyProgram<M3Program>();
-  M3Program get programMirror => _lazy_programMirror.value;
-  final _lazy_programWater = _LazyProgram<M3ProgramWater>();
-  M3ProgramWater get programWater => _lazy_programWater.value;
-  final _lazy_programWaterCSM = _LazyProgram<M3ProgramWaterCSM>();
-  M3ProgramWaterCSM get programWaterCSM => _lazy_programWaterCSM.value;
-  final _lazy_programSkyboxReflect = _LazyProgram<M3ProgramEye>();
-  M3ProgramEye get programSkyboxReflect => _lazy_programSkyboxReflect.value;
+  final _lazyProgramSimple = _LazyProgram<M3Program>();
+  M3Program get programSimple => _lazyProgramSimple.value;
+  final _lazyProgramSkybox = _LazyProgram<M3Program>();
+  M3Program get programSkybox => _lazyProgramSkybox.value;
+  final _lazyProgramRectangle = _LazyProgram<M3Program>();
+  M3Program get programRectangle => _lazyProgramRectangle.value;
+  final _lazyProgramMirror = _LazyProgram<M3Program>();
+  M3Program get programMirror => _lazyProgramMirror.value;
+  final _lazyProgramWater = _LazyProgram<M3ProgramWater>();
+  M3ProgramWater get programWater => _lazyProgramWater.value;
+  final _lazyProgramWaterCSM = _LazyProgram<M3ProgramWaterCSM>();
+  M3ProgramWaterCSM get programWaterCSM => _lazyProgramWaterCSM.value;
+  final _lazyProgramSkyboxReflect = _LazyProgram<M3ProgramEye>();
+  M3ProgramEye get programSkyboxReflect => _lazyProgramSkyboxReflect.value;
 
   // depth-only masked: skinning + alpha test (for shadow depth pass)
-  final _lazy_programDepth = _LazyProgram<M3Program>();
-  M3Program get programDepth => _lazy_programDepth.value;
-  final _lazy_programDepthMasked = _LazyProgram<M3Program>();
-  M3Program get programDepthMasked => _lazy_programDepthMasked.value;
+  final _lazyProgramDepth = _LazyProgram<M3Program>();
+  M3Program get programDepth => _lazyProgramDepth.value;
+  final _lazyProgramDepthMasked = _LazyProgram<M3Program>();
+  M3Program get programDepthMasked => _lazyProgramDepthMasked.value;
   // with lighting
-  final _lazy_programSimpleLighting = _LazyProgram<M3ProgramLighting>();
-  M3ProgramLighting get programSimpleLighting => _lazy_programSimpleLighting.value;
+  final _lazyProgramSimpleLighting = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programSimpleLighting => _lazyProgramSimpleLighting.value;
 
   // with texture
-  final _lazy_programTexture = _LazyProgram<M3ProgramLighting>();
-  M3ProgramLighting get programTexture => _lazy_programTexture.value;
-  final _lazy_programShadow = _LazyProgram<M3ProgramShadow>();
-  M3ProgramShadow get programShadow => _lazy_programShadow.value;
+  final _lazyProgramTexture = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTexture => _lazyProgramTexture.value;
+  final _lazyProgramShadow = _LazyProgram<M3ProgramShadow>();
+  M3ProgramShadow get programShadow => _lazyProgramShadow.value;
   // with texture and normal map
-  final _lazy_programTextureNormalmap = _LazyProgram<M3ProgramLighting>();
-  M3ProgramLighting get programTextureNormalmap => _lazy_programTextureNormalmap.value;
-  final _lazy_programShadowNormalmap = _LazyProgram<M3ProgramShadow>();
-  M3ProgramShadow get programShadowNormalmap => _lazy_programShadowNormalmap.value;
+  final _lazyProgramTextureNormalmap = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTextureNormalmap => _lazyProgramTextureNormalmap.value;
+  final _lazyProgramShadowNormalmap = _LazyProgram<M3ProgramShadow>();
+  M3ProgramShadow get programShadowNormalmap => _lazyProgramShadowNormalmap.value;
   // with masked (alpha test)
-  final _lazy_programTextureMasked = _LazyProgram<M3ProgramLighting>();
-  M3ProgramLighting get programTextureMasked => _lazy_programTextureMasked.value;
-  final _lazy_programShadowMasked = _LazyProgram<M3ProgramShadow>();
-  M3ProgramShadow get programShadowMasked => _lazy_programShadowMasked.value;
+  final _lazyProgramTextureMasked = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTextureMasked => _lazyProgramTextureMasked.value;
+  final _lazyProgramShadowMasked = _LazyProgram<M3ProgramShadow>();
+  M3ProgramShadow get programShadowMasked => _lazyProgramShadowMasked.value;
   // with masked (alpha test) and normal map
-  final _lazy_programTextureNormalmapMasked = _LazyProgram<M3ProgramLighting>();
-  M3ProgramLighting get programTextureNormalmapMasked => _lazy_programTextureNormalmapMasked.value;
-  final _lazy_programShadowNormalmapMasked = _LazyProgram<M3ProgramShadow>();
-  M3ProgramShadow get programShadowNormalmapMasked => _lazy_programShadowNormalmapMasked.value;
+  final _lazyProgramTextureNormalmapMasked = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTextureNormalmapMasked => _lazyProgramTextureNormalmapMasked.value;
+  final _lazyProgramShadowNormalmapMasked = _LazyProgram<M3ProgramShadow>();
+  M3ProgramShadow get programShadowNormalmapMasked => _lazyProgramShadowNormalmapMasked.value;
 
   /// All currently compiled lighting programs.
   /// Uncompiled variants attach active scene lights upon first compile.
   Iterable<M3ProgramLighting> get lightingPrograms => [
-    _lazy_programTexture.compiled,
-    _lazy_programTextureNormalmap.compiled,
-    _lazy_programShadow.compiled,
-    _lazy_programShadowNormalmap.compiled,
-    _lazy_programTextureMasked.compiled,
-    _lazy_programTextureNormalmapMasked.compiled,
-    _lazy_programShadowMasked.compiled,
-    _lazy_programShadowNormalmapMasked.compiled,
+    _lazyProgramTexture.compiled,
+    _lazyProgramTextureNormalmap.compiled,
+    _lazyProgramShadow.compiled,
+    _lazyProgramShadowNormalmap.compiled,
+    _lazyProgramTextureMasked.compiled,
+    _lazyProgramTextureNormalmapMasked.compiled,
+    _lazyProgramShadowMasked.compiled,
+    _lazyProgramShadowNormalmapMasked.compiled,
   ].whereType<M3ProgramLighting>();
 
   /// Get the lighting program corresponding to the variant key combinations
@@ -164,28 +164,28 @@ class M3ProgramManager {
     } catch (e) {
       M3Log.w('M3ProgramManager', 'uniform-vector query failed ($e); MAX_BONES=${M3Program.maxBones}');
     }
-    _lazy_programSimple.set(() => M3Program(_skinningVS + Simple_vert, Simple_frag));
-    _lazy_programSkybox.set(() => M3Program(Skybox_vert, Skybox_frag));
-    _lazy_programRectangle.set(() => M3Program(Rect_vert, Rect_frag));
-    _lazy_programSkyboxReflect.set(
+    _lazyProgramSimple.set(() => M3Program(_skinningVS + Simple_vert, Simple_frag));
+    _lazyProgramSkybox.set(() => M3Program(Skybox_vert, Skybox_frag));
+    _lazyProgramRectangle.set(() => M3Program(Rect_vert, Rect_frag));
+    _lazyProgramSkyboxReflect.set(
       () =>
           M3ProgramEye(_SkinNormalVS_glsl + SkyboxReflect_vert, Skybox_frag, reflectionType: M3ReflectionType.cubemap),
     );
-    _lazy_programSimpleLighting.set(
+    _lazyProgramSimpleLighting.set(
       () => M3ProgramLighting(_SkinNormalVS_glsl + SimpleLighting_vert, SimpleLighting_frag),
     );
 
     // plane reflection (mirror / water)
     // programMirror = M3Program(Mirror_vert, Mirror_frag);
-    _lazy_programMirror.set(
+    _lazyProgramMirror.set(
       () => M3Program(_skinningVS + Simple_vert, Mirror_frag, reflectionType: M3ReflectionType.planar),
     );
 
     // depth-only masked: skinning + alpha test (for shadow depth pass)
     String vsDepth = _skinningVS + DepthMasked_vert;
     String fsDepth = DepthMasked_frag;
-    _lazy_programDepth.set(() => M3Program(vsDepth, fsDepth)..name = 'Depth');
-    _lazy_programDepthMasked.set(
+    _lazyProgramDepth.set(() => M3Program(vsDepth, fsDepth)..name = 'Depth');
+    _lazyProgramDepthMasked.set(
       () =>
           M3Program('#define ENABLE_ALPHA_TEST \n$vsDepth', '#define ENABLE_ALPHA_TEST \n$fsDepth')
             ..name = 'DepthMasked',
@@ -254,16 +254,16 @@ class M3ProgramManager {
     }
 
     M3Log.i('setLightingProgram', 'prepare lighting');
-    _lazy_programTexture.set(() => M3ProgramLighting(strVert, strFrag));
+    _lazyProgramTexture.set(() => M3ProgramLighting(strVert, strFrag));
     final strFragMasked = "#define ENABLE_ALPHA_TEST \n$strFrag";
-    _lazy_programTextureMasked.set(() => M3ProgramLighting(strVert, strFragMasked));
+    _lazyProgramTextureMasked.set(() => M3ProgramLighting(strVert, strFragMasked));
 
     // NormalMap variant programs
     final String strVertNormalmap = "#define ENABLE_NORMALMAP \n$strVert";
     final String strFragNormalmap = "#define ENABLE_NORMALMAP \n$strFrag";
     final String strFragNormalmapMasked = "#define ENABLE_NORMALMAP \n$strFragMasked";
-    _lazy_programTextureNormalmap.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmap));
-    _lazy_programTextureNormalmapMasked.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmapMasked));
+    _lazyProgramTextureNormalmap.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmap));
+    _lazyProgramTextureNormalmapMasked.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmapMasked));
 
     // PCF: Percentage Closer Filtering
     String strShadowFS = _getShadowFS(options);
@@ -288,18 +288,18 @@ class M3ProgramManager {
       final fsShadowMasked = "#define ENABLE_ALPHA_TEST \n$fsShadow";
       {
         final vs = vsShadow, fs = fsShadow;
-        _lazy_programShadow.set(() => M3ProgramShadowmap(vs, fs));
+        _lazyProgramShadow.set(() => M3ProgramShadowmap(vs, fs));
       }
       {
         final vs = vsShadow;
-        _lazy_programShadowMasked.set(() => M3ProgramShadowmap(vs, fsShadowMasked));
+        _lazyProgramShadowMasked.set(() => M3ProgramShadowmap(vs, fsShadowMasked));
       }
 
       String vsShadowNormalmap = "#define ENABLE_NORMALMAP \n$vsShadow";
       String fsShadowNormalmap = "#define ENABLE_NORMALMAP \n$fsShadow";
-      _lazy_programShadowNormalmap.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmap));
+      _lazyProgramShadowNormalmap.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmap));
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
-      _lazy_programShadowNormalmapMasked.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmapMasked));
+      _lazyProgramShadowNormalmapMasked.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmapMasked));
     } else {
       M3Log.i('setLightingProgram', 'prepare shadow CSM (count=${options.csmCount})');
       final String csmDefine = options.csmOnFS ? "#define ENABLE_SHADOW_CSM_FS \n" : "#define ENABLE_SHADOW_CSM_VS \n";
@@ -307,19 +307,19 @@ class M3ProgramManager {
       fsShadow = "$csmDefine \n$fsShadow";
       {
         final vs = vsShadow, fs = fsShadow;
-        _lazy_programShadow.set(() => M3ProgramShadowCSM(vs, fs));
+        _lazyProgramShadow.set(() => M3ProgramShadowCSM(vs, fs));
       }
       final fsShadowMasked = "#define ENABLE_ALPHA_TEST \n$fsShadow";
       {
         final vs = vsShadow;
-        _lazy_programShadowMasked.set(() => M3ProgramShadowCSM(vs, fsShadowMasked));
+        _lazyProgramShadowMasked.set(() => M3ProgramShadowCSM(vs, fsShadowMasked));
       }
 
       String vsShadowNormalmap = "#define ENABLE_NORMALMAP \n$vsShadow";
       String fsShadowNormalmap = "#define ENABLE_NORMALMAP \n$fsShadow";
-      _lazy_programShadowNormalmap.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmap));
+      _lazyProgramShadowNormalmap.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmap));
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
-      _lazy_programShadowNormalmapMasked.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmapMasked));
+      _lazyProgramShadowNormalmapMasked.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmapMasked));
     }
 
     _setWaterProgram(options);
@@ -347,14 +347,14 @@ class M3ProgramManager {
     M3Log.i('setLightingProgram', 'prepare water');
     {
       final vs = vsWater, fs = fsWater;
-      _lazy_programWater.set(() => M3ProgramWater(vs, fs));
+      _lazyProgramWater.set(() => M3ProgramWater(vs, fs));
     }
 
     // water program with shadow CSM and PCF(Percentage Closer Filtering)
     final String csmDefine = options.csmOnFS ? "#define ENABLE_SHADOW_CSM_FS \n" : "#define ENABLE_SHADOW_CSM_VS \n";
     vsWater = "$csmDefine \n$ShadowVS_glsl \n$vsWater";
     fsWater = "$csmDefine \n$fsWater \n${_getShadowFS(options)}";
-    _lazy_programWaterCSM.set(() => M3ProgramWaterCSM(vsWater, fsWater));
+    _lazyProgramWaterCSM.set(() => M3ProgramWaterCSM(vsWater, fsWater));
   }
 
   void checkUpdate(M3ShaderOptions options) {
@@ -368,24 +368,24 @@ class M3ProgramManager {
     // Only compiled programs hold GL objects; uncompiled variants
     // dispose as no-ops.
     for (final lazy in [
-      _lazy_programSimple,
-      _lazy_programSkybox,
-      _lazy_programRectangle,
-      _lazy_programMirror,
-      _lazy_programWater,
-      _lazy_programWaterCSM,
-      _lazy_programSkyboxReflect,
-      _lazy_programSimpleLighting,
-      _lazy_programDepth,
-      _lazy_programDepthMasked,
-      _lazy_programTexture,
-      _lazy_programShadow,
-      _lazy_programTextureMasked,
-      _lazy_programShadowMasked,
-      _lazy_programTextureNormalmap,
-      _lazy_programShadowNormalmap,
-      _lazy_programTextureNormalmapMasked,
-      _lazy_programShadowNormalmapMasked,
+      _lazyProgramSimple,
+      _lazyProgramSkybox,
+      _lazyProgramRectangle,
+      _lazyProgramMirror,
+      _lazyProgramWater,
+      _lazyProgramWaterCSM,
+      _lazyProgramSkyboxReflect,
+      _lazyProgramSimpleLighting,
+      _lazyProgramDepth,
+      _lazyProgramDepthMasked,
+      _lazyProgramTexture,
+      _lazyProgramShadow,
+      _lazyProgramTextureMasked,
+      _lazyProgramShadowMasked,
+      _lazyProgramTextureNormalmap,
+      _lazyProgramShadowNormalmap,
+      _lazyProgramTextureNormalmapMasked,
+      _lazyProgramShadowNormalmapMasked,
     ]) {
       lazy.dispose();
     }
