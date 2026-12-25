@@ -47,13 +47,18 @@ abstract class M3Light extends M3Node {
 class M3PointLightManager {
   RenderingContext get gl => M3AppEngine.instance.renderEngine.gl;
 
-  static const int _maxPointLights = 8;
+  /// Maximum point lights supported per draw call (shader `uPointLights[4]`).
+  static const int maxActiveLights = 8;
+
+  /// Maximum visible point lights supported across the scene.
+  static const int maxSceneLights = 32;
+
   // ignore: unused_field
   static const int _maxShadow = 3;
   static const int _matCount = 4; // 8 點光源, 每 mat4 兩盞點光源
 
   final Float32List _pointMats = Float32List(_matCount * 16);
-  int get pointCount => _pointLights.length;
+  int get pointCount => min(_pointLights.length, maxActiveLights);
 
   late UniformLocation _uniformPointLights;
 
@@ -69,23 +74,13 @@ class M3PointLightManager {
     _pointLights = pointLights;
   }
 
-  /// 每幀呼叫一次，lights 建議先經過 frustum/range culling 再傳入
-  /// 內部強制排序（陰影燈優先），不信任外部呼叫端已排好順序
-  void setLightUniforms() {
-    final sorted = [..._pointLights];
-    sorted.sort((a, b) {
-      if (a.castShadow != b.castShadow) {
-        return a.castShadow ? -1 : 1;
-      }
-      return 0;
-    });
-
-    final active = sorted.take(_maxPointLights).toList();
-
+  /// Upload up to [maxActiveLights] point lights directly to `uPointLights`.
+  void uploadLights(List<M3PointLight> lights) {
+    final count = min(lights.length, maxActiveLights);
     _pointMats.fillRange(0, _pointMats.length, 0.0);
 
-    for (int i = 0; i < active.length; i++) {
-      final packed = active[i].packBuffer();
+    for (int i = 0; i < count; i++) {
+      final packed = lights[i].packBuffer();
       final matIndex = i ~/ 2;
       final localIndex = i % 2;
       final offset = matIndex * 16 + localIndex * 8;
@@ -97,16 +92,34 @@ class M3PointLightManager {
       gl.uniformMatrix4fv(_uniformPointLights, false, _pointMats);
     }
   }
+
+  /// 每幀呼叫一次，lights 建議先經過 frustum/range culling 再傳入
+  /// 內部強制排序（陰影燈優先），不信任外部呼叫端已排好順序
+  void setLightUniforms() {
+    final sorted = [..._pointLights];
+    sorted.sort((a, b) {
+      if (a.castShadow != b.castShadow) {
+        return a.castShadow ? -1 : 1;
+      }
+      return 0;
+    });
+
+    uploadLights(sorted);
+  }
 }
 
 /// Spotlight manager — packs up to 8 spotlights into `uSpotLights[8]` (1 mat4 each).
 class M3SpotLightManager {
   RenderingContext get gl => M3AppEngine.instance.renderEngine.gl;
 
-  static const int _maxSpotLights = 8;
+  /// Maximum spot lights supported per draw call (shader `uSpotLights[8]`).
+  static const int maxActiveLights = 8;
 
-  final Float32List _spotMats = Float32List(_maxSpotLights * 16);
-  int get spotCount => _spotLights.length;
+  /// Maximum visible spot lights supported across the scene.
+  static const int maxSceneLights = 32;
+
+  final Float32List _spotMats = Float32List(maxActiveLights * 16);
+  int get spotCount => min(_spotLights.length, maxActiveLights);
 
   late UniformLocation _uniformSpotLights;
 
@@ -116,7 +129,7 @@ class M3SpotLightManager {
   late UniformLocation _uniformMatrixSpotShadowAtlas;
   late UniformLocation _uniformSpotShadowNormalBias;
 
-  final Float32List _spotShadowMats = Float32List(_maxSpotLights * 16);
+  final Float32List _spotShadowMats = Float32List(maxActiveLights * 16);
 
   List<M3SpotLight> _spotLights = [];
 
@@ -139,6 +152,21 @@ class M3SpotLightManager {
     _spotLights = spotLights;
   }
 
+  /// Upload up to [maxActiveLights] spotlights directly to `uSpotLights`.
+  void uploadLights(List<M3SpotLight> lights) {
+    final count = min(lights.length, maxActiveLights);
+    _spotMats.fillRange(0, _spotMats.length, 0.0);
+    for (int i = 0; i < count; i++) {
+      final packed = lights[i].packBuffer(); // 16 floats
+      final offset = i * 16;
+      _spotMats.setRange(offset, offset + 16, packed);
+    }
+
+    if (M3Program.isLocationValid(_uniformSpotLights)) {
+      gl.uniformMatrix4fv(_uniformSpotLights, false, _spotMats);
+    }
+  }
+
   /// Upload spotlight uniforms for the current frame in World Space.
   ///
   /// [shadowIndex] on each light is pre-assigned externally (by the frustum /
@@ -147,7 +175,7 @@ class M3SpotLightManager {
   /// matrices; the loop is limited to those lights only — non-shadow lights
   /// are skipped entirely.
   void setLightUniforms() {
-    final active = _spotLights.take(_maxSpotLights).toList();
+    final active = _spotLights.take(maxActiveLights).toList();
 
     // Collect shadow-map state from lights that have a valid atlas slot.
     // shadowIndex is pre-assigned externally; <= 7 means active shadow caster.
@@ -162,16 +190,7 @@ class M3SpotLightManager {
     }
 
     // Pack all active lights (shadowIndex baked into buffer by packBuffer).
-    _spotMats.fillRange(0, _spotMats.length, 0.0);
-    for (int i = 0; i < active.length; i++) {
-      final packed = active[i].packBuffer(); // 16 floats
-      final offset = i * 16;
-      _spotMats.setRange(offset, offset + 16, packed);
-    }
-
-    if (M3Program.isLocationValid(_uniformSpotLights)) {
-      gl.uniformMatrix4fv(_uniformSpotLights, false, _spotMats);
-    }
+    uploadLights(active);
 
     // Upload shadow atlas only if at least one light casts a shadow.
     if (shadowMap != null) {
@@ -197,7 +216,7 @@ class M3SpotLightManager {
 
         // Atlas has 8 vertical slots: slot i occupies Y [i/8, (i+1)/8].
         // Only upload matrices for shadow-casting lights (shadowIndex <= 7).
-        const double scaleY = 0.5 / _maxSpotLights; // 0.5 / 8 = 0.0625
+        const double scaleY = 0.5 / maxActiveLights; // 0.5 / 8 = 0.0625
 
         for (final spot in active) {
           if (spot.shadowIndex > 7) continue;
@@ -208,7 +227,7 @@ class M3SpotLightManager {
 
           // Build atlas bias matrix for this slot.
           final Matrix4 biasMatrix = Matrix4.copy(M3Constants.biasMatrix);
-          final double biasY = (0.5 + atlasSlot) / _maxSpotLights;
+          final double biasY = (0.5 + atlasSlot) / maxActiveLights;
           biasMatrix.setEntry(1, 1, scaleY);
           biasMatrix.setEntry(1, 3, biasY);
 

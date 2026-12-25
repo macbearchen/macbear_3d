@@ -54,10 +54,31 @@ class M3RenderContext {
       for (final light in scene.pointLights)
         if (viewer.isPointLightVisible(light)) light,
     ];
+    if (visiblePointLights.length > M3PointLightManager.maxSceneLights) {
+      final camPos = viewer.position;
+      visiblePointLights.sort((a, b) {
+        if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
+        final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
+        final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
+        return da.compareTo(db);
+      });
+      visiblePointLights = visiblePointLights.sublist(0, M3PointLightManager.maxSceneLights);
+    }
+
     visibleSpotLights = [
       for (final light in scene.spotLights)
         if (viewer.isSpotLightVisible(light)) light,
     ];
+    if (visibleSpotLights.length > M3SpotLightManager.maxSceneLights) {
+      final camPos = viewer.position;
+      visibleSpotLights.sort((a, b) {
+        if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
+        final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
+        final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
+        return da.compareTo(db);
+      });
+      visibleSpotLights = visibleSpotLights.sublist(0, M3SpotLightManager.maxSceneLights);
+    }
 
     final stats = M3AppEngine.instance.renderEngine.stats;
 
@@ -128,8 +149,8 @@ class M3RenderContext {
 
         // Collects a sub-mesh into the appropriate queue based on its material.
         final item = M3RenderItem(entity: entity, subMesh: sub, worldMatrix: worldMat, depth: depth);
-        // item.pointLights = visiblePointLights;
-        // item.spotLights = visibleSpotLights;
+        final bounds = entity.isInstanced ? entity.worldBounding : sub.worldBounding;
+        _collectItemLights(item, bounds);
 
         // 1-1. Collect for opacity / masked / transparency
         if (sub.mtr.alphaMode == M3AlphaMode.blend) {
@@ -300,10 +321,14 @@ class M3RenderContext {
 
     M3Program? currentProg;
     int currentVariantKey = -1;
+    List<M3PointLight>? lastPointLights;
+    List<M3SpotLight>? lastSpotLights;
 
     void bindProgram(M3Program p) {
       if (currentProg == p) return;
       currentProg = p;
+      lastPointLights = null;
+      lastSpotLights = null;
       gl.useProgram(p.program);
       p.applyFrameUniforms(_viewer);
       if (p is M3ProgramLighting) {
@@ -402,6 +427,14 @@ class M3RenderContext {
       }
 
       final prog = currentProg!;
+      if (prog is M3ProgramLighting) {
+        if (!_lightListsEqual(lastPointLights, batch.pointLights) ||
+            !_lightListsEqual(lastSpotLights, batch.spotLights)) {
+          prog.setBatchLights(batch.pointLights, batch.spotLights);
+          lastPointLights = batch.pointLights;
+          lastSpotLights = batch.spotLights;
+        }
+      }
       final sub = representativeItem.subMesh;
       final entity = representativeItem.entity;
       final nextCubemap = sub.mtr.reflectionCubemap ?? defaultCubemap;
@@ -455,5 +488,85 @@ class M3RenderContext {
     if (!cullFaceEnabled) {
       gl.enable(WebGL.CULL_FACE);
     }
+  }
+
+  final List<double> _lightDistSqScratch = List<double>.filled(8, 0.0);
+
+  void _collectItemLights(M3RenderItem item, M3Bounding bounds) {
+    final aabb = bounds.aabb;
+    _selectAffectingLights(visiblePointLights, aabb, item.pointLights, M3PointLightManager.maxActiveLights);
+    _selectAffectingLights(visibleSpotLights, aabb, item.spotLights, M3SpotLightManager.maxActiveLights);
+  }
+
+  void _selectAffectingLights<T extends M3PointLight>(List<T> candidates, Aabb3 aabb, List<T> out, int maxCount) {
+    out.clear();
+    for (final light in candidates) {
+      final rangeSq = light.range * light.range;
+      final distSq = _distSqPointToAabb(light.worldMatrix.getTranslation(), aabb);
+      if (distSq >= rangeSq) continue;
+
+      if (out.length < maxCount) {
+        _lightDistSqScratch[out.length] = distSq;
+        out.add(light);
+      } else {
+        // Replace the least-important entry (non-shadow farthest first, then shadow farthest).
+        int replaceIdx = -1;
+        double worstDistSq = -1.0;
+        bool worstIsShadow = true;
+
+        for (int i = 0; i < maxCount; i++) {
+          final existingShadow = out[i].castShadow;
+          final existingDistSq = _lightDistSqScratch[i];
+          if (!existingShadow && (worstIsShadow || existingDistSq > worstDistSq)) {
+            worstIsShadow = false;
+            worstDistSq = existingDistSq;
+            replaceIdx = i;
+          } else if (light.castShadow && existingShadow && worstIsShadow && existingDistSq > worstDistSq) {
+            worstDistSq = existingDistSq;
+            replaceIdx = i;
+          }
+        }
+
+        if (replaceIdx != -1 && (light.castShadow && worstIsShadow == false || distSq < worstDistSq)) {
+          out[replaceIdx] = light;
+          _lightDistSqScratch[replaceIdx] = distSq;
+        }
+      }
+    }
+  }
+
+  static double _distSqPointToAabb(Vector3 p, Aabb3 aabb) {
+    double distSq = 0.0;
+    if (p.x < aabb.min.x) {
+      final d = aabb.min.x - p.x;
+      distSq += d * d;
+    } else if (p.x > aabb.max.x) {
+      final d = p.x - aabb.max.x;
+      distSq += d * d;
+    }
+    if (p.y < aabb.min.y) {
+      final d = aabb.min.y - p.y;
+      distSq += d * d;
+    } else if (p.y > aabb.max.y) {
+      final d = p.y - aabb.max.y;
+      distSq += d * d;
+    }
+    if (p.z < aabb.min.z) {
+      final d = aabb.min.z - p.z;
+      distSq += d * d;
+    } else if (p.z > aabb.max.z) {
+      final d = p.z - aabb.max.z;
+      distSq += d * d;
+    }
+    return distSq;
+  }
+
+  static bool _lightListsEqual<T>(List<T>? a, List<T> b) {
+    if (identical(a, b)) return true;
+    if (a == null || a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 }

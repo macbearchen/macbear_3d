@@ -21,8 +21,8 @@ class M3RenderItem {
   // late Matrix4 worldMatrixInv;
   final double depth;
   int variantKey = 0;
-  // List<M3PointLight> pointLights = [];
-  // List<M3SpotLight> spotLights = [];
+  List<M3PointLight> pointLights = [];
+  List<M3SpotLight> spotLights = [];
 
   M3RenderItem({required this.entity, required this.subMesh, required this.worldMatrix, required this.depth}) {
     // worldMatrixInv = Matrix4.inverted(worldMatrix);
@@ -66,9 +66,34 @@ class M3RenderBatch {
   final M3Geom geom;
   final int variantKey;
 
+  /// Merged affecting lights across all items in this batch (max 8 + 8).
+  final List<M3PointLight> pointLights = [];
+  final List<M3SpotLight> spotLights = [];
+
   M3RenderBatch({required this.geom, required this.mtr, required this.variantKey});
 
   int get instanceCount => items.length;
+
+  /// Add an item to this batch and merge its affecting lights (up to 8 + 8).
+  void addItem(M3RenderItem item) {
+    items.add(item);
+    _mergeLights(pointLights, item.pointLights, M3PointLightManager.maxActiveLights);
+    _mergeLights(spotLights, item.spotLights, M3SpotLightManager.maxActiveLights);
+  }
+
+  static void _mergeLights<T extends M3PointLight>(List<T> target, List<T> source, int maxCount) {
+    for (final light in source) {
+      if (target.contains(light)) continue;
+      if (target.length < maxCount) {
+        target.add(light);
+      } else if (light.castShadow) {
+        final nonShadowIdx = target.indexWhere((l) => !l.castShadow);
+        if (nonShadowIdx != -1) {
+          target[nonShadowIdx] = light;
+        }
+      }
+    }
+  }
 }
 
 /// A queue of render items to be processed in a specific order.
@@ -148,7 +173,7 @@ class M3RenderQueue {
       final bool canBatch = sub.skin == null && !item.entity.isInstanced;
 
       if (!canBatch) {
-        final singleBatch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item);
+        final singleBatch = M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..addItem(item);
         batches.add(singleBatch);
         lastBatchCanMerge = false;
         continue;
@@ -161,9 +186,9 @@ class M3RenderQueue {
             batches.last.geom == sub.geom &&
             batches.last.mtr == sub.mtr &&
             batches.last.variantKey == item.variantKey) {
-          batches.last.items.add(item);
+          batches.last.addItem(item);
         } else {
-          batches.add(M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..items.add(item));
+          batches.add(M3RenderBatch(geom: sub.geom, mtr: sub.mtr, variantKey: item.variantKey)..addItem(item));
         }
         lastBatchCanMerge = true;
         continue;
@@ -177,7 +202,7 @@ class M3RenderQueue {
         batchMap[key] = batch;
         batches.add(batch);
       }
-      batch.items.add(item);
+      batch.addItem(item);
     }
   }
 }

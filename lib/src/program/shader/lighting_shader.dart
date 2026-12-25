@@ -66,4 +66,16 @@ mixin M3LightingShader {
     // spot lights
     spotLightManager.setLightUniforms();
   }
+
+  /// Upload per-batch affecting point and spot lights (up to 8 each).
+  void setBatchLights(List<M3PointLight> pointLights, List<M3SpotLight> spotLights) {
+    if (M3Program.isLocationValid(_uniformLightCounts)) {
+      _counts[0] = min(pointLights.length, M3PointLightManager.maxActiveLights);
+      _counts[1] = min(spotLights.length, M3SpotLightManager.maxActiveLights);
+      gl.uniform2iv(_uniformLightCounts, _counts);
+    }
+
+    pointLightManager.uploadLights(pointLights);
+    spotLightManager.uploadLights(spotLights);
+  }
 }
