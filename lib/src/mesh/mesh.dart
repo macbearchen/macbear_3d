@@ -124,11 +124,10 @@ class M3Mesh {
   /// The skeletal hierarchy nodes for this mesh instance.
   List<GltfNode>? nodes;
 
-  /// Creates a mesh from the given geometry and optional material/skin.
-  M3Mesh(M3Geom? geom, {M3Material? material, M3Skin? skin}) {
-    if (skin != null) skins = [skin];
+  /// Creates a mesh from the given geometry and optional material.
+  M3Mesh(M3Geom? geom, {M3Material? material}) {
     if (geom != null) {
-      subMeshes.add(M3SubMesh(geom, material: material)..skin = skin);
+      subMeshes.add(M3SubMesh(geom, material: material));
     }
   }
 
