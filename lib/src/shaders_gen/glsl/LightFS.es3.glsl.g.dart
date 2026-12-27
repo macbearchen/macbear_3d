@@ -55,6 +55,7 @@ float calcAttenuation(float distSq, float radiusSq) {
 // Point lights
 // -------------------------------------------------------
 #ifdef ENABLE_POINT_LIGHTS
+#define MAX_POINT_LIGHTS 32
 
 // uPointLights[0]：light0, light1
 // light0: col0: positionRange(xyz:pos, w:range)
@@ -65,7 +66,7 @@ float calcAttenuation(float distSq, float radiusSq) {
 // uPointLights[1]：light2, light3
 // uPointLights[2]：light4, light5
 // uPointLights[3]：light6, light7
-uniform mediump mat4 uPointLights[4];
+uniform mediump mat4 uPointLights[MAX_POINT_LIGHTS];
 
 mediump vec3 calcPointLight(int i, SurfaceGeometry geo) {
     int matIndex = i >> 1;      // i / 2 bit shift
@@ -127,13 +128,13 @@ mediump vec3 CalculatePointLighting(SurfaceGeometry geo) {
 // Spot lights
 // -------------------------------------------------------
 #ifdef ENABLE_SPOT_LIGHTS
-
+#define MAX_SPOT_LIGHTS 32
 // Packing: 1 mat4 per spotlight (4 vec4)
 //   m[0] xyz: object-space position,  w: range²
 //   m[1] rgb: color * intensity       a: atlasShadowIndex
 //   m[2] xyz: object-space direction, w: 0
 //   m[3] x:   cos(innerAngle),        y: cos(outerAngle)
-uniform highp mat4 uSpotLights[8];
+uniform highp mat4 uSpotLights[MAX_SPOT_LIGHTS];
 
 #ifdef ENABLE_SPOT_SHADOW
 uniform highp sampler2DShadow SamplerSpotShadowmap; // GL_TEXTURE4

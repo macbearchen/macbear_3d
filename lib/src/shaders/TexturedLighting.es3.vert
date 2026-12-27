@@ -19,6 +19,9 @@ layout(location = 8) in highp vec4 instModelRow1;
 layout(location = 9) in highp vec4 instModelRow2;
 // 10: instance color
 layout(location = 10) in mediump vec4 instColor;
+// 11: light indices for instanced lighting
+// 4 * 8bit = 32bit: R,G = 8 points; B,A = 8 spots
+layout(location = 11) in highp uvec4 instPointSpotIndex;
 
 out highp vec3 vWorldPos;       // World Space Position
 out mediump vec3 vWorldNormal;  // World Space Normal
@@ -36,6 +39,9 @@ uniform mediump vec3 ColorAmbient;
 uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 
 flat out mediump vec4 vInstColor;
+flat out highp uvec2 vInstPointIndex;
+flat out highp uvec2 vInstSpotIndex;
+
 out mediump vec2 TextureCoordOut;
 
 uniform highp mat4 ViewProjection;

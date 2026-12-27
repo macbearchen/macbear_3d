@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:macbear_3d/macbear_3d.dart';
 import 'package:macbear_3d/src/m3_internal.dart';
 
 void main() {
