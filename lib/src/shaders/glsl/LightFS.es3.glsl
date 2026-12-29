@@ -38,6 +38,11 @@ layout(std140) uniform TestBlock {
 
 uniform mediump ivec2 uLightCounts; // x=pointCount, y=spotCount
 
+#ifdef ENABLE_INSTANCED_LIGHTS
+flat in highp uvec2 vInstPointIndex;
+flat in highp uvec2 vInstSpotIndex;
+#endif // ENABLE_INSTANCED_LIGHTS
+
 mediump float ComputeShadowPCF(highp sampler2DShadow sampler, highp vec2 texelSize, highp vec2 uv, highp float refZ);
 
 // UE4 windowed inverse-square attenuation (Karis 2013)
@@ -63,7 +68,7 @@ float calcAttenuation(float distSq, float radiusSq) {
 // uPointLights[1]：light2, light3
 // uPointLights[2]：light4, light5
 // uPointLights[3]：light6, light7
-uniform mediump mat4 uPointLights[MAX_POINT_LIGHTS];
+uniform mediump mat4 uPointLights[MAX_POINT_LIGHTS / 2];
 
 mediump vec3 calcPointLight(int i, SurfaceGeometry geo) {
     int matIndex = i >> 1;      // i / 2 bit shift
@@ -114,9 +119,22 @@ mediump vec3 calcPointLight(int i, SurfaceGeometry geo) {
 // point lights lighting in world space
 mediump vec3 CalculatePointLighting(SurfaceGeometry geo) {
     mediump vec3 result = vec3(0.0);
+#ifdef ENABLE_INSTANCED_LIGHTS
+    for (int k = 0; k < 4; k++) {
+        uint idx = (vInstPointIndex.x >> uint(k * 8)) & 0xFFu;
+        if (idx == 0xFFu) return result;
+        result += calcPointLight(int(idx), geo);
+    }
+    for (int k = 0; k < 4; k++) {
+        uint idx = (vInstPointIndex.y >> uint(k * 8)) & 0xFFu;
+        if (idx == 0xFFu) return result;
+        result += calcPointLight(int(idx), geo);
+    }
+#else
     for (int i = 0; i < uLightCounts.x; i++) {
         result += calcPointLight(i, geo);
     }
+#endif // ENABLE_INSTANCED_LIGHTS
     return result;
 }
 #endif // ENABLE_POINT_LIGHTS
@@ -224,9 +242,22 @@ mediump vec3 calcSpotLight(int i, SurfaceGeometry geo) {
 // Spot lights lighting in object space
 mediump vec3 CalculateSpotLighting(SurfaceGeometry geo) {
     mediump vec3 result = vec3(0.0);
+#ifdef ENABLE_INSTANCED_LIGHTS
+    for (int k = 0; k < 4; k++) {
+        uint idx = (vInstSpotIndex.x >> uint(k * 8)) & 0xFFu;
+        if (idx == 0xFFu) return result;
+        result += calcSpotLight(int(idx), geo);
+    }
+    for (int k = 0; k < 4; k++) {
+        uint idx = (vInstSpotIndex.y >> uint(k * 8)) & 0xFFu;
+        if (idx == 0xFFu) return result;
+        result += calcSpotLight(int(idx), geo);
+    }
+#else
     for (int i = 0; i < uLightCounts.y; i++) {
         result += calcSpotLight(i, geo);
     }
+#endif // ENABLE_INSTANCED_LIGHTS
     return result;
 }
 

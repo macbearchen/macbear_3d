@@ -106,8 +106,9 @@ class M3Program {
   static const int locBoneIndex = 4;
   static const int locBoneWeight = 5;
   static const int locTangent = 6;
-  static const int locInstance = 7; // 7, 8, 9
-  static const int locInstanceColor = 10; // 10: instance color
+  static const int locInstance = 7; // 7, 8, 9: matrix 3x4
+  static const int locInstanceColor = 10; // 10: color
+  static const int locInstancePointSpotIndex = 11; // 11: points, spots index
 
   /// Compiles and links a shader program from vertex and fragment sources.
   M3Program(String strVert, String strFrag, {this.reflectionType = M3ReflectionType.none}) {

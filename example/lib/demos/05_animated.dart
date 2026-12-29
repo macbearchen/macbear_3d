@@ -17,6 +17,7 @@ class AnimatedScene_05 extends DemoScene {
   Future<void> load() async {
     if (isLoaded) return;
     await super.load();
+    initDemoLighting();
 
     // set background color
     M3AppEngine.backgroundColor = Vector3(0.3, 0.1, 0.3);
@@ -52,7 +53,7 @@ class AnimatedScene_05 extends DemoScene {
 
     // 05-2: GLTF model - using M3Mesh.load()
     final meshDuck = await M3Mesh.load('example/Duck.glb');
-    _duck = addMesh(meshDuck, Vector3(-4, -4, 0));
+    _duck = addMesh(meshDuck, Vector3(5, -6, 0));
     _duck!.scale = Vector3.all(1.0);
 
     final duck2 = addMesh(meshDuck, Vector3(-7, 0, 0));
@@ -127,5 +128,6 @@ class AnimatedScene_05 extends DemoScene {
     }
 
     skeleton?.update(delta);
+    updateLighting();
   }
 }

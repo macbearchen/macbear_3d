@@ -38,8 +38,9 @@ mixin M3LightingShader {
     spotLightManager.attachSpotLights(scene.spotLights);
   }
 
-  /// set light uniforms.
-  void setLightUniforms() {
+  /// set light uniforms. When [uploadPointSpot] is false, skips point/spot light
+  /// uniform uploads (used when [setVisibleLights] uploads them separately).
+  void setLightUniforms({bool uploadPointSpot = true}) {
     // directional light in world space:
     if (_dirLight != null && M3Program.isLocationValid(uniformLightDirection)) {
       Vector3 lightDir = _dirLight!.getDirection();
@@ -51,6 +52,8 @@ mixin M3LightingShader {
     if (M3Program.isLocationValid(uniformLightColor)) {
       gl.uniform3fv(uniformLightColor, (_dirLight?.color ?? Vector3.zero()).storage);
     }
+
+    if (!uploadPointSpot) return;
 
     if (M3Program.isLocationValid(_uniformLightCounts)) {
       _counts[0] = pointLightManager.pointCount;
@@ -67,15 +70,16 @@ mixin M3LightingShader {
     spotLightManager.setLightUniforms();
   }
 
-  /// Upload per-batch affecting point and spot lights (up to 8 each).
-  void setBatchLights(List<M3PointLight> pointLights, List<M3SpotLight> spotLights) {
+  /// Upload visible point and spot lights (up to 32 each).
+  void setVisibleLights(List<M3PointLight> pointLights, List<M3SpotLight> spotLights) {
     if (M3Program.isLocationValid(_uniformLightCounts)) {
-      _counts[0] = min(pointLights.length, M3PointLightManager.maxActiveLights);
-      _counts[1] = min(spotLights.length, M3SpotLightManager.maxActiveLights);
+      _counts[0] = min(pointLights.length, M3PointLightManager.maxSceneLights);
+      _counts[1] = min(spotLights.length, M3SpotLightManager.maxSceneLights);
       gl.uniform2iv(_uniformLightCounts, _counts);
     }
 
     pointLightManager.uploadLights(pointLights);
     spotLightManager.uploadLights(spotLights);
+    spotLightManager.uploadShadowUniforms(spotLights);
   }
 }

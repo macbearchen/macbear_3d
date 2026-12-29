@@ -14,10 +14,10 @@ class M3ProgramLighting extends M3ProgramEye with M3LightingShader, M3MaterialSh
   }
 
   @override
-  void applyFrameUniforms(M3Camera cam) {
+  void applyFrameUniforms(M3Camera cam, {bool uploadPointSpot = true}) {
     super.applyFrameUniforms(cam);
 
-    setLightUniforms();
+    setLightUniforms(uploadPointSpot: uploadPointSpot);
     setFogPlane();
   }
 

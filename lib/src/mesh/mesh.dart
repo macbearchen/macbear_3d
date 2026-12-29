@@ -28,6 +28,17 @@ class M3SubMesh {
   M3SubMesh(this.geom, {M3Material? material}) : mtr = material ?? M3Material();
 }
 
+/// A light instance extracted from a glTF `KHR_lights_punctual` node.
+class M3GltfLight {
+  final GltfLight definition;
+  final int nodeIndex;
+  final Matrix4 localMatrix;
+
+  M3GltfLight({required this.definition, required this.nodeIndex, required this.localMatrix});
+
+  M3GltfLight clone() => M3GltfLight(definition: definition, nodeIndex: nodeIndex, localMatrix: localMatrix.clone());
+}
+
 /// Skeletal animation skin data containing bone matrices and inverse bind matrices.
 ///
 /// Bone matrices represent the current pose of the character, while
@@ -117,6 +128,9 @@ class M3Mesh {
 
   /// Scene root node indices this mesh was built from (for clone).
   List<int>? sceneRoots;
+
+  /// Lights extracted from glTF `KHR_lights_punctual` nodes.
+  List<M3GltfLight> lights = [];
 
   /// Optional animator for playing back animations.
   M3Animator? animator;
@@ -313,11 +327,21 @@ class M3Mesh {
       });
     }
 
-    // 2. Process primitives of reachable mesh nodes
+    // 2. Process primitives and lights of reachable nodes
     final List<M3SubMesh> primitives = [];
+    final List<M3GltfLight> lights = [];
     for (int i = 0; i < doc.nodes.length; i++) {
       if (!reachable.contains(i)) continue;
       final node = doc.nodes[i];
+      if (node.lightIndex != null && node.lightIndex! < doc.lights.length) {
+        lights.add(
+          M3GltfLight(
+            definition: doc.lights[node.lightIndex!] as GltfLight,
+            nodeIndex: i,
+            localMatrix: (node.worldMatrix as Matrix4).clone(),
+          ),
+        );
+      }
       if (node.meshIndex != null && node.meshIndex! < doc.meshes.length) {
         final gltfMesh = doc.meshes[node.meshIndex!];
         for (final primitive in gltfMesh.primitives) {
@@ -360,6 +384,7 @@ class M3Mesh {
     final mesh = M3Mesh(null);
     mesh.skins = skinByIndex.values.toList();
     mesh.sceneRoots = roots;
+    mesh.lights = lights;
     mesh.subMeshes = primitives;
     mesh.initMatrix = Matrix4.identity(); // Node transforms are flattened into submesh localMatrix
     mesh.nodes = doc.nodes;
@@ -414,6 +439,7 @@ class M3Mesh {
     final clonedMesh = M3Mesh(null);
     clonedMesh.skins = skins.map((s) => cloneSkin(s)).whereType<M3Skin>().toList();
     clonedMesh.sceneRoots = sceneRoots;
+    clonedMesh.lights = lights.map((l) => l.clone()).toList();
     for (final sub in subMeshes) {
       clonedMesh.subMeshes.add(
         M3SubMesh(sub.geom, material: sub.mtr)

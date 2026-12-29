@@ -9,11 +9,13 @@ class GltfDownloadScene_14 extends DemoScene {
   bool _isLoading = false;
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
-  int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
+  // int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
+  int _selectedIndex = 101; // test glTF
   double _baseScale = 1.0;
   double _userScale = 1.0;
   double _rotYDeg = 90.0; // Rotation Y in degrees (0 ~ 360)
   int _animIndex = 0;
+  final List<({M3PointLight light, int nodeIndex, double? baseRange})> _gltfLights = [];
 
   // Notifier to trigger Flutter widget rebuilds during download streaming
   final ValueNotifier<int> _uiNotifier = ValueNotifier<int>(0);
@@ -31,6 +33,9 @@ class GltfDownloadScene_14 extends DemoScene {
     camera.setEuler(pi * 0.45, -pi / 6, 0, distance: 8.0);
 
     skybox = await createCubemapLobby();
+
+    final meshPlane = M3Mesh(M3PlaneGeom(16, 10, uvScale: Vector2(4, 2.5)), material: M3Material());
+    addMesh(meshPlane, Vector3(0, 0, -3));
 
     // Trigger initial model download asynchronously after scene load completes
     // so the scene UI is immediately rendered and visible on screen
@@ -51,7 +56,8 @@ class GltfDownloadScene_14 extends DemoScene {
   Future<void> _loadModel(GltfSampleModel model) async {
     if (_isLoading) return;
 
-    // Remove previous model if exists
+    // Remove previous model and its lights if they exist
+    _clearGltfLights();
     if (_modelEntity != null) {
       removeEntity(_modelEntity!);
       _modelEntity = null;
@@ -82,7 +88,9 @@ class GltfDownloadScene_14 extends DemoScene {
         },
       );
 
-      _statusMessage = '${model.name} loaded successfully';
+      _statusMessage = mesh.lights.isEmpty
+          ? '${model.name} loaded successfully'
+          : '${model.name} loaded (${mesh.lights.length} lights)';
       _isLoading = false;
       _downloadProgress = 1.0;
 
@@ -117,6 +125,7 @@ class GltfDownloadScene_14 extends DemoScene {
         _baseScale = 1.0;
       }
       entity.scale = Vector3.all(_baseScale * _userScale);
+      _loadGltfLights(entity, mesh);
       _notifyUI();
     } catch (e) {
       _isLoading = false;
@@ -135,6 +144,91 @@ class GltfDownloadScene_14 extends DemoScene {
 
     if (_modelEntity != null) {
       _modelEntity!.rotation = quatRot * Quaternion.axisAngle(Vector3(0, 1, 0), _rotYDeg * pi / 180);
+      _syncGltfLights();
+    }
+  }
+
+  void _clearGltfLights() {
+    for (final entry in _gltfLights) {
+      entry.light.parent = null;
+    }
+    _gltfLights.clear();
+    pointLights.clear();
+    spotLights.clear();
+    dirLight.color = Vector3.all(1.0);
+  }
+
+  void _loadGltfLights(M3Entity entity, M3Mesh mesh) {
+    for (final gltfLight in mesh.lights) {
+      final def = gltfLight.definition;
+      final pos = Vector3.zero();
+      final rot = Quaternion.identity();
+      final scl = Vector3.zero();
+      gltfLight.localMatrix.decompose(pos, rot, scl);
+
+      switch (def.type) {
+        case GltfLightType.point:
+          final light = M3PointLight()
+            ..parent = entity
+            ..position = pos
+            ..rotation = rot
+            ..color = def.color.clone()
+            ..intensity = def.intensity;
+          pointLights.add(light);
+          _gltfLights.add((light: light, nodeIndex: gltfLight.nodeIndex, baseRange: def.range));
+        case GltfLightType.spot:
+          final light = M3SpotLight()
+            ..parent = entity
+            ..position = pos
+            ..rotation = rot
+            ..color = def.color.clone()
+            ..intensity = def.intensity
+            ..innerAngle = degrees(def.innerConeAngle)
+            ..outerAngle = degrees(def.outerConeAngle);
+          spotLights.add(light);
+          _gltfLights.add((light: light, nodeIndex: gltfLight.nodeIndex, baseRange: def.range));
+        case GltfLightType.directional:
+          dirLight.color = def.color.clone();
+          final worldRot = entity.rotation * rot;
+          final dir = worldRot.rotated(Vector3(0, 0, -1)).normalized();
+          dirLight.lightViewer.setLookat(-dir * 25.0, Vector3.zero(), Vector3(0, 1, 0));
+      }
+    }
+    _updateLightRanges();
+  }
+
+  void _updateLightRanges() {
+    final totalScale = _baseScale * _userScale;
+    for (final entry in _gltfLights) {
+      final base = entry.baseRange;
+      if (base != null && base > 0) {
+        entry.light.range = base * totalScale;
+      } else {
+        // glTF omits range to mean infinite; use a generous world-space radius scaled by userScale.
+        entry.light.range = max(20.0, sqrt(entry.light.intensity) * 2.0) * _userScale;
+      }
+      if (entry.light is M3SpotLight) {
+        (entry.light as M3SpotLight).updateLightViewer();
+      }
+    }
+  }
+
+  void _syncGltfLights() {
+    if (_gltfLights.isEmpty || _modelEntity == null) return;
+    final nodes = _modelEntity!.mesh.nodes;
+    final hasAnimator = _modelEntity!.mesh.animator != null;
+    for (final entry in _gltfLights) {
+      if (hasAnimator && nodes != null && entry.nodeIndex < nodes.length) {
+        final pos = Vector3.zero();
+        final rot = Quaternion.identity();
+        final scl = Vector3.zero();
+        nodes[entry.nodeIndex].worldMatrix.decompose(pos, rot, scl);
+        entry.light.position = pos;
+        entry.light.rotation = rot;
+      }
+      if (entry.light is M3SpotLight) {
+        (entry.light as M3SpotLight).updateLightViewer();
+      }
     }
   }
 
@@ -197,7 +291,10 @@ class GltfDownloadScene_14 extends DemoScene {
                                 kGltfSampleModels.length,
                                 (index) => DropdownMenuItem<int>(
                                   value: index,
-                                  child: Text(kGltfSampleModels[index].name, overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    '$index. ${kGltfSampleModels[index].name}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
                               onChanged: _isLoading
@@ -292,6 +389,7 @@ class GltfDownloadScene_14 extends DemoScene {
                               _userScale = val;
                               if (_modelEntity != null) {
                                 _modelEntity!.scale = Vector3.all(_baseScale * _userScale);
+                                _updateLightRanges();
                               }
                               _notifyUI();
                             },

@@ -80,6 +80,8 @@ void main(void)
     mediump vec3 eyeToVert = uEyePos - vWorldPos;
     highp float eyeToVertDist = length(eyeToVert);
     vInstColor = instColor;
+    vInstPointIndex = instPointSpotIndex.xy;
+    vInstSpotIndex = instPointSpotIndex.zw;
     
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
     mediump vec3 L = uLightDir;

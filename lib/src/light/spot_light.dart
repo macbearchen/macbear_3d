@@ -112,12 +112,19 @@ class M3SpotLight extends M3PointLight {
 
   @override
   void drawHelper(M3Program prog, M3Camera viewer) {
-    // Reuse lightViewer which already holds the correct view + projection
-    // (kept up-to-date by updateLightViewer / setDirection / setShadowMap).
-    // Frustum model matrix: inverse of (projection × view), same as M3Camera.drawHelper.
-    final Matrix4 frustumMatrix = Matrix4.inverted(lightViewer.projectionMatrix * lightViewer.viewMatrix);
-    Vector4 lightColor = Vector4(color.r, color.g, color.b, 0.5);
-    prog.setMatrices(viewer, frustumMatrix);
-    M3Resources.debugFrustum.draw(worldMatrix: frustumMatrix, color: lightColor, fillMode: .wireframe);
+    // debugSpotLight is a Z-axis cone (apex at +0.5, base radius 0.6 at -0.5).
+    // Scale and shift so the apex sits at worldMatrix origin and the base reaches
+    // `range` along -Z (forward) with half-angle `outerAngle`.
+    final double clampedAngle = outerAngle.clamp(0.1, 89.0);
+    final double baseRadius = range * tan(radians(clampedAngle));
+    final double xyScale = baseRadius / 0.6;
+
+    final Matrix4 targetMatrix = Matrix4.copy(worldMatrix)
+      ..scaleByVector3(Vector3(xyScale, xyScale, range))
+      ..translateByVector3(Vector3(0, 0, -0.5));
+
+    final Vector4 lightColor = Vector4(color.r, color.g, color.b, 0.5);
+    prog.setMatrices(viewer, targetMatrix);
+    M3Resources.debugSpotLight.draw(worldMatrix: targetMatrix, color: lightColor, fillMode: .wireframe);
   }
 }

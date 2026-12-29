@@ -3,8 +3,7 @@ import '../m3_internal.dart';
 
 /// An entity representing multiple instances of a mesh drawn in a single draw call.
 ///
-/// Each instance has its own transform matrix stored in a contiguous [Float32List] buffer,
-/// and an optional per-instance color stored in [colorsData].
+/// Each instance owns its transform matrix in [matricesData] and RGBA color in [colorsData].
 class M3InstancedMesh extends M3Entity {
   final int maxInstances;
   int _instanceCount;
@@ -14,10 +13,9 @@ class M3InstancedMesh extends M3Entity {
   final Float32List _matricesData;
   Float32List get matricesData => _matricesData;
 
-  /// Packed color buffer: 4 floats per instance (RGBA).
-  /// Null if uniform entity color is used for all instances.
-  Float32List? _colorsData;
-  Float32List? get colorsData => _colorsData;
+  /// Packed color buffer: 4 floats per instance (RGBA, defaults to white).
+  final Float32List _colorsData;
+  Float32List get colorsData => _colorsData;
 
   @override
   bool get isInstanced => true;
@@ -25,6 +23,7 @@ class M3InstancedMesh extends M3Entity {
   M3InstancedMesh(M3Geom geom, {M3Material? material, required this.maxInstances, int? initialCount})
     : _instanceCount = initialCount ?? maxInstances,
       _matricesData = Float32List(maxInstances * 12),
+      _colorsData = Float32List(maxInstances * 4)..fillRange(0, maxInstances * 4, 1.0),
       super(mesh: M3Mesh(geom, material: material), shared: true) {
     // Initialize all matrices to identity
     for (int i = 0; i < maxInstances; i++) {
@@ -33,36 +32,20 @@ class M3InstancedMesh extends M3Entity {
   }
 
   /// Sets the color for a specific instance.
-  /// Allocates [_colorsData] on first use and initializes to white if not yet allocated.
   void setColorAt(int index, Vector4 color) {
     assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
-    if (_colorsData == null) {
-      _colorsData = Float32List(maxInstances * 4);
-      for (int i = 0; i < maxInstances * 4; i++) {
-        _colorsData![i] = 1.0;
-      }
-    }
     final offset = index * 4;
-    _colorsData![offset + 0] = color.r;
-    _colorsData![offset + 1] = color.g;
-    _colorsData![offset + 2] = color.b;
-    _colorsData![offset + 3] = color.a;
+    _colorsData[offset + 0] = color.r;
+    _colorsData[offset + 1] = color.g;
+    _colorsData[offset + 2] = color.b;
+    _colorsData[offset + 3] = color.a;
   }
 
   /// Gets the color of a specific instance.
   void getColorAt(int index, Vector4 out) {
     assert(index >= 0 && index < maxInstances, 'Instance index $index out of bounds');
-    if (_colorsData != null) {
-      final offset = index * 4;
-      out.setValues(
-        _colorsData![offset + 0],
-        _colorsData![offset + 1],
-        _colorsData![offset + 2],
-        _colorsData![offset + 3],
-      );
-    } else {
-      out.setFrom(color);
-    }
+    final offset = index * 4;
+    out.setValues(_colorsData[offset + 0], _colorsData[offset + 1], _colorsData[offset + 2], _colorsData[offset + 3]);
   }
 
   /// Sets the number of active instances to render.

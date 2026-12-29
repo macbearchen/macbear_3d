@@ -35,22 +35,21 @@ class DemoScene extends M3Scene {
     camera.setEuler(pi / 6, -pi / 6, 0, distance: 12);
 
     // skybox = await createCubemapLobby(); // nvlobby cubemap
+  }
+
+  void initDemoLighting() {
     initPointLights(7);
     pointLights[0].intensity = 2.5;
     pointLights[0].range = 9;
 
     initSpotLights(8);
-    spotLights[0].setShadowMap(renderEngine.spotLightShadowMap);
     spotLights[0].outerAngle = 60.0;
     spotLights[1].outerAngle = 50.0;
     spotLights[2].outerAngle = 45.0;
     spotLights[3].outerAngle = 45.0;
   }
 
-  @override
-  void update(double delta) {
-    super.update(delta);
-
+  void updateLighting() {
     double sec = totalTime;
     // rotate light
     final pitch = dirLight.lightViewer.euler.pitch;
@@ -80,7 +79,7 @@ class DemoScene extends M3Scene {
         spotLights[1].direction = Vector3(0.2, sinSec2 * 0.5, -1);
       }
       if (i == 3) {
-        spotLights[3].direction = Vector3(sinSec2, cosSec2, -0.5);
+        spotLights[3].direction = Vector3(sinSec2, cosSec2, -1);
         continue;
       }
 

@@ -76,7 +76,7 @@ class M3ShadowMap {
         // frustum matrix for culling
         lightViewer.updateFrustum();
         // shadowmap: depth only (opaque + masked, no transparent)
-        _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false);
+        _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false, collectLights: false);
         _context.renderDepthPass();
       }
       lightViewer.projectionMatrix = backupMatrix;
@@ -84,7 +84,7 @@ class M3ShadowMap {
     } else {
       // directional light without shadow cascades
       lightViewer.updateFrustum();
-      _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false);
+      _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false, collectLights: false);
       _context.renderDepthPass();
     }
 
@@ -93,23 +93,20 @@ class M3ShadowMap {
 
   /// Render depth map for multiple spotlights into atlas.
   void renderSpotDepths(M3Scene scene, List<M3SpotLight> lights) {
-    final active = lights.take(8).toList();
-    if (!active.any((l) => l.castShadow)) return;
+    final shadowCasters = lights.where((l) => l.castShadow && l.shadowIndex >= 0 && l.shadowIndex <= 7).toList();
+    if (shadowCasters.isEmpty) return;
 
     _beginShadowPass();
 
     final int tileSize = mapH ~/ 8;
 
-    for (int i = 0; i < active.length; i++) {
-      final light = active[i];
-      if (!light.castShadow || light.shadowIndex > 7) continue;
-
+    for (final light in shadowCasters) {
       gl.viewport(0, light.shadowIndex * tileSize, mapW, tileSize);
       light.updateLightViewer();
       final lightViewer = light.lightViewer;
       lightViewer.updateFrustum();
 
-      _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false);
+      _context.prepareRenderQueue(scene, lightViewer, bOnlyOpaque: false, collectLights: false);
       _context.renderDepthPass();
     }
 

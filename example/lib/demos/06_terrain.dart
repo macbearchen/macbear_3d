@@ -24,6 +24,7 @@ class TerrainScene_06 extends DemoScene {
   Future<void> load() async {
     if (isLoaded) return;
     await super.load();
+    initDemoLighting();
 
     renderEngine.options.debug.showLight = false;
     renderEngine.options.debug.lightBulb = false;

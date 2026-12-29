@@ -12,8 +12,8 @@ abstract class M3ProgramShadow extends M3ProgramLighting with M3ShadowShader {
   }
 
   @override
-  void applyFrameUniforms(M3Camera cam) {
-    super.applyFrameUniforms(cam);
+  void applyFrameUniforms(M3Camera cam, {bool uploadPointSpot = true}) {
+    super.applyFrameUniforms(cam, uploadPointSpot: uploadPointSpot);
     // for shadowmap: apply shadow (no directional light = no shadow)
     final light = _dirLight;
     if (light != null) {
@@ -77,8 +77,8 @@ class M3ProgramShadowCSM extends M3ProgramShadow {
   }
 
   @override
-  void applyFrameUniforms(M3Camera cam) {
-    super.applyFrameUniforms(cam);
+  void applyFrameUniforms(M3Camera cam, {bool uploadPointSpot = true}) {
+    super.applyFrameUniforms(cam, uploadPointSpot: uploadPointSpot);
 
     if (M3Program.isLocationValid(uniformDepthCSM)) {
       final maxCSM = 4;

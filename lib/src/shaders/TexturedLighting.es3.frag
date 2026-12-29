@@ -1,5 +1,6 @@
 #version 300 es
 precision mediump float;
+#define ENABLE_INSTANCED_LIGHTS
 // TexturedLighting frag-shader: ES3 //////////
 
 uniform mediump vec3 ColorAmbient;	// ambient RGB

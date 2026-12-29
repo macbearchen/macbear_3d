@@ -7,6 +7,7 @@ class GltfNode {
   final String name;
   final int? meshIndex;
   final int? skinIndex;
+  final int? lightIndex;
   final List<int> children;
 
   // Transform (mutable for animation)
@@ -23,6 +24,7 @@ class GltfNode {
     required this.name,
     this.meshIndex,
     this.skinIndex,
+    this.lightIndex,
     this.children = const [],
     required this.translation,
     required this.rotation,
@@ -55,11 +57,21 @@ class GltfNode {
       m = Matrix4.fromList(l.map((e) => e.toDouble()).toList());
     }
 
+    int? lightIndex;
+    final extensions = json['extensions'] as Map<String, dynamic>?;
+    if (extensions != null) {
+      final khrLights = extensions['KHR_lights_punctual'] as Map<String, dynamic>?;
+      if (khrLights != null) {
+        lightIndex = khrLights['light'] as int?;
+      }
+    }
+
     return GltfNode(
       document: doc,
       name: json['name'] as String? ?? 'Node',
       meshIndex: json['mesh'] as int?,
       skinIndex: json['skin'] as int?,
+      lightIndex: lightIndex,
       children: (json['children'] as List?)?.cast<int>() ?? [],
       translation: t ?? Vector3.zero(),
       rotation: r ?? Quaternion.identity(),
@@ -102,6 +114,7 @@ class GltfNode {
       name: name,
       meshIndex: meshIndex,
       skinIndex: skinIndex,
+      lightIndex: lightIndex,
       children: List.from(children),
       translation: translation.clone(),
       rotation: rotation.clone(),

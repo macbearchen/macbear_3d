@@ -2,11 +2,13 @@ import 'dart:typed_data';
 import '../util/log.dart';
 import 'gltf_accessor.dart';
 import 'model/gltf_animation.dart';
+import 'model/gltf_light.dart';
 import 'model/gltf_material.dart';
 import 'model/gltf_mesh.dart';
 import 'model/gltf_node.dart';
 
 export 'model/gltf_animation.dart';
+export 'model/gltf_light.dart';
 export 'model/gltf_material.dart';
 export 'model/gltf_mesh.dart';
 export 'model/gltf_node.dart';
@@ -30,6 +32,7 @@ class GltfDocument {
   late final List<GltfSkin> skins;
   late final List<GltfNode> nodes;
   late final List<GltfAnimation> animations;
+  late final List<GltfLight> lights;
   late final List<int> rootNodes;
 
   /// Root node indices per scene (`scenes[].nodes`); empty when the
@@ -99,6 +102,12 @@ class GltfDocument {
     // 7. Parse Animations
     final animationList = json['animations'] as List<dynamic>? ?? [];
     animations = animationList.map((e) => GltfAnimation.parse(this, e as Map<String, dynamic>)).toList();
+
+    // 7b. Parse KHR_lights_punctual extension lights
+    final extensions = json['extensions'] as Map<String, dynamic>?;
+    final khrLights = extensions?['KHR_lights_punctual'] as Map<String, dynamic>?;
+    final lightList = khrLights?['lights'] as List<dynamic>? ?? [];
+    lights = lightList.map((e) => GltfLight.parse(e as Map<String, dynamic>)).toList();
 
     // 8. Find Root Nodes
     final childSet = <int>{};

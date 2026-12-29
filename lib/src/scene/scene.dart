@@ -101,7 +101,7 @@ abstract class M3Scene {
       Vector3(-6, 3, 4),
       Vector3(-2, 3, 4),
       Vector3(2, 3, 4),
-      Vector3(6, -7, 0.3),
+      Vector3(6, -6, 2),
       Vector3(-5, -2, 4),
       Vector3(-2, -2, 4),
       Vector3(1, -2, 4),
@@ -249,7 +249,7 @@ abstract class M3Scene {
           matSphere.scaleByVector3(Vector3.all(worldSphere.radius * 1.03));
           progSimple.setMaterial(mtr, Colors.magenta);
           progSimple.setMatrices(camera, matSphere);
-          M3Resources.debugSphere.draw(worldMatrix: matSphere);
+          M3Resources.debugSphere.draw(worldMatrix: matSphere, color: Colors.magenta);
         }
         // AABB
         final matAabb = Matrix4.identity();
@@ -259,7 +259,7 @@ abstract class M3Scene {
         matAabb.scaleByVector3(extents);
         progSimple.setMaterial(mtr, Colors.lime);
         progSimple.setMatrices(camera, matAabb);
-        M3Resources.debugFrustum.draw(worldMatrix: matAabb, fillMode: .wireframe);
+        M3Resources.debugFrustum.draw(worldMatrix: matAabb, color: Colors.lime, fillMode: .wireframe);
       }
 
       if (showSubMesh) {
@@ -277,7 +277,7 @@ abstract class M3Scene {
             matSphere.scaleByVector3(Vector3.all(subSphere.radius * 1.01));
             progSimple.setMaterial(mtr, Colors.cyan);
             progSimple.setMatrices(camera, matSphere);
-            M3Resources.debugSphere.draw(worldMatrix: matSphere);
+            M3Resources.debugSphere.draw(worldMatrix: matSphere, color: Colors.cyan);
           }
           // AABB
           final matAabb = Matrix4.identity();
@@ -287,7 +287,7 @@ abstract class M3Scene {
           matAabb.scaleByVector3(extents);
           progSimple.setMaterial(mtr, Colors.yellow);
           progSimple.setMatrices(camera, matAabb);
-          M3Resources.debugFrustum.draw(worldMatrix: matAabb, fillMode: .wireframe);
+          M3Resources.debugFrustum.draw(worldMatrix: matAabb, color: Colors.yellow, fillMode: .wireframe);
         }
       }
     }

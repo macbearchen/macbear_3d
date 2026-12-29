@@ -29,6 +29,7 @@ class M3RenderContext {
     M3Scene scene,
     M3Camera viewer, {
     bool bOnlyOpaque = false,
+    bool collectLights = true,
     M3PlanarReflection? excludeReflection,
     M3Texture? excludeCubemap,
   }) {
@@ -50,34 +51,39 @@ class M3RenderContext {
     // correctly rejects narrow cones pointing away from the camera.
     // The resulting lists are shared by every render item so the culling cost
     // is paid only once per prepareRenderQueue call.
-    visiblePointLights = [
-      for (final light in scene.pointLights)
-        if (viewer.isPointLightVisible(light)) light,
-    ];
-    if (visiblePointLights.length > M3PointLightManager.maxSceneLights) {
-      final camPos = viewer.position;
-      visiblePointLights.sort((a, b) {
-        if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
-        final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
-        final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
-        return da.compareTo(db);
-      });
-      visiblePointLights = visiblePointLights.sublist(0, M3PointLightManager.maxSceneLights);
-    }
+    if (collectLights) {
+      visiblePointLights = [
+        for (final light in scene.pointLights)
+          if (viewer.isPointLightVisible(light)) light,
+      ];
+      if (visiblePointLights.length > M3PointLightManager.maxSceneLights) {
+        final camPos = viewer.position;
+        visiblePointLights.sort((a, b) {
+          if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
+          final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
+          final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
+          return da.compareTo(db);
+        });
+        visiblePointLights = visiblePointLights.sublist(0, M3PointLightManager.maxSceneLights);
+      }
 
-    visibleSpotLights = [
-      for (final light in scene.spotLights)
-        if (viewer.isSpotLightVisible(light)) light,
-    ];
-    if (visibleSpotLights.length > M3SpotLightManager.maxSceneLights) {
-      final camPos = viewer.position;
-      visibleSpotLights.sort((a, b) {
-        if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
-        final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
-        final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
-        return da.compareTo(db);
-      });
-      visibleSpotLights = visibleSpotLights.sublist(0, M3SpotLightManager.maxSceneLights);
+      visibleSpotLights = [
+        for (final light in scene.spotLights)
+          if (viewer.isSpotLightVisible(light)) light,
+      ];
+      if (visibleSpotLights.length > M3SpotLightManager.maxSceneLights) {
+        final camPos = viewer.position;
+        visibleSpotLights.sort((a, b) {
+          if (a.castShadow != b.castShadow) return a.castShadow ? -1 : 1;
+          final da = a.worldMatrix.getTranslation().distanceToSquared(camPos);
+          final db = b.worldMatrix.getTranslation().distanceToSquared(camPos);
+          return da.compareTo(db);
+        });
+        visibleSpotLights = visibleSpotLights.sublist(0, M3SpotLightManager.maxSceneLights);
+      }
+    } else {
+      visiblePointLights = [];
+      visibleSpotLights = [];
     }
 
     final stats = M3AppEngine.instance.renderEngine.stats;
@@ -149,8 +155,10 @@ class M3RenderContext {
 
         // Collects a sub-mesh into the appropriate queue based on its material.
         final item = M3RenderItem(entity: entity, subMesh: sub, worldMatrix: worldMat, depth: depth);
-        final bounds = entity.isInstanced ? entity.worldBounding : sub.worldBounding;
-        _collectItemLights(item, bounds);
+        if (collectLights) {
+          final bounds = entity.isInstanced ? entity.worldBounding : sub.worldBounding;
+          _collectItemLights(item, bounds);
+        }
 
         // 1-1. Collect for opacity / masked / transparency
         if (sub.mtr.alphaMode == M3AlphaMode.blend) {
@@ -321,18 +329,17 @@ class M3RenderContext {
 
     M3Program? currentProg;
     int currentVariantKey = -1;
-    List<M3PointLight>? lastPointLights;
-    List<M3SpotLight>? lastSpotLights;
 
     void bindProgram(M3Program p) {
       if (currentProg == p) return;
       currentProg = p;
-      lastPointLights = null;
-      lastSpotLights = null;
       gl.useProgram(p.program);
-      p.applyFrameUniforms(_viewer);
       if (p is M3ProgramLighting) {
+        p.applyFrameUniforms(_viewer, uploadPointSpot: false);
         p.applyFog(_scene); // fog supported
+        p.setVisibleLights(visiblePointLights, visibleSpotLights);
+      } else {
+        p.applyFrameUniforms(_viewer);
       }
     }
 
@@ -359,28 +366,20 @@ class M3RenderContext {
       if (firstItem.entity.isInstanced && firstItem.entity is M3InstancedMesh) {
         final instMesh = firstItem.entity as M3InstancedMesh;
         final count = instMesh.instanceCount;
-        final meshColors = instMesh.colorsData;
-        final mtrDiffuse = batch.mtr.diffuse;
-        if (meshColors != null) {
-          // Pre-interleave 12 floats matrix + 4 floats color (pre-multiplied with material diffuse)
-          final interleaved = Float32List(count * M3InstanceBuffer.floatsPerInstance);
-          final mats = instMesh.matricesData;
-          for (int c = 0; c < count; c++) {
-            final srcM = c * 12;
-            final srcC = c * 4;
-            final dst = c * M3InstanceBuffer.floatsPerInstance;
-            for (int m = 0; m < 12; m++) {
-              interleaved[dst + m] = mats[srcM + m];
-            }
-            interleaved[dst + 12] = meshColors[srcC + 0] * mtrDiffuse.r;
-            interleaved[dst + 13] = meshColors[srcC + 1] * mtrDiffuse.g;
-            interleaved[dst + 14] = meshColors[srcC + 2] * mtrDiffuse.b;
-            interleaved[dst + 15] = meshColors[srcC + 3] * mtrDiffuse.a;
-          }
-          batchOffsets.add(instanceBuffer.appendInstancesData(interleaved, count));
-        } else {
-          batchOffsets.add(instanceBuffer.appendMatricesData(instMesh.matricesData, count, color: instMesh.color));
+        final tint = Vector4.copy(instMesh.color)..multiply(batch.mtr.diffuse);
+        if (prog.reflectionType != M3ReflectionType.none) {
+          tint.a *= batch.mtr.reflection;
         }
+        batchOffsets.add(
+          instanceBuffer.appendMatricesAndColors(
+            instMesh.matricesData,
+            instMesh.colorsData,
+            count,
+            tint: tint,
+            pointLightIndices: firstItem.pointLightIndices,
+            spotLightIndices: firstItem.spotLightIndices,
+          ),
+        );
         batchCounts.add(count);
       } else {
         int firstOffset = -1;
@@ -398,7 +397,12 @@ class M3RenderContext {
             colorItem.multiply(batch.mtr.diffuse);
           }
           colorItem.a *= alpha;
-          final offset = instanceBuffer.appendMatrix(item.worldMatrix, color: colorItem);
+          final offset = instanceBuffer.appendMatrix(
+            item.worldMatrix,
+            color: colorItem,
+            pointLightIndices: item.pointLightIndices,
+            spotLightIndices: item.spotLightIndices,
+          );
           if (firstOffset == -1) firstOffset = offset;
         }
         batchOffsets.add(firstOffset);
@@ -427,14 +431,6 @@ class M3RenderContext {
       }
 
       final prog = currentProg!;
-      if (prog is M3ProgramLighting) {
-        if (!_lightListsEqual(lastPointLights, batch.pointLights) ||
-            !_lightListsEqual(lastSpotLights, batch.spotLights)) {
-          prog.setBatchLights(batch.pointLights, batch.spotLights);
-          lastPointLights = batch.pointLights;
-          lastSpotLights = batch.spotLights;
-        }
-      }
       final sub = representativeItem.subMesh;
       final entity = representativeItem.entity;
       final nextCubemap = sub.mtr.reflectionCubemap ?? defaultCubemap;
@@ -494,19 +490,40 @@ class M3RenderContext {
 
   void _collectItemLights(M3RenderItem item, M3Bounding bounds) {
     final aabb = bounds.aabb;
-    _selectAffectingLights(visiblePointLights, aabb, item.pointLights, M3PointLightManager.maxActiveLights);
-    _selectAffectingLights(visibleSpotLights, aabb, item.spotLights, M3SpotLightManager.maxActiveLights);
+    _selectAffectingLights(
+      visiblePointLights,
+      aabb,
+      item.pointLights,
+      item.pointLightIndices,
+      M3PointLightManager.maxActiveLights,
+    );
+    _selectAffectingLights(
+      visibleSpotLights,
+      aabb,
+      item.spotLights,
+      item.spotLightIndices,
+      M3SpotLightManager.maxActiveLights,
+    );
   }
 
-  void _selectAffectingLights<T extends M3PointLight>(List<T> candidates, Aabb3 aabb, List<T> out, int maxCount) {
+  void _selectAffectingLights<T extends M3PointLight>(
+    List<T> candidates,
+    Aabb3 aabb,
+    List<T> out,
+    Uint8List outIndices,
+    int maxCount,
+  ) {
     out.clear();
-    for (final light in candidates) {
+    outIndices.fillRange(0, maxCount, M3InstanceBuffer.unusedLightIndex);
+    for (int idx = 0; idx < candidates.length; idx++) {
+      final light = candidates[idx];
       final rangeSq = light.range * light.range;
       final distSq = _distSqPointToAabb(light.worldMatrix.getTranslation(), aabb);
       if (distSq >= rangeSq) continue;
 
       if (out.length < maxCount) {
         _lightDistSqScratch[out.length] = distSq;
+        outIndices[out.length] = idx;
         out.add(light);
       } else {
         // Replace the least-important entry (non-shadow farthest first, then shadow farthest).
@@ -529,6 +546,7 @@ class M3RenderContext {
 
         if (replaceIdx != -1 && (light.castShadow && worstIsShadow == false || distSq < worstDistSq)) {
           out[replaceIdx] = light;
+          outIndices[replaceIdx] = idx;
           _lightDistSqScratch[replaceIdx] = distSq;
         }
       }
@@ -559,14 +577,5 @@ class M3RenderContext {
       distSq += d * d;
     }
     return distSq;
-  }
-
-  static bool _lightListsEqual<T>(List<T>? a, List<T> b) {
-    if (identical(a, b)) return true;
-    if (a == null || a.length != b.length) return false;
-    for (int i = 0; i < a.length; i++) {
-      if (!identical(a[i], b[i])) return false;
-    }
-    return true;
   }
 }

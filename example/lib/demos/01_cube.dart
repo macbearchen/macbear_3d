@@ -7,6 +7,7 @@ class CubeScene_01 extends DemoScene {
   Future<void> load() async {
     if (isLoaded) return;
     await super.load();
+    initDemoLighting();
 
     camera.setEuler(-pi / 9, -pi / 4, 0, distance: 24);
     skybox = await createCubemapLobby(); // nvlobby cubemap
@@ -48,6 +49,7 @@ class CubeScene_01 extends DemoScene {
       // ..diffuseTexture = texTest
       ..diffuseTexture = texGround
       ..setMatte()
+      ..texMatrix = Matrix3.rotationZ(pi / 7)
       ..doubleSided = true;
 
     // final groundMesh = M3Mesh(M3PlaneGeom(100, 100, widthSegments: 4, heightSegments: 4), material: mtrGround);
@@ -55,8 +57,17 @@ class CubeScene_01 extends DemoScene {
     for (final sub in groundMesh.subMeshes) {
       sub.mtr = mtrGround;
     }
-    final entity = addMesh(groundMesh, Vector3(0, 0, -1));
+    final entity = addMesh(groundMesh, Vector3(0, 0, -2));
     // entity.color = Vector4(1, 0.6, 0, 1);
+
+    // addWater(50, 50, 0);
+  }
+
+  @override
+  void update(double delta) {
+    super.update(delta);
+
+    updateLighting();
   }
 
   @override
