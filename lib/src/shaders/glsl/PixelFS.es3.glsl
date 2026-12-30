@@ -103,6 +103,10 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
     // Note: diffuse.rgb is already linear when diffuse/baseColor texture is sampled via GL_SRGB8_ALPHA8.
     mediump vec3 baseColor = diffuse.rgb * uLightColor;
     mediump vec3 F0 = ComputeF0(baseColor, metallic);
+#ifdef ENABLE_TRANSMISSION
+    mediump float f0Dielectric = pow((uParamTransmission.y - 1.0) / (uParamTransmission.y + 1.0), 2.0);
+    F0 = mix(vec3(f0Dielectric), baseColor, metallic);
+#endif // ENABLE_TRANSMISSION
 
     // Reflectance equation
     mediump float NDF = DistributionGGX(N, H, roughness);
@@ -122,7 +126,38 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
     #endif // ENABLE_IBL
 
     // ambient is unaffected by shadow; only direct light is attenuated by litFactor
+#ifdef ENABLE_TRANSMISSION
+    mediump float transFactor = clamp(uParamTransmission.x * texture(SamplerTransmission, TextureCoordOut).r, 0.0, 1.0);
+    mediump float thickness = max(0.0, uParamTransmission.w * texture(SamplerThickness, TextureCoordOut).g);
+    highp vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
+    highp vec2 refractUV = screenUV;
+    if (thickness > 0.0) {
+        mediump vec3 R = refract(-V, N, 1.0 / max(uParamTransmission.y, 1.0));
+        highp vec4 refractedClip = ViewProjection * vec4(vWorldPos + R * thickness, 1.0);
+        refractUV = clamp((refractedClip.xy / refractedClip.w) * 0.5 + 0.5, vec2(0.001), vec2(0.999));
+    }
+    mediump float transMip = roughness * uParamTransmission.z;
+    mediump vec3 transmitted = textureLod(SamplerSceneColor, refractUV, transMip).rgb * diffuse.rgb;
+    if (thickness > 0.0 && uParamVolume.w > 0.0) {
+        mediump vec3 attenColor = clamp(uParamVolume.rgb, vec3(1e-4), vec3(1.0));
+        transmitted *= exp(log(attenColor) * (thickness * uParamVolume.w));
+    }
+    mediump vec3 directDiffuse = (kD * baseColor) * NdotL * litFactor;
+    mediump vec3 directSpecular = specular * NdotL * litFactor;
+    #ifdef ENABLE_IBL
+    mediump vec3 reflectDir = reflect(-V, N);
+    mediump vec3 sampleDir = vec3(-reflectDir.x, reflectDir.z, -reflectDir.y);
+    mediump vec3 iblSpecular = textureLod(SamplerEnvironment, sampleDir, roughness * uParamPBR.z).rgb * Fibl;
+    mediump vec3 kD_ibl = (vec3(1.0) - Fibl) * (1.0 - metallic);
+    mediump vec3 diffuseAll = kD_ibl * (ColorAmbient * diffuse.rgb * occlusion) + directDiffuse;
+    resultColor = mix(diffuseAll, transmitted * (1.0 - Fibl), transFactor) + iblSpecular + directSpecular;
+    #else
+    mediump vec3 diffuseAll = ambient + directDiffuse;
+    resultColor = mix(diffuseAll, transmitted * (1.0 - F), transFactor) + directSpecular;
+    #endif // ENABLE_IBL
+#else
     resultColor = ambient + (kD * baseColor + specular) * NdotL * litFactor;
+#endif // ENABLE_TRANSMISSION
 #else // ENABLE_PBR
     mediump float df = NdotL * litFactor;
     mediump float NdotH = max(0.0, dot(N, H));

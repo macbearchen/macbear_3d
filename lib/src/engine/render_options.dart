@@ -30,6 +30,7 @@ class M3RenderOptions {
   bool useShadow = true; // shadow map
   bool useNormalMap = true; // normal map
   bool useOcclusion = true; // ambient occlusion (ORM R-channel)
+  bool useTransmission = true; // screen-space transmission (KHR_materials_transmission)
   bool usePlanarReflection = true; // planar reflection
   // post process
   bool useFxaa = true; // FXAA post-processing

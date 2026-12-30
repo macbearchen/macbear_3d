@@ -6,13 +6,15 @@ class M3ScenePass {
   final renderEngine = M3AppEngine.instance.renderEngine;
 
   /// FBO render target
+  final String _keyRt;
   late M3RenderTarget _target;
   M3Texture get texture => _target.texture;
 
+  M3RenderTarget? _targetColor;
   late M3RenderTarget _targetDepth;
 
   /// renderTarget from manager by key.
-  M3ScenePass(String keyRt) {
+  M3ScenePass(String keyRt) : _keyRt = keyRt {
     _target = renderEngine.renderTargets.get(keyRt);
     _targetDepth = renderEngine.renderTargets.get('${keyRt}Depth');
   }
@@ -49,9 +51,21 @@ class M3ScenePass {
     if (!options.debug.wireframe) {
       // get scene program
       final prog = renderEngine.getSceneProgram(scene);
+      final mainContext = renderEngine.mainContext;
 
-      // main context render pass
-      renderEngine.mainContext.renderColorPass(prog);
+      // 1. Opaque + Masked pass
+      mainContext.renderOpaquePass(prog);
+
+      // 2. Snapshot opaque sceneColor for transmission & water refraction
+      final needsWaterRefraction = scene.water != null && scene.water!.visible && scene.water!.refractionEnabled;
+      if (mainContext.needsTransmissionPass || needsWaterRefraction) {
+        _targetColor ??= renderEngine.renderTargets.get('${_keyRt}Color');
+        _target.blitColorTo(_targetColor!);
+      }
+
+      // 3. Transmission + Transparent passes
+      mainContext.renderTransmissionPass(prog);
+      mainContext.renderTransparentPass(prog);
 
       // scene depth
       final sceneDepth = _target.depthTexture;

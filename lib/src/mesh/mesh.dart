@@ -345,13 +345,11 @@ class M3Mesh {
       if (node.meshIndex != null && node.meshIndex! < doc.meshes.length) {
         final gltfMesh = doc.meshes[node.meshIndex!];
         for (final primitive in gltfMesh.primitives) {
-          final geom = M3GltfGeom.fromPrimitive(primitive);
-          M3Material? mtr;
-          if (primitive.materialIndex != null && primitive.materialIndex! < doc.materials.length) {
-            mtr = M3Material.fromGltf(doc.materials[primitive.materialIndex!], doc);
-          } else {
-            mtr = M3Material();
-          }
+          final gltfMat = (primitive.materialIndex != null && primitive.materialIndex! < doc.materials.length)
+              ? doc.materials[primitive.materialIndex!]
+              : null;
+          final geom = M3GltfGeom.fromPrimitive(primitive, texCoordIndex: gltfMat?.effectiveTexCoord ?? 0);
+          final mtr = gltfMat != null ? M3Material.fromGltf(gltfMat, doc) : M3Material();
           final subMesh = M3SubMesh(geom, material: mtr);
           subMesh.nodeIndex = i;
           subMesh.skin = skinFor(node.skinIndex as int?);
@@ -372,11 +370,11 @@ class M3Mesh {
     if (primitives.isEmpty && doc.meshes.isNotEmpty) {
       final gltfMesh = doc.meshes[0];
       for (final primitive in gltfMesh.primitives) {
-        final geom = M3GltfGeom.fromPrimitive(primitive);
-        M3Material? mtr;
-        if (primitive.materialIndex != null && primitive.materialIndex! < doc.materials.length) {
-          mtr = M3Material.fromGltf(doc.materials[primitive.materialIndex!], doc);
-        }
+        final gltfMat = (primitive.materialIndex != null && primitive.materialIndex! < doc.materials.length)
+            ? doc.materials[primitive.materialIndex!]
+            : null;
+        final geom = M3GltfGeom.fromPrimitive(primitive, texCoordIndex: gltfMat?.effectiveTexCoord ?? 0);
+        final mtr = gltfMat != null ? M3Material.fromGltf(gltfMat, doc) : null;
         primitives.add(M3SubMesh(geom, material: mtr));
       }
     }

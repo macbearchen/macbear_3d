@@ -27,6 +27,7 @@ class GltfDocument {
 
   late final List<GltfMesh> meshes;
   late final List<GltfMaterial> materials;
+  late final List<GltfSampler> samplers;
   late final List<GltfTexture> textures;
   late final List<GltfImage> images;
   late final List<GltfSkin> skins;
@@ -76,6 +77,10 @@ class GltfDocument {
     // 1. Parse Images
     final imageList = json['images'] as List<dynamic>? ?? [];
     images = imageList.map((e) => GltfImage.parse(e as Map<String, dynamic>)).toList();
+
+    // 1b. Parse Samplers
+    final samplerList = json['samplers'] as List<dynamic>? ?? [];
+    samplers = samplerList.map((e) => GltfSampler.parse(e as Map<String, dynamic>)).toList();
 
     // 2. Parse Textures
     final textureList = json['textures'] as List<dynamic>? ?? [];

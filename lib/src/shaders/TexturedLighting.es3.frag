@@ -25,6 +25,16 @@ in mediump vec4 vWorldTangent;      // xyz=world tangent, w=handedness (from VS)
 uniform sampler2D SamplerORM;		// GL_TEXTURE5: AmbientOcclusion(R), Roughness(G), Metallic(B)
 #endif // ENABLE_PBR
 
+#ifdef ENABLE_TRANSMISSION
+uniform highp mat4 ViewProjection;
+uniform sampler2D SamplerSceneColor;   // GL_TEXTURE7: post-opaque scene color snapshot
+uniform sampler2D SamplerTransmission; // GL_TEXTURE8: transmission mask (R channel)
+uniform sampler2D SamplerThickness;    // GL_TEXTURE9: volume thickness (G channel)
+uniform mediump vec4 uParamTransmission; // x: transmissionFactor, y: ior, z: maxMipLevel, w: thicknessFactor
+uniform mediump vec4 uParamVolume;       // xyz: attenuationColor, w: invAttenuationDistance (0 = infinite)
+uniform mediump vec4 CameraViewport;     // xyzw for (x, y, width, height)
+#endif // ENABLE_TRANSMISSION
+
 uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 
 in highp vec3 vWorldPos;     	// World Space Position

@@ -95,14 +95,16 @@ class M3Texture {
     _texture = texture;
   }
 
-  void setParameters({int? wrap}) {
+  void setParameters({int? wrap, int? wrapS, int? wrapT}) {
     final bool isCubemap = target == WebGL.TEXTURE_CUBE_MAP;
     final int wrapMode = wrap ?? (isCubemap ? WebGL.CLAMP_TO_EDGE : WebGL.REPEAT);
+    final int sMode = wrapS ?? wrapMode;
+    final int tMode = wrapT ?? wrapMode;
 
     bind();
     // wrap: (s, t, r)
-    gl.texParameteri(target, WebGL.TEXTURE_WRAP_S, wrapMode);
-    gl.texParameteri(target, WebGL.TEXTURE_WRAP_T, wrapMode);
+    gl.texParameteri(target, WebGL.TEXTURE_WRAP_S, sMode);
+    gl.texParameteri(target, WebGL.TEXTURE_WRAP_T, tMode);
     if (isCubemap) {
       gl.texParameteri(target, WebGL.TEXTURE_WRAP_R, wrapMode);
     }

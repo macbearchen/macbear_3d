@@ -10,9 +10,10 @@ class M3RenderContext {
 
   final M3InstanceBuffer instanceBuffer = M3InstanceBuffer();
 
-  // render queue: opaque, masked, transparent
+  // render queue: opaque, masked, transmission, transparent
   final M3RenderQueue queueOpaque = M3RenderQueue(); // M3AlphaMode.opaque
   final M3RenderQueue queueMasked = M3RenderQueue(); // M3AlphaMode.mask
+  final M3RenderQueue queueTransmission = M3RenderQueue(); // KHR_materials_transmission
   final M3RenderQueue queueTransparent = M3RenderQueue(); // M3AlphaMode.blend
 
   // reflection queue
@@ -36,6 +37,7 @@ class M3RenderContext {
     // reset queues
     queueOpaque.clear();
     queueMasked.clear();
+    queueTransmission.clear();
     queueTransparent.clear();
 
     queuePlanarReflection.clear();
@@ -160,8 +162,13 @@ class M3RenderContext {
           _collectItemLights(item, bounds);
         }
 
-        // 1-1. Collect for opacity / masked / transparency
-        if (sub.mtr.alphaMode == M3AlphaMode.blend) {
+        // 1-1. Collect for opacity / masked / transmission / transparency
+        final useTransmission = M3AppEngine.instance.renderEngine.options.useTransmission;
+        if (useTransmission && sub.mtr.hasTransmission) {
+          if (!bOnlyOpaque) {
+            queueTransmission.add(item);
+          }
+        } else if (sub.mtr.alphaMode == M3AlphaMode.blend) {
           if (!bOnlyOpaque) {
             queueTransparent.add(item);
           }
@@ -194,7 +201,10 @@ class M3RenderContext {
       return; // remark it: produce some shore effect
     }
 
-    // 3. Sort transparent
+    // 3. Sort transmission & transparent (back-to-front)
+    queueTransmission.sortTransparent();
+    queueTransmission.buildBatches(preserveOrder: true);
+
     queueTransparent.sortTransparent();
     // Preserve sorted order: batching transparents globally by
     // material would undo the back-to-front sort.
@@ -207,11 +217,14 @@ class M3RenderContext {
     if (stats.enabled) {
       stats.batchDrawCalls += queueOpaque.batches.length;
       stats.batchDrawCalls += queueMasked.batches.length;
+      stats.batchDrawCalls += queueTransmission.batches.length;
       stats.batchDrawCalls += queueTransparent.batches.length;
       stats.batchDrawCalls += queuePlanarReflection.batches.length;
       stats.batchDrawCalls += queueReflectionProbe.batches.length;
     }
   }
+
+  bool get needsTransmissionPass => !queueTransmission.isEmpty;
 
   bool needsPlanarReflectionPass() {
     return queuePlanarReflection.items.any((item) => item.subMesh.mtr.planarReflection != null);
@@ -221,33 +234,58 @@ class M3RenderContext {
     return queueReflectionProbe.items.any((item) => item.subMesh.mtr.reflectionCubemap != null);
   }
 
-  /// render all render queues: solid color pass
-  void renderColorPass(M3Program prog) {
+  /// Render opaque and masked queues (no blending, depth write enabled).
+  void renderOpaquePass(M3Program prog) {
     final renderEngine = M3AppEngine.instance.renderEngine;
     final gl = renderEngine.gl;
     final bool useVariant = prog is M3ProgramLighting;
 
-    // 1. Opaque & Masked: Disable blending, enable depth writing
     gl.disable(WebGL.BLEND);
     gl.blendFunc(WebGL.ONE, WebGL.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(true);
 
-    // (1/3) Opaque objects
+    // (1/2) Opaque objects
     _executeQueue(queueOpaque, prog, useVariant: useVariant);
 
-    // (2/3) Masked objects (alpha test / cutoff)
+    // (2/2) Masked objects (alpha test / cutoff)
     _executeQueue(queueMasked, prog, useVariant: useVariant);
+  }
 
-    // 2. Transparent objects: Enable alpha blending, disable depth writing
-    if (!queueTransparent.isEmpty) {
-      gl.enable(WebGL.BLEND);
-      gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(false);
-      // (3/3) Transparent objects
-      _executeQueue(queueTransparent, prog, useVariant: useVariant);
-      gl.depthMask(true);
-      gl.disable(WebGL.BLEND);
-    }
+  /// Render transmissive objects (KHR_materials_transmission).
+  /// Samples the post-opaque sceneColor snapshot in-shader; blending is disabled.
+  void renderTransmissionPass(M3Program prog) {
+    if (queueTransmission.isEmpty) return;
+
+    final renderEngine = M3AppEngine.instance.renderEngine;
+    final gl = renderEngine.gl;
+    final bool useVariant = prog is M3ProgramLighting;
+
+    gl.disable(WebGL.BLEND);
+    gl.depthMask(true);
+    _executeQueue(queueTransmission, prog, useVariant: useVariant);
+  }
+
+  /// Render alpha-blended transparent objects (back-to-front, depth write disabled).
+  void renderTransparentPass(M3Program prog) {
+    if (queueTransparent.isEmpty) return;
+
+    final renderEngine = M3AppEngine.instance.renderEngine;
+    final gl = renderEngine.gl;
+    final bool useVariant = prog is M3ProgramLighting;
+
+    gl.enable(WebGL.BLEND);
+    gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    _executeQueue(queueTransparent, prog, useVariant: useVariant);
+    gl.depthMask(true);
+    gl.disable(WebGL.BLEND);
+  }
+
+  /// render all render queues: solid color pass
+  void renderColorPass(M3Program prog) {
+    renderOpaquePass(prog);
+    renderTransmissionPass(prog);
+    renderTransparentPass(prog);
   }
 
   /// render all render queues: wireframe pass
@@ -264,14 +302,17 @@ class M3RenderContext {
     // (1/3) Opaque objects
     _executeQueue(queueOpaque, prog, fillMode: .wireframe, useVariant: false);
 
-    // (2/3) Masked objects (alpha test / cutoff)
+    // (2/4) Masked objects (alpha test / cutoff)
     _executeQueue(queueMasked, prog, fillMode: .wireframe, useVariant: false);
+
+    // (3/4) Transmission objects
+    _executeQueue(queueTransmission, prog, fillMode: .wireframe, useVariant: false);
 
     // 2. Transparent objects: Enable alpha blending, disable depth writing
     gl.enable(WebGL.BLEND);
     gl.blendFunc(WebGL.SRC_ALPHA, WebGL.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    // (3/3) Transparent objects
+    // (4/4) Transparent objects
     _executeQueue(queueTransparent, prog, fillMode: .wireframe, useVariant: false);
     gl.depthMask(true);
     gl.disable(WebGL.BLEND);

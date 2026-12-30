@@ -46,6 +46,7 @@ flat out highp uvec2 vInstPointIndex;
 flat out highp uvec2 vInstSpotIndex;
 
 out mediump vec2 TextureCoordOut;
+uniform highp mat3 uTexMatrix; // texture-matrix (uv mapping)
 
 uniform highp mat4 ViewProjection;
 
@@ -111,7 +112,7 @@ void main(void)
     fogDist = eyeToVertDist;
 #endif // ENABLE_FOG
 
-    TextureCoordOut = inTexCoord;
+    TextureCoordOut = (uTexMatrix * vec3(inTexCoord, 1.0)).xy;
 
     gl_Position = ViewProjection * vec4(vWorldPos, 1.0);
 }

@@ -58,7 +58,7 @@ class M3Water extends M3Entity {
 
   // water surface render pass
   final M3PlanarReflection reflectionPass;
-  final M3PlanarReflection refractionPass;
+  bool refractionEnabled;
 
   // fog part:
   double startFog = 3; // plane fog start distance
@@ -73,11 +73,10 @@ class M3Water extends M3Entity {
 
   M3Water({M3Mesh? waterMesh, bool useReflection = true, bool useRefraction = true})
     : reflectionPass = M3PlanarReflection('reflection'),
-      refractionPass = M3PlanarReflection('refraction'),
+      refractionEnabled = useRefraction,
       super(mesh: waterMesh ?? createWaterSurface(), shared: true) {
-    // reflection/refraction enable state
+    // reflection enable state
     reflectionPass.enable = useReflection;
-    refractionPass.enable = useRefraction;
 
     // water tint color
     final tint = M3Constants.colorBeach;
@@ -90,12 +89,6 @@ class M3Water extends M3Entity {
     reflectionPass.enable = value;
   }
 
-  bool get refractionEnabled => refractionPass.enable;
-
-  set refractionEnabled(bool value) {
-    refractionPass.enable = value;
-  }
-
   /// water surface tint color
   void setWaterTint(Vector4 tint) {
     color.setFrom(tint);
@@ -106,7 +99,6 @@ class M3Water extends M3Entity {
     final Vector3 n = normal ?? surfacePlane.normal;
     surfacePlane.setFromComponents(n.x, n.y, n.z, constant);
     reflectionPass.clipPlane.setFromComponents(n.x, n.y, n.z, constant);
-    refractionPass.clipPlane.setFromComponents(n.x, n.y, n.z, constant);
 
     position = Vector3(0, 0, -constant);
   }
@@ -176,11 +168,6 @@ class M3Water extends M3Entity {
       options.useShadow = false; // disable shadow state
       reflectionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
       reflectionPass.capture(scene, M3PlanarPass.reflection); // above the plane
-
-      // --- capture refraction ---
-      options.useShadow = options.debug.showCamera ? false : backupShadow;
-      refractionPass.clipPlane.setFromComponents(n.x, n.y, n.z, d);
-      refractionPass.capture(scene, M3PlanarPass.refraction); // below the plane
     } finally {
       options.useShadow = backupShadow; // restore shadow state
     }
@@ -259,20 +246,13 @@ class M3Water extends M3Entity {
   void debugDraw() {
     if (!visible) return;
 
-    final passes = {reflectionPass, refractionPass};
     final engine = M3AppEngine.instance;
     const ratio = 0.4;
-    double x = 8;
+    const x = 8.0;
     final y = engine.appHeight - 210.0;
-    double w = 0;
-    double h = 0;
-    for (final pass in passes) {
-      if (pass.enable && pass.visible) {
-        w = pass.texture.texW * ratio;
-        h = pass.texture.texH * ratio;
-        pass.debugDrawReflection(x, y - h - 2, ratio);
-        x += w + 2;
-      }
+    if (reflectionPass.enable && reflectionPass.visible) {
+      final h = reflectionPass.texture.texH * ratio;
+      reflectionPass.debugDrawReflection(x, y - h - 2, ratio);
     }
 
     // water normal map
@@ -285,6 +265,5 @@ class M3Water extends M3Entity {
     }
 
     reflectionPass.dispose();
-    refractionPass.dispose();
   }
 }

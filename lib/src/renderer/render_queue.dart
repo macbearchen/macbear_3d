@@ -9,6 +9,7 @@ abstract final class M3ShaderVariantBits {
   // 只影響著色（shadow caster 去除）
   static const int enableNormalMap = 1 << 2; // 0b0100
   static const int enableShadowReceive = 1 << 3; // 0b1000
+  static const int enableTransmission = 1 << 4; // 0b10000
 
   static const int casterMask = enableAlphaTest; // 0b0010
 }
@@ -55,6 +56,10 @@ class M3RenderItem {
     final frameUseShadow = M3AppEngine.instance.renderEngine.isShadowEnabled;
     if (subMesh.mtr.receiveShadow && frameUseShadow) {
       bits |= M3ShaderVariantBits.enableShadowReceive;
+    }
+
+    if (subMesh.mtr.hasTransmission) {
+      bits |= M3ShaderVariantBits.enableTransmission;
     }
 
     return bits;

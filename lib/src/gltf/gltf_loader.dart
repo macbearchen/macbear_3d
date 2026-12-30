@@ -15,7 +15,14 @@ class M3GltfLoader {
   /// rendered correctly (e.g. Draco/meshopt-compressed geometry would
   /// decode as garbage), so loading fails fast instead. Keep this in
   /// sync when adding extension support.
-  static const Set<String> supportedExtensions = {'KHR_materials_emissive_strength', 'KHR_lights_punctual'};
+  static const Set<String> supportedExtensions = {
+    'KHR_materials_emissive_strength',
+    'KHR_materials_ior',
+    'KHR_materials_transmission',
+    'KHR_materials_volume',
+    'KHR_lights_punctual',
+    'KHR_texture_transform',
+  };
 
   /// Throws a [FormatException] if [json] requires an extension that
   /// is not in [supportedExtensions].
@@ -171,6 +178,10 @@ class M3GltfLoader {
       } catch (e, st) {
         // Silent fail for textures to allow model loading even if some textures fail
         M3Log.e('M3GltfLoader', 'Failed to load texture[$texIndex]: $e\n$st');
+      }
+      if (tex is M3Texture && texDef.sampler != null && texDef.sampler! < doc.samplers.length) {
+        final sampler = doc.samplers[texDef.sampler!];
+        tex.setParameters(wrapS: sampler.wrapS, wrapT: sampler.wrapT);
       }
       doc.runtimeTextures.add(tex);
     }

@@ -120,6 +120,15 @@ class M3Framebuffer {
     }
   }
 
+  /// Blits the color attachment of this FBO into [dst] and rebinds this FBO.
+  void blitColorTo(M3Framebuffer dst) {
+    gl.bindFramebuffer(WebGL.READ_FRAMEBUFFER, _fbo);
+    gl.bindFramebuffer(WebGL.DRAW_FRAMEBUFFER, dst._fbo);
+    gl.blitFramebuffer(0, 0, frameW, frameH, 0, 0, dst.frameW, dst.frameH, WebGL.COLOR_BUFFER_BIT, WebGL.NEAREST);
+    gl.bindFramebuffer(WebGL.FRAMEBUFFER, _fbo);
+    gl.viewport(0, 0, frameW, frameH);
+  }
+
   void dispose() {
     _colorTexture?.dispose();
     _depthTexture?.dispose();

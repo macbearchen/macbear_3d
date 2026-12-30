@@ -115,6 +115,10 @@ class M3ProgramManager {
   final _lazyProgramShadowNormalmapMasked = _LazyProgram<M3ProgramShadow>();
   M3ProgramShadow get programShadowNormalmapMasked => _lazyProgramShadowNormalmapMasked.value;
 
+  // Lazy-compiled transmission variants keyed by base (shadow/normal/alpha) bits.
+  final Map<int, M3ProgramLighting> _transmissionPrograms = {};
+  final Map<int, M3ProgramLighting Function()> _transmissionFactories = {};
+
   /// All currently compiled lighting programs.
   /// Uncompiled variants attach active scene lights upon first compile.
   Iterable<M3ProgramLighting> get lightingPrograms => [
@@ -126,10 +130,23 @@ class M3ProgramManager {
     _lazyProgramTextureNormalmapMasked.compiled,
     _lazyProgramShadowMasked.compiled,
     _lazyProgramShadowNormalmapMasked.compiled,
+    ..._transmissionPrograms.values,
   ].whereType<M3ProgramLighting>();
 
   /// Get the lighting program corresponding to the variant key combinations
   M3ProgramLighting getLightingProgramByVariant(int variantKey) {
+    if ((variantKey & M3ShaderVariantBits.enableTransmission) != 0) {
+      final baseKey = variantKey & ~M3ShaderVariantBits.enableTransmission;
+      return _transmissionPrograms.putIfAbsent(baseKey, () {
+        final prog = _transmissionFactories[baseKey]!();
+        final scene = M3AppEngine.instance.activeScene;
+        if (scene != null) {
+          prog.attachSceneLights(scene);
+        }
+        return prog;
+      });
+    }
+
     final bool hasAlpha = (variantKey & M3ShaderVariantBits.enableAlphaTest) != 0;
     final bool hasNormal = (variantKey & M3ShaderVariantBits.enableNormalMap) != 0;
     final bool hasShadow = (variantKey & M3ShaderVariantBits.enableShadowReceive) != 0;
@@ -213,6 +230,12 @@ class M3ProgramManager {
   }
 
   void setLightingProgram(M3ShaderOptions options) {
+    for (final prog in _transmissionPrograms.values) {
+      prog.dispose();
+    }
+    _transmissionPrograms.clear();
+    _transmissionFactories.clear();
+
     // texture lighting program
     String strVert = _SkinNormalVS_glsl + TexturedLighting_vert;
     String strFrag = SurfaceGeometry_glsl + TexturedLighting_frag;
@@ -265,6 +288,16 @@ class M3ProgramManager {
     _lazyProgramTextureNormalmap.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmap));
     _lazyProgramTextureNormalmapMasked.set(() => M3ProgramLighting(strVertNormalmap, strFragNormalmapMasked));
 
+    // Register lazy transmission factories for non-shadow variants
+    _registerTransmissionFactory(0, strVert, strFrag);
+    _registerTransmissionFactory(M3ShaderVariantBits.enableAlphaTest, strVert, strFragMasked);
+    _registerTransmissionFactory(M3ShaderVariantBits.enableNormalMap, strVertNormalmap, strFragNormalmap);
+    _registerTransmissionFactory(
+      M3ShaderVariantBits.enableNormalMap | M3ShaderVariantBits.enableAlphaTest,
+      strVertNormalmap,
+      strFragNormalmapMasked,
+    );
+
     // PCF: Percentage Closer Filtering
     String strShadowFS = _getShadowFS(options);
 
@@ -300,6 +333,37 @@ class M3ProgramManager {
       _lazyProgramShadowNormalmap.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmap));
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
       _lazyProgramShadowNormalmapMasked.set(() => M3ProgramShadowmap(vsShadowNormalmap, fsShadowNormalmapMasked));
+
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive,
+        vsShadow,
+        fsShadow,
+        isShadow: true,
+        isCsm: false,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive | M3ShaderVariantBits.enableAlphaTest,
+        vsShadow,
+        fsShadowMasked,
+        isShadow: true,
+        isCsm: false,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive | M3ShaderVariantBits.enableNormalMap,
+        vsShadowNormalmap,
+        fsShadowNormalmap,
+        isShadow: true,
+        isCsm: false,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive |
+            M3ShaderVariantBits.enableNormalMap |
+            M3ShaderVariantBits.enableAlphaTest,
+        vsShadowNormalmap,
+        fsShadowNormalmapMasked,
+        isShadow: true,
+        isCsm: false,
+      );
     } else {
       M3Log.i('setLightingProgram', 'prepare shadow CSM (count=${options.csmCount})');
       final String csmDefine = options.csmOnFS ? "#define ENABLE_SHADOW_CSM_FS \n" : "#define ENABLE_SHADOW_CSM_VS \n";
@@ -320,9 +384,48 @@ class M3ProgramManager {
       _lazyProgramShadowNormalmap.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmap));
       String fsShadowNormalmapMasked = "#define ENABLE_ALPHA_TEST \n$fsShadowNormalmap";
       _lazyProgramShadowNormalmapMasked.set(() => M3ProgramShadowCSM(vsShadowNormalmap, fsShadowNormalmapMasked));
+
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive,
+        vsShadow,
+        fsShadow,
+        isShadow: true,
+        isCsm: true,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive | M3ShaderVariantBits.enableAlphaTest,
+        vsShadow,
+        fsShadowMasked,
+        isShadow: true,
+        isCsm: true,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive | M3ShaderVariantBits.enableNormalMap,
+        vsShadowNormalmap,
+        fsShadowNormalmap,
+        isShadow: true,
+        isCsm: true,
+      );
+      _registerTransmissionFactory(
+        M3ShaderVariantBits.enableShadowReceive |
+            M3ShaderVariantBits.enableNormalMap |
+            M3ShaderVariantBits.enableAlphaTest,
+        vsShadowNormalmap,
+        fsShadowNormalmapMasked,
+        isShadow: true,
+        isCsm: true,
+      );
     }
 
     _setWaterProgram(options);
+  }
+
+  void _registerTransmissionFactory(int baseKey, String vs, String fs, {bool isShadow = false, bool isCsm = false}) {
+    final fsTrans = '#define ENABLE_TRANSMISSION \n$fs';
+    _transmissionFactories[baseKey] = () {
+      if (!isShadow) return M3ProgramLighting(vs, fsTrans);
+      return isCsm ? M3ProgramShadowCSM(vs, fsTrans) : M3ProgramShadowmap(vs, fsTrans);
+    };
   }
 
   void _setWaterProgram(M3ShaderOptions options) {
@@ -389,5 +492,10 @@ class M3ProgramManager {
     ]) {
       lazy.dispose();
     }
+    for (final prog in _transmissionPrograms.values) {
+      prog.dispose();
+    }
+    _transmissionPrograms.clear();
+    _transmissionFactories.clear();
   }
 }

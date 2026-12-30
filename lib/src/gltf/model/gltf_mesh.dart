@@ -55,10 +55,12 @@ class GltfPrimitive {
   final int? positionAccessor;
   final int? normalAccessor;
   final int? tangentAccessor;
-  final int? texCoordAccessor;
+  final Map<int, int> texCoordAccessors;
   final int? jointAccessor;
   final int? weightAccessor;
   final int? indicesAccessor;
+
+  int? get texCoordAccessor => texCoordAccessors[0];
 
   // Primitive mode (4 = TRIANGLES)
   final int mode;
@@ -75,17 +77,26 @@ class GltfPrimitive {
     this.positionAccessor,
     this.normalAccessor,
     this.tangentAccessor,
-    this.texCoordAccessor,
+    Map<int, int>? texCoordAccessors,
     this.jointAccessor,
     this.weightAccessor,
     this.indicesAccessor,
     this.mode = 4,
     this.materialIndex,
     this.skinIndex,
-  });
+  }) : texCoordAccessors = texCoordAccessors ?? const {};
 
   static GltfPrimitive parse(GltfDocument doc, Map<String, dynamic> json, {String name = 'Primitive'}) {
     final attributes = json['attributes'] as Map<String, dynamic>? ?? {};
+    final texCoords = <int, int>{};
+    for (final entry in attributes.entries) {
+      if (entry.key.startsWith('TEXCOORD_') && entry.value is int) {
+        final idx = int.tryParse(entry.key.substring('TEXCOORD_'.length));
+        if (idx != null) {
+          texCoords[idx] = entry.value as int;
+        }
+      }
+    }
 
     return GltfPrimitive._(
       document: doc,
@@ -93,7 +104,7 @@ class GltfPrimitive {
       positionAccessor: attributes['POSITION'] as int?,
       normalAccessor: attributes['NORMAL'] as int?,
       tangentAccessor: attributes['TANGENT'] as int?,
-      texCoordAccessor: attributes['TEXCOORD_0'] as int?,
+      texCoordAccessors: texCoords,
       jointAccessor: attributes['JOINTS_0'] as int?,
       weightAccessor: attributes['WEIGHTS_0'] as int?,
       indicesAccessor: json['indices'] as int?,
@@ -121,10 +132,11 @@ class GltfPrimitive {
     return document.getFloatAccessor(tangentAccessor!);
   }
 
-  /// 取得 UV 座標資料
-  Float32List? getTexCoords() {
-    if (texCoordAccessor == null) return null;
-    return document.getFloatAccessor(texCoordAccessor!);
+  /// 取得 UV 座標資料 (預設 TEXCOORD_0，若指定的 texCoordIndex 不存在則回退到 TEXCOORD_0)
+  Float32List? getTexCoords([int texCoordIndex = 0]) {
+    final accessor = texCoordAccessors[texCoordIndex] ?? texCoordAccessors[0];
+    if (accessor == null) return null;
+    return document.getFloatAccessor(accessor);
   }
 
   /// 取得骨骼索引資料

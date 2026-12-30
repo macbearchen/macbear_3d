@@ -441,7 +441,10 @@ class TerrainScene_06 extends DemoScene {
                           value: water?.reflectionEnabled ?? false,
                           activeThumbColor: Colors.lightGreen,
                           onChanged: (value) {
-                            water?.reflectionEnabled = value;
+                            if (water != null) {
+                              water!.reflectionEnabled = value;
+                              setUIState(() {});
+                            }
                           },
                         ),
                       ],
@@ -460,7 +463,10 @@ class TerrainScene_06 extends DemoScene {
                           value: water?.refractionEnabled ?? false,
                           activeThumbColor: Colors.lightGreen,
                           onChanged: (value) {
-                            water?.refractionEnabled = value;
+                            if (water != null) {
+                              water!.refractionEnabled = value;
+                              setUIState(() {});
+                            }
                           },
                         ),
                       ],

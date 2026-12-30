@@ -4,7 +4,7 @@ part of 'geom.dart';
 ///
 /// Constructs GPU-ready VBO/IBO from [GltfPrimitive] data.
 class M3GltfGeom extends M3Geom {
-  M3GltfGeom.fromPrimitive(GltfPrimitive primitive, {String? name}) {
+  M3GltfGeom.fromPrimitive(GltfPrimitive primitive, {String? name, int texCoordIndex = 0}) {
     this.name = name ?? primitive.name;
     final positions = primitive.getPositions();
     if (positions == null || positions.isEmpty) {
@@ -12,7 +12,7 @@ class M3GltfGeom extends M3Geom {
     }
 
     final normals = primitive.getNormals();
-    final uvs = primitive.getTexCoords();
+    final uvs = primitive.getTexCoords(texCoordIndex);
     final joints = primitive.getJoints();
     final weights = primitive.getWeights();
     final indices = primitive.getIndices();

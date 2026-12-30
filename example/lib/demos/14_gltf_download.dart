@@ -10,7 +10,7 @@ class GltfDownloadScene_14 extends DemoScene {
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
   // int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
-  int _selectedIndex = 101; // test glTF
+  int _selectedIndex = 36; // test glTF
   double _baseScale = 1.0;
   double _userScale = 1.0;
   double _rotYDeg = 90.0; // Rotation Y in degrees (0 ~ 360)
@@ -103,22 +103,16 @@ class GltfDownloadScene_14 extends DemoScene {
       if (mesh.animator != null && mesh.animator!.animations.isNotEmpty) {
         mesh.animator!.play(0);
       }
-      // Auto-fit camera / entity scaling based on bounding sphere or AABB
-      double maxRadius = 0.0;
-      for (final sub in mesh.subMeshes) {
-        final r = sub.geom.localBounding.sphere.radius;
-        if (r > maxRadius) maxRadius = r;
-      }
-      if (maxRadius <= 0.0001) {
-        // Fallback to AABB
-        for (final sub in mesh.subMeshes) {
-          final ext = sub.geom.localBounding.aabb.max - sub.geom.localBounding.aabb.min;
-          final r = ext.length * 0.5;
-          if (r > maxRadius) maxRadius = r;
-        }
+      // Auto-fit camera / entity scaling based on combined world bounding
+      // (includes mesh.initMatrix and each subMesh.localMatrix, e.g. ToyCar's 0.0001 node scale)
+      entity.updateBounds();
+      double maxRadius = entity.worldBounding.sphere.radius;
+      if (maxRadius <= 1e-6) {
+        final ext = entity.worldBounding.aabb.max - entity.worldBounding.aabb.min;
+        maxRadius = ext.length * 0.5;
       }
 
-      if (maxRadius > 0.0001) {
+      if (maxRadius > 1e-6) {
         // Target model radius ~ 1.2
         _baseScale = 1.2 / maxRadius;
       } else {

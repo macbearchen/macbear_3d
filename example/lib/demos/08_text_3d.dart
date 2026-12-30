@@ -39,7 +39,6 @@ class Text3DScene_08 extends DemoScene {
     _font = await resManager.loadFont(fontPath);
     _textController.text = text;
     // Create Text Geometry
-    final textGeom = M3TextGeom(text, _font!, size: 1.2, depth: 0.3, curveSubdivisions: 3, creaseAngle: 40);
     final textGeom2 = M3TextGeom('Macbear 3D', _font!, size: 1.6, depth: 0.5, curveSubdivisions: 3, creaseAngle: 40);
 
     // Create Material
@@ -49,8 +48,16 @@ class Text3DScene_08 extends DemoScene {
 
     final mtr2 = M3Material();
     mtr2.diffuse = Vector4(0.8, 1.0, 0.1, 1.0); // yellow
-    // 08-1: text geometry
-    final mesh = M3Mesh(textGeom, material: mtr);
+    // 08-1: text geometry (per-character submeshes)
+    final mesh = M3Mesh.fromText(
+      text,
+      _font!,
+      size: 1.2,
+      depth: 0.3,
+      curveSubdivisions: 3,
+      creaseAngle: 40,
+      material: mtr,
+    );
     _textEntity = addMesh(mesh, Vector3(-6, 0, 2)); // OpenGL ES
     _textEntity!.rotation.setEuler(0, pi * 0.45, 0);
 
@@ -106,13 +113,25 @@ class Text3DScene_08 extends DemoScene {
     final text = _textController.text;
     if (text.isEmpty) return;
 
-    // Dispose old geometry
-    entity.mesh.subMeshes[0].geom.dispose();
+    // Dispose old geometries
+    final mtr = entity.mesh.material;
+    for (final sub in entity.mesh.subMeshes) {
+      sub.geom.dispose();
+    }
 
-    // Create new geometry
-    final textGeom = M3TextGeom(text, font, size: 1.2, depth: 0.2, curveSubdivisions: 3, creaseAngle: 40);
-
-    entity.mesh.subMeshes[0].geom = textGeom;
+    // Create new per-character text mesh
+    final newMesh = M3Mesh.fromText(
+      text,
+      font,
+      size: 1.2,
+      depth: 0.2,
+      curveSubdivisions: 3,
+      creaseAngle: 40,
+      material: mtr,
+    );
+    entity.mesh.subMeshes
+      ..clear()
+      ..addAll(newMesh.subMeshes);
     entity.markDirty();
 
     M3AppEngine.instance.refresh();

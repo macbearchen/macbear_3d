@@ -111,6 +111,17 @@ class _M3HelperControlWidgetState extends State<M3HelperControlWidget> {
           ),
           separateWidget,
           FloatingActionButton.small(
+            heroTag: 'transmission',
+            backgroundColor: renderEngine.options.useTransmission ? Colors.tealAccent.shade700 : null,
+            onPressed: () {
+              setState(() {
+                renderEngine.options.useTransmission = !renderEngine.options.useTransmission;
+              });
+            },
+            child: const Text('TRN', style: TextStyle(fontSize: 10)),
+          ),
+          separateWidget,
+          FloatingActionButton.small(
             heroTag: 'camera',
             backgroundColor: debugOptions.showCamera ? Colors.lightGreen : null,
             onPressed: () {

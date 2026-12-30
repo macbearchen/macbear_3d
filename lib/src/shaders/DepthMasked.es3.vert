@@ -7,6 +7,7 @@ layout(location = 0) in highp vec3 inVertex;		// vertex-data
 
 #ifdef ENABLE_ALPHA_TEST
 layout(location = 3) in mediump vec2 inTexCoord;
+uniform highp mat3 uTexMatrix;
 out mediump vec2 TextureCoordOut;
 #endif // ENABLE_ALPHA_TEST
 
@@ -28,7 +29,7 @@ void main(void)
 #endif // ENABLE_SKINNING
 
 #ifdef ENABLE_ALPHA_TEST
-    TextureCoordOut = inTexCoord;
+    TextureCoordOut = (uTexMatrix * vec3(inTexCoord, 1.0)).xy;
 #endif // ENABLE_ALPHA_TEST
 
     highp mat4 modelMat = mat4(

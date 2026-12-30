@@ -40,7 +40,7 @@ class CubeScene_01 extends DemoScene {
     final texName = "example/test_8x8.astc";
     final texName2 = "example/nvlobby_xneg.jpg";
     M3Texture texGround = M3Texture.createCheckerboard(
-      size: 4,
+      size: 3,
       lightColor: Vector4(0.80, 0.60, 0.40, 1),
       darkColor: Vector4(0.70, 0.5, 0.3, 1),
     );
@@ -49,7 +49,7 @@ class CubeScene_01 extends DemoScene {
       // ..diffuseTexture = texTest
       ..diffuseTexture = texGround
       ..setMatte()
-      ..texMatrix = Matrix3.rotationZ(pi / 7)
+      ..texMatrix = Matrix3.rotationZ(pi / 12)
       ..doubleSided = true;
 
     // final groundMesh = M3Mesh(M3PlaneGeom(100, 100, widthSegments: 4, heightSegments: 4), material: mtrGround);

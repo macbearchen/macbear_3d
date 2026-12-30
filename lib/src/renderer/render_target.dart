@@ -137,6 +137,15 @@ class M3RenderTarget {
     _framebuffer.bind();
   }
 
+  /// Blits this target's colour buffer into [dst] and regenerates [dst] mipmaps
+  /// when [dst] was created with mipmaps enabled.
+  void blitColorTo(M3RenderTarget dst) {
+    _framebuffer.blitColorTo(dst._framebuffer);
+    if (dst._useMipmaps) {
+      dst.texture.generateMipmap();
+    }
+  }
+
   void dispose() {
     _framebuffer.dispose();
   }
@@ -162,10 +171,10 @@ class M3RenderTargetManager {
   /// never use bloom/DOF/mirror/etc. don't pay GPU memory for them.
   static const _specs = <String, _TargetSpec>{
     'scene': _TargetSpec(false, M3DepthMode.renderTexture, WebGL.RGBA16F, 1.0),
+    'sceneColor': _TargetSpec(true, M3DepthMode.none, WebGL.RGBA16F, 1.0),
     'sceneDepth': _TargetSpec(false, M3DepthMode.none, WebGL.R32F, 1.0),
     'mirror': _TargetSpec(true, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
     'reflection': _TargetSpec(false, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
-    'refraction': _TargetSpec(false, M3DepthMode.renderBuffer, WebGL.RGBA8, 0.5),
     'bloom_ping': _TargetSpec(false, M3DepthMode.none, WebGL.R11F_G11F_B10F, 0.5),
     'bloom_pong': _TargetSpec(false, M3DepthMode.none, WebGL.R11F_G11F_B10F, 0.5),
     'dof': _TargetSpec(false, M3DepthMode.none, WebGL.RGBA16F, 1.0),

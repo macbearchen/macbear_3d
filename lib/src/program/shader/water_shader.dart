@@ -47,8 +47,9 @@ mixin M3WaterShader {
     water.normalMap.bind();
 
     gl.activeTexture(WebGL.TEXTURE2);
-    if (water.refractionPass.enable) {
-      water.refractionPass.texture.bind();
+    if (water.refractionEnabled) {
+      final sceneColorRt = M3AppEngine.instance.renderEngine.renderTargets.get('sceneColor');
+      sceneColorRt.texture.bind();
     } else {
       M3Resources.texWhite.bind();
     }

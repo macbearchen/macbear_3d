@@ -47,6 +47,22 @@ class M3Material {
   /// The final emissive value sent to the shader is [emissive] × [emissiveStrength].
   double emissiveStrength = 1.0;
   M3Texture? emissiveTexture;
+
+  /// KHR_materials_transmission: transmission factor [0..1] and optional R-channel texture.
+  double transmission = 0.0;
+  M3Texture? transmissionTexture;
+
+  /// KHR_materials_ior: index of refraction (default 1.5).
+  double ior = 1.5;
+
+  /// KHR_materials_volume: thickness factor (0 = thin-walled), optional G-channel texture, and Beer-Lambert attenuation.
+  double thicknessFactor = 0.0;
+  M3Texture? thicknessTexture;
+  double attenuationDistance = double.infinity;
+  Vector3 attenuationColor = Vector3(1.0, 1.0, 1.0);
+
+  /// True if this material uses screen-space transmission.
+  bool get hasTransmission => transmission > 0.0 || transmissionTexture != null;
   Matrix3 texMatrix = Matrix3.identity();
 
   M3PlanarReflection? planarReflection; // planar reflection
@@ -101,6 +117,13 @@ class M3Material {
     emissive.setFrom(other.emissive);
     emissiveStrength = other.emissiveStrength;
     emissiveTexture = other.emissiveTexture;
+    transmission = other.transmission;
+    transmissionTexture = other.transmissionTexture;
+    ior = other.ior;
+    thicknessFactor = other.thicknessFactor;
+    thicknessTexture = other.thicknessTexture;
+    attenuationDistance = other.attenuationDistance;
+    attenuationColor.setFrom(other.attenuationColor);
     texMatrix.setFrom(other.texMatrix);
     planarReflection = other.planarReflection;
     reflectionCubemap = other.reflectionCubemap;
@@ -168,6 +191,39 @@ class M3Material {
         }
       }
     }
+
+    // KHR_materials_transmission & KHR_materials_ior
+    mtr.transmission = gltfMat.transmissionFactor;
+    mtr.ior = gltfMat.ior;
+    if (gltfMat.transmissionTextureIndex != null) {
+      final texIndex = gltfMat.transmissionTextureIndex!;
+      if (texIndex < doc.runtimeTextures.length) {
+        final tex = doc.runtimeTextures[texIndex];
+        if (tex is M3Texture) {
+          mtr.transmissionTexture = tex;
+        }
+      }
+    }
+
+    // KHR_materials_volume
+    mtr.thicknessFactor = gltfMat.thicknessFactor;
+    mtr.attenuationDistance = gltfMat.attenuationDistance;
+    mtr.attenuationColor.setFrom(gltfMat.attenuationColor);
+    if (gltfMat.thicknessTextureIndex != null) {
+      final texIndex = gltfMat.thicknessTextureIndex!;
+      if (texIndex < doc.runtimeTextures.length) {
+        final tex = doc.runtimeTextures[texIndex];
+        if (tex is M3Texture) {
+          mtr.thicknessTexture = tex;
+        }
+      }
+    }
+    // KHR_texture_transform
+    final transform = gltfMat.effectiveTextureTransform;
+    if (transform != null) {
+      mtr.texMatrix.setFrom(transform.toMatrix3());
+    }
+
     return mtr;
   }
 }

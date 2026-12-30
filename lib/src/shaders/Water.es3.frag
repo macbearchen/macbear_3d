@@ -96,10 +96,16 @@ mediump vec4 BlendReflectionRefraction(
 	// Distort refraction UV
 	mediump vec2 vTexCoord = screenUV;
 	vTexCoord.xy -= accumulatedNormal.xy * (WaveDistortion / eyeToObjDist) * distortionFade;
+	vTexCoord = clamp(vTexCoord, vec2(0.001), vec2(0.999));
+
+	// Guard against sampling foreground objects above the water surface
+	highp float distortedDepth = LinearizeDepth(texture(SceneDepthTex, vTexCoord).r);
+	highp float waterEyeZ = LinearizeDepth(gl_FragCoord.z);
+	highp vec2 refractUV = (distortedDepth < waterEyeZ) ? screenUV : vTexCoord;
 
 	// Sample reflection and refraction
 	mediump vec4 ReflectionColor = texture(SamplerDiffuse, vTexCoord);
-	mediump vec4 RefractionColor = texture(RefractionTex, vTexCoord);
+	mediump vec4 RefractionColor = texture(RefractionTex, refractUV);
 	// Blend reflection and refraction
 	mediump vec4 result = mix(RefractionColor, ReflectionColor, fresnel);
 
