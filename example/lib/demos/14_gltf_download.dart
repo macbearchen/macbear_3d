@@ -10,11 +10,11 @@ class GltfDownloadScene_14 extends DemoScene {
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
   // int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
-  int _selectedIndex = 36; // test glTF
+  int _selectedIndex = 50; // test glTF
   double _baseScale = 1.0;
   double _userScale = 1.0;
   double _rotYDeg = 90.0; // Rotation Y in degrees (0 ~ 360)
-  int _animIndex = 0;
+  int _animIndex = -1;
   final List<({M3PointLight light, int nodeIndex, double? baseRange})> _gltfLights = [];
 
   // Notifier to trigger Flutter widget rebuilds during download streaming
@@ -99,10 +99,8 @@ class GltfDownloadScene_14 extends DemoScene {
       entity.rotation.setEuler(0, _rotYDeg * pi / 180, 0);
 
       _modelEntity = entity;
-      _animIndex = 0;
-      if (mesh.animator != null && mesh.animator!.animations.isNotEmpty) {
-        mesh.animator!.play(0);
-      }
+      _animIndex = -1;
+      mesh.animator?.stop();
       // Auto-fit camera / entity scaling based on combined world bounding
       // (includes mesh.initMatrix and each subMesh.localMatrix, e.g. ToyCar's 0.0001 node scale)
       entity.updateBounds();

@@ -149,6 +149,7 @@ class GltfMaterial {
   final Vector3 attenuationColor;
   final double metallicFactor;
   final double roughnessFactor;
+  final bool unlit;
   final String alphaMode; // "OPAQUE", "MASK", "BLEND"
   final double alphaCutoff;
   final bool doubleSided;
@@ -209,6 +210,7 @@ class GltfMaterial {
     Vector3? attenuationColor,
     this.metallicFactor = 1.0,
     this.roughnessFactor = 1.0,
+    this.unlit = false,
     this.alphaMode = 'OPAQUE',
     this.alphaCutoff = 0.5,
     this.doubleSided = false,
@@ -375,6 +377,9 @@ class GltfMaterial {
       }
     }
 
+    // KHR_materials_unlit
+    final bool unlit = extensions != null && extensions.containsKey('KHR_materials_unlit');
+
     return GltfMaterial(
       name: json['name'] as String? ?? 'Material',
       baseColorFactor: color,
@@ -410,6 +415,7 @@ class GltfMaterial {
       attenuationColor: attenuationColor,
       metallicFactor: metallic,
       roughnessFactor: roughness,
+      unlit: unlit,
       alphaMode: json['alphaMode'] as String? ?? 'OPAQUE',
       alphaCutoff: (json['alphaCutoff'] as num?)?.toDouble() ?? 0.5,
       doubleSided: json['doubleSided'] as bool? ?? false,

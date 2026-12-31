@@ -44,6 +44,9 @@ uniform mediump vec3 uEyePos;   // eye as camera origin in world space
 flat out mediump vec4 vInstColor;
 flat out highp uvec2 vInstPointIndex;
 flat out highp uvec2 vInstSpotIndex;
+#ifdef ENABLE_TRANSMISSION
+flat out mediump float vModelScale;
+#endif // ENABLE_TRANSMISSION
 
 out mediump vec2 TextureCoordOut;
 uniform highp mat3 uTexMatrix; // texture-matrix (uv mapping)
@@ -86,6 +89,10 @@ void main(void)
     vInstColor = instColor;
     vInstPointIndex = instPointSpotIndex.xy;
     vInstSpotIndex = instPointSpotIndex.zw;
+#ifdef ENABLE_TRANSMISSION
+    vModelScale = length(modelMat[0].xyz);
+    // vModelScale = (vModelScale + length(modelMat[1].xyz) + length(modelMat[2].xyz)) / 3.0;
+#endif // ENABLE_TRANSMISSION
     
 #ifndef ENABLE_PIXEL_LIGHTING   // per-vertex lighting
     mediump vec3 L = uLightDir;

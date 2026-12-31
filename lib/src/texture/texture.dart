@@ -402,7 +402,7 @@ class M3Texture {
   static M3Texture fromPackageImages(List<img.Image> images, {bool mipmaps = true, bool isSrgb = false}) {
     final fmt = isSrgb ? WebGL.SRGB8_ALPHA8 : WebGL.RGBA8;
     final int target = (images.length == 6) ? WebGL.TEXTURE_CUBE_MAP : WebGL.TEXTURE_2D;
-    final first = images[0].convert(numChannels: 4);
+    final first = toRgba8Image(images[0]);
     M3Texture tex = M3Texture(target: target, mipmaps: mipmaps, internalFormat: fmt)
       ..name = "package_images(${images.length})"
       ..allocateStorage(first.width, first.height);
@@ -411,8 +411,7 @@ class M3Texture {
       tex.updateFromPackageImage(first);
     } else if (target == WebGL.TEXTURE_CUBE_MAP) {
       for (int i = 0; i < images.length; i++) {
-        final imgRgba = images[i].numChannels == 4 ? images[i] : images[i].convert(numChannels: 4);
-        tex.updateFromPackageImage(imgRgba, faceTarget: _cubeMapFaceTargets[i]);
+        tex.updateFromPackageImage(images[i], faceTarget: _cubeMapFaceTargets[i]);
       }
     }
 
@@ -522,9 +521,17 @@ class M3Texture {
     gl.texSubImage2D(faceTarget, 0, 0, 0, image.width, image.height, WebGL.RGBA, WebGL.UNSIGNED_BYTE, toU8List(pixels));
   }
 
+  /// Converts any `package:image` [Image] (including sub-byte, 16-bit, or paletted) to non-paletted RGBA8.
+  static img.Image toRgba8Image(img.Image image) {
+    if (image.format == img.Format.uint8 && image.numChannels == 4 && !image.hasPalette) {
+      return image;
+    }
+    return image.convert(format: img.Format.uint8, numChannels: 4);
+  }
+
   /// Update texture from package:image Image synchronously without GPU/Flutter async gap.
   void updateFromPackageImage(img.Image image, {int faceTarget = WebGL.TEXTURE_2D}) {
-    final rgba = image.numChannels == 4 ? image : image.convert(numChannels: 4);
+    final rgba = toRgba8Image(image);
     bind();
     gl.texSubImage2D(
       faceTarget,

@@ -101,7 +101,7 @@ abstract class M3Scene {
       Vector3(-6, 3, 4),
       Vector3(-2, 3, 4),
       Vector3(2, 3, 4),
-      Vector3(6, -6, 2),
+      Vector3(5, -6, 2),
       Vector3(-5, -2, 4),
       Vector3(-2, -2, 4),
       Vector3(1, -2, 4),

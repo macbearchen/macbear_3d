@@ -14,6 +14,8 @@ import '../shaders_gen/Skybox.es3.vert.g.dart';
 import '../shaders_gen/SkyboxReflect.es3.vert.g.dart';
 import '../shaders_gen/TexturedLighting.es3.frag.g.dart';
 import '../shaders_gen/TexturedLighting.es3.vert.g.dart';
+import '../shaders_gen/TexturedUnlit.es3.frag.g.dart';
+import '../shaders_gen/TexturedUnlit.es3.vert.g.dart';
 import '../shaders_gen/DepthMasked.es3.frag.g.dart';
 import '../shaders_gen/DepthMasked.es3.vert.g.dart';
 import '../shaders_gen/Water.es3.frag.g.dart';
@@ -94,6 +96,12 @@ class M3ProgramManager {
   final _lazyProgramSimpleLighting = _LazyProgram<M3ProgramLighting>();
   M3ProgramLighting get programSimpleLighting => _lazyProgramSimpleLighting.value;
 
+  // with texture (unlit: KHR_materials_unlit)
+  final _lazyProgramTextureUnlit = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTextureUnlit => _lazyProgramTextureUnlit.value;
+  final _lazyProgramTextureUnlitMasked = _LazyProgram<M3ProgramLighting>();
+  M3ProgramLighting get programTextureUnlitMasked => _lazyProgramTextureUnlitMasked.value;
+
   // with texture
   final _lazyProgramTexture = _LazyProgram<M3ProgramLighting>();
   M3ProgramLighting get programTexture => _lazyProgramTexture.value;
@@ -130,11 +138,18 @@ class M3ProgramManager {
     _lazyProgramTextureNormalmapMasked.compiled,
     _lazyProgramShadowMasked.compiled,
     _lazyProgramShadowNormalmapMasked.compiled,
+    _lazyProgramTextureUnlit.compiled,
+    _lazyProgramTextureUnlitMasked.compiled,
     ..._transmissionPrograms.values,
   ].whereType<M3ProgramLighting>();
 
   /// Get the lighting program corresponding to the variant key combinations
   M3ProgramLighting getLightingProgramByVariant(int variantKey) {
+    if ((variantKey & M3ShaderVariantBits.enableUnlit) != 0) {
+      final bool hasAlpha = (variantKey & M3ShaderVariantBits.enableAlphaTest) != 0;
+      return hasAlpha ? programTextureUnlitMasked : programTextureUnlit;
+    }
+
     if ((variantKey & M3ShaderVariantBits.enableTransmission) != 0) {
       final baseKey = variantKey & ~M3ShaderVariantBits.enableTransmission;
       return _transmissionPrograms.putIfAbsent(baseKey, () {
@@ -235,6 +250,17 @@ class M3ProgramManager {
     }
     _transmissionPrograms.clear();
     _transmissionFactories.clear();
+
+    // unlit program (KHR_materials_unlit): dedicated shader without lighting/shadow/PBR
+    String strVertUnlit = _skinningVS + TexturedUnlit_vert;
+    String strFragUnlit = SurfaceGeometry_glsl + TexturedUnlit_frag;
+    if (options.fog) {
+      strVertUnlit = "#define ENABLE_FOG \n$strVertUnlit";
+      strFragUnlit = "#define ENABLE_FOG \n$strFragUnlit \n$FogFS_glsl";
+    }
+    _lazyProgramTextureUnlit.set(() => M3ProgramLighting(strVertUnlit, strFragUnlit));
+    final strFragUnlitMasked = "#define ENABLE_ALPHA_TEST \n$strFragUnlit";
+    _lazyProgramTextureUnlitMasked.set(() => M3ProgramLighting(strVertUnlit, strFragUnlitMasked));
 
     // texture lighting program
     String strVert = _SkinNormalVS_glsl + TexturedLighting_vert;
@@ -421,10 +447,11 @@ class M3ProgramManager {
   }
 
   void _registerTransmissionFactory(int baseKey, String vs, String fs, {bool isShadow = false, bool isCsm = false}) {
+    final vsTrans = '#define ENABLE_TRANSMISSION \n$vs';
     final fsTrans = '#define ENABLE_TRANSMISSION \n$fs';
     _transmissionFactories[baseKey] = () {
-      if (!isShadow) return M3ProgramLighting(vs, fsTrans);
-      return isCsm ? M3ProgramShadowCSM(vs, fsTrans) : M3ProgramShadowmap(vs, fsTrans);
+      if (!isShadow) return M3ProgramLighting(vsTrans, fsTrans);
+      return isCsm ? M3ProgramShadowCSM(vsTrans, fsTrans) : M3ProgramShadowmap(vsTrans, fsTrans);
     };
   }
 
@@ -489,6 +516,8 @@ class M3ProgramManager {
       _lazyProgramShadowNormalmap,
       _lazyProgramTextureNormalmapMasked,
       _lazyProgramShadowNormalmapMasked,
+      _lazyProgramTextureUnlit,
+      _lazyProgramTextureUnlitMasked,
     ]) {
       lazy.dispose();
     }

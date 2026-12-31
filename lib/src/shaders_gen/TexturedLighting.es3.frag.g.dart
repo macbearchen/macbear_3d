@@ -36,6 +36,7 @@ uniform sampler2D SamplerThickness;    // GL_TEXTURE9: volume thickness (G chann
 uniform mediump vec4 uParamTransmission; // x: transmissionFactor, y: ior, z: maxMipLevel, w: thicknessFactor
 uniform mediump vec4 uParamVolume;       // xyz: attenuationColor, w: invAttenuationDistance (0 = infinite)
 uniform mediump vec4 CameraViewport;     // xyzw for (x, y, width, height)
+flat in mediump float vModelScale;
 #endif // ENABLE_TRANSMISSION
 
 uniform mediump vec3 uEyePos;   // eye as camera origin in world space

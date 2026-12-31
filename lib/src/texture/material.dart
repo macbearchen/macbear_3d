@@ -26,6 +26,7 @@ class M3Material {
   double alphaCutoff = 0.5; // alpha test threshold for M3AlphaMode.mask
   bool doubleSided = false;
   bool receiveShadow = true;
+  bool unlit = false; // KHR_materials_unlit: ignore all lighting and shadows
   int renderOrder = 0; // manual override for fine-tuned sorting
 
   // textures
@@ -108,6 +109,7 @@ class M3Material {
     alphaCutoff = other.alphaCutoff;
     doubleSided = other.doubleSided;
     receiveShadow = other.receiveShadow;
+    unlit = other.unlit;
     renderOrder = other.renderOrder;
     diffuseTexture = other.diffuseTexture;
     normalTexture = other.normalTexture;
@@ -136,6 +138,7 @@ class M3Material {
     mtr.metallic = gltfMat.metallicFactor;
     mtr.roughness = gltfMat.roughnessFactor;
     mtr.doubleSided = gltfMat.doubleSided;
+    mtr.unlit = gltfMat.unlit;
     mtr.alphaCutoff = gltfMat.alphaCutoff;
     mtr.emissive.setFrom(gltfMat.emissiveFactor);
     mtr.emissiveStrength = gltfMat.emissiveStrength;

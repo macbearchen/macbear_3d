@@ -131,7 +131,7 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
     // ambient is unaffected by shadow; only direct light is attenuated by litFactor
 #ifdef ENABLE_TRANSMISSION
     mediump float transFactor = clamp(uParamTransmission.x * texture(SamplerTransmission, TextureCoordOut).r, 0.0, 1.0);
-    mediump float thickness = max(0.0, uParamTransmission.w * texture(SamplerThickness, TextureCoordOut).g);
+    mediump float thickness = max(0.0, uParamTransmission.w * vModelScale * texture(SamplerThickness, TextureCoordOut).g);
     highp vec2 screenUV = (gl_FragCoord.xy - CameraViewport.xy) / CameraViewport.zw;
     highp vec2 refractUV = screenUV;
     if (thickness > 0.0) {

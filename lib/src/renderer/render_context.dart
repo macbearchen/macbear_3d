@@ -157,14 +157,14 @@ class M3RenderContext {
 
         // Collects a sub-mesh into the appropriate queue based on its material.
         final item = M3RenderItem(entity: entity, subMesh: sub, worldMatrix: worldMat, depth: depth);
-        if (collectLights) {
+        if (collectLights && !sub.mtr.unlit) {
           final bounds = entity.isInstanced ? entity.worldBounding : sub.worldBounding;
           _collectItemLights(item, bounds);
         }
 
         // 1-1. Collect for opacity / masked / transmission / transparency
         final useTransmission = M3AppEngine.instance.renderEngine.options.useTransmission;
-        if (useTransmission && sub.mtr.hasTransmission) {
+        if (useTransmission && sub.mtr.hasTransmission && !sub.mtr.unlit) {
           if (!bOnlyOpaque) {
             queueTransmission.add(item);
           }

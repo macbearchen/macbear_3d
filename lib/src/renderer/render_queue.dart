@@ -10,6 +10,7 @@ abstract final class M3ShaderVariantBits {
   static const int enableNormalMap = 1 << 2; // 0b0100
   static const int enableShadowReceive = 1 << 3; // 0b1000
   static const int enableTransmission = 1 << 4; // 0b10000
+  static const int enableUnlit = 1 << 5; // 0b100000
 
   static const int casterMask = enableAlphaTest; // 0b0010
 }
@@ -47,21 +48,26 @@ class M3RenderItem {
       bits |= M3ShaderVariantBits.enableAlphaTest;
     }
 
-    // check normal map
-    final frameUseNormalMap = M3AppEngine.instance.renderEngine.options.useNormalMap;
-    if (subMesh.mtr.normalTexture != null && frameUseNormalMap) {
-      bits |= M3ShaderVariantBits.enableNormalMap;
-    }
+    final renderEngine = M3AppEngine.instance.renderEngine;
+    final renderOptions = renderEngine.options;
+    if (subMesh.mtr.unlit) {
+      bits |= M3ShaderVariantBits.enableUnlit;
+    } else {
+      // check normal map
+      if (subMesh.mtr.normalTexture != null && renderOptions.useNormalMap) {
+        bits |= M3ShaderVariantBits.enableNormalMap;
+      }
 
-    final frameUseShadow = M3AppEngine.instance.renderEngine.isShadowEnabled;
-    if (subMesh.mtr.receiveShadow && frameUseShadow) {
-      bits |= M3ShaderVariantBits.enableShadowReceive;
-    }
+      // check transmission
+      if (subMesh.mtr.hasTransmission && renderOptions.useTransmission) {
+        bits |= M3ShaderVariantBits.enableTransmission;
+      }
 
-    if (subMesh.mtr.hasTransmission) {
-      bits |= M3ShaderVariantBits.enableTransmission;
+      // check shadow
+      if (subMesh.mtr.receiveShadow && renderEngine.isShadowEnabled) {
+        bits |= M3ShaderVariantBits.enableShadowReceive;
+      }
     }
-
     return bits;
   }
 }
