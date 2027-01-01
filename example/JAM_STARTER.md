@@ -54,8 +54,10 @@ from the local path as usual.)
 
 ## Not yet verified on a device
 
-This starter was type-checked and built, but not played on a real device
-or in a browser by its author. Please confirm on your machine:
+This starter was type-checked (`flutter analyze`, no issues), unit-tested
+(2 tests), and built for web release against the published
+macbear_3d 0.14.1 + rapier_physics 0.8.0 in a standalone project, but not
+played on a real device or in a browser by its author. Please confirm on your machine:
 
 - Visuals: goal pad, rails, shadows and camera framing look right.
 - Feel: ball acceleration, jump height and crate friction are fun, not
