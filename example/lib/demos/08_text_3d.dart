@@ -6,6 +6,7 @@ class Text3DScene_08 extends DemoScene {
   final TextEditingController _textController = TextEditingController();
   M3TrueTypeParser? _font;
   M3Entity? _textEntity;
+  M3Entity? _textMacBear3D;
 
   @override
   Future<void> load() async {
@@ -59,15 +60,16 @@ class Text3DScene_08 extends DemoScene {
       material: mtr,
     );
     _textEntity = addMesh(mesh, Vector3(-6, 0, 2)); // OpenGL ES
-    _textEntity!.rotation.setEuler(0, pi * 0.45, 0);
+    _textEntity!.setEuler(0, pi * 0.45, 0);
 
     final mesh2 = M3Mesh(textGeom2);
     final entity2 = addMesh(mesh2, Vector3(-4, -1, 1)); // Macbear 3D
-    entity2.rotation.setEuler(0, 0, pi / 5);
+    entity2.setEuler(0, 0, pi / 5);
 
     final mesh3 = M3Mesh(textGeom2, material: mtr2);
-    final entity3 = addMesh(mesh3, Vector3(-3, -3, 0.3)); // Macbear 3D
-    entity3.rotation.setEuler(0, 0, pi / 5);
+    final center = textGeom2.localBounding.aabb.center;
+    mesh3.initMatrix = Matrix4.translation(-center);
+    _textMacBear3D = addMesh(mesh3, Vector3(-3, 0, 0.3) + center); // Macbear 3D
 
     final groundZ = -0.3;
     // Add a ground plane
@@ -95,7 +97,7 @@ class Text3DScene_08 extends DemoScene {
     super.update(delta);
 
     double sec = totalTime;
-    // _textEntity!.setEuler(0, pi * 0.45, 0);
+    _textMacBear3D!.setEuler(0, 0, sec * pi * 0.01);
   }
 
   void _updateText() {

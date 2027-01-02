@@ -18,6 +18,10 @@
   <img width="400" src="img/scene_alpha.png" />
   <img width="400" src="img/scene09.png" />
   <img width="400" src="img/scene05_gltf.gif" />
+  <img width="400" src="img/gltf_01.png" />
+  <img width="400" src="img/gltf_02.png" />
+  <img width="400" src="img/gltf_03.png" />
+  <img width="400" src="img/gltf_04.png" />
 </p>
 
 ### 🌐 [線上即時演示](https://macbearchen.github.io/macbear_3d/)
@@ -43,13 +47,15 @@
 - **控制台日誌工具 (M3Log)**：內建 `M3Log` 類別，支援結構化且具 ANSI 顏色的偵錯 (debug)、資訊 (info)、警告 (warning)、錯誤 (error)、系統 (system) 與高亮 (highlight) 控制台日誌輸出。
 
 ### 🎨 渲染與視覺
-- **模型加載**: 原生支援 **glTF/GLB**（完整存取器模型，支援 `byteStride`、正規化整數屬性、稀疏存取器、多緩衝區與 GLB 容器驗證）、**OBJ** 與 **BVH (骨架動畫)** 格式。
+- **模型加載**: 原生支援 **glTF/GLB**（完整存取器模型，支援 `byteStride`、正規化整數屬性、稀疏存取器、多緩衝區與 GLB 容器驗證，並支援 `KHR_materials_transmission`、`KHR_materials_ior`、`KHR_materials_volume`、`KHR_materials_sheen`、`KHR_materials_unlit`、`KHR_materials_emissive_strength`、`KHR_texture_transform` 與 `KHR_lights_punctual`）、**OBJ**（支援 `mtllib`/`usemtl` 多材質）與 **BVH (骨架動畫)** 格式。
+- **螢幕空間透射、體積吸收與絲絨光澤 (Transmission, Volume & Sheen)**：基於物理的玻璃/折射渲染（`KHR_materials_transmission`、`KHR_materials_ior`、`KHR_materials_volume`），透過多級漸遠 `RGBA16F` `sceneColor` 快照進行粗糙度對應取樣與 Beer-Lambert 體積吸收；並支援 `KHR_materials_sheen`（Charlie NDF 與 Ashikhmin 可見度函數）。
+- **無光照材質 (`KHR_materials_unlit`)**：專屬 `TexturedUnlit` 著色器管線，支援 GPU 實例化、骨架蒙皮、Alpha 測試與霧效。
 - **切線空間法線貼圖 (Tangent-Space Normal Mapping)**：完整的逐像素切線空間法線貼圖支援。幾何體計算並儲存切線向量 (TBN)，片段著色器取樣 `SamplerNormalMap` 實現高保真表面細節光照。
 - **glTF PBR ORM 與 sRGB 紋理 (glTF PBR ORM & sRGB Textures)**：打包式 ORM（遮蔽/粗糙度/金屬度）紋理支援 (`M3Material.ormTexture`)，搭配完整的 `M3GltfMaterial` 解析器整合。原生支援硬體級 sRGB 色彩空間轉換 (`isSrgb`、`WebGL.SRGB8_ALPHA8`) 支援 2D 與 ASTC 壓縮紋理，確保 PBR 光照在線性色彩空間中的能量守恆與精確渲染。
 - **雙面渲染與遮罩面 (Double-Sided & Masked Face)**：原生支援**雙面材質渲染** (`doubleSided`) 自動面剔除控制，以及具備可自訂閥值 (`alphaCutoff`) 與專屬著色器 (`programTextureMasked`、`programShadowMasked`、`programUnlitMasked`) 的 **Masked 遮罩面 Alpha 測試 (Cutout)**。
 - **骨架動畫**: 完整支援皮膚網格 (Skinned Mesh) 與基於骨骼的動畫系統 (包含 `M3OctahedralGeom` 骨骼視覺化)，支援依裝置 Uniform 預算動態選擇 `MAX_BONES`（32/48/64）與暫存姿勢交叉淡入混合。
 - **景深後處理 (Depth of Field, DoF)**：全螢幕散景模糊後處理通道（`M3DofPass`、`Dof.es3.frag`），採用 16 採樣點 Vogel Disk (費氏螺旋 Fibonacci spiral) 卷積與雙邊背景深度權重，防止前景產生失焦暈映溢色。可透過 `useDof`、`dofFocusDistance`、`dofFocusRange` 與 `dofBokehRadius` 靈活微調。
-- **進階光照、陰影與光源視錐剔除**: 支援 **1 盞方向光、8 盞點光源與最多 8 盞聚光燈 (up to 8 spotlights)**，並提供共用垂直**聚光燈陰影圖集 (Spot Light Shadow Atlas)**、**級聯陰影貼圖 (CSM)**、**聚光燈陰影貼圖 (Spot Shadow Mapping)**、**PCF (百分比漸進過濾)** 以實現平滑陰影、**PBR (實體渲染)** 與 **IBL (環境光照)**。加入**攝影機光源視錐剔除**（`isPointLightVisible`、`isSpotLightVisible`），在每幀送往 GPU 前預先剔除視野外的點光源與聚光燈。深度預通道 (Depth Pre-Pass) 啟用 Early-Z 遮擋剔除，降低過度繪製成本。
+- **進階光照、陰影與光源視錐剔除**: 支援 **1 盞方向光、最多 32 盞點光源與最多 32 盞聚光燈**（透過逐物件剔除與逐實例封裝光源索引，每個繪製物件支援 8 盞點光源 + 8 盞聚光燈），並提供共用垂直**聚光燈陰影圖集 (Spot Light Shadow Atlas)**、**級聯陰影貼圖 (CSM)**、**聚光燈陰影貼圖 (Spot Shadow Mapping)**、**PCF (百分比漸進過濾)** 以實現平滑陰影、**PBR (實體渲染)** 與 **IBL (環境光照)**。加入**攝影機光源視錐剔除**（`isPointLightVisible`、`isSpotLightVisible`），在每幀送往 GPU 前預先剔除視野外的點光源與聚光燈。深度預通道 (Depth Pre-Pass) 啟用 Early-Z 遮擋剔除，降低過度繪製成本。
 - **大氣霧化與太陽光暈 (Atmospheric Fog & Sun Glow)**: 引入 **M3Fog** 支援深度場景霧化、自定義裁剪平面，以及基於視線與太陽方向的**前向散射高光光暈**（`FogFS.es3.glsl`、`water_shader.dart`），霧氣顏色即時受環境光與方向光照強度動態調變。
 - **自發光紋理與強度 (Emissive Texture & Strength)**：`M3Material` 與 `M3GltfMaterial` 支援 `emissiveTexture`（綁定至 `GL_TEXTURE6`）與 **`KHR_materials_emissive_strength`** 官方擴展（`emissiveStrength` 強度倍率），實現 HDR 高動態自發光細節。
 - **模組化著色器 (Modular Shaders)**: 重構著色器系統，使用乾淨的 `.glsl` 原始碼檔案以及專屬、型別安全的 Dart 著色器程式封裝（`M3FogShader`、`M3LightingShader`、`M3ShadowShader`、`M3WaterShader`），提供更方便的 uniform 變數綁定與封裝。
@@ -83,7 +89,7 @@
 
 ```yaml
 dependencies:
-  macbear_3d: ^0.14.2
+  macbear_3d: ^0.15.0
 ```
 
 ## 快速上手

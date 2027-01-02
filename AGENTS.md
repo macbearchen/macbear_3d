@@ -10,8 +10,8 @@ This file is the authoritative guide for AI agents (Antigravity, Copilot, Cursor
 
 | Field | Value |
 |---|---|
-| Package name | `macbear_3d` (`pubspec.yaml` `0.14.2`) |
-| Engine version | `macbear3d-lib v0.14.3-1221` |
+| Package name | `macbear_3d` (`pubspec.yaml` `0.15.0`) |
+| Engine version | `macbear3d-lib v0.15.0` |
 | Language | Dart SDK `^3.10.0` / Flutter `>=3.44.0` |
 | Rendering | OpenGL ES 3.0 via `flutter_angle ^0.4.6` |
 | Physics | `rapier_physics ^0.8.0` (in `example/`, Rapier via WASM/FFI) |

@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.15.0
+#### 2027-01-02
+* Add:
+  * **glTF Screen-Space Transmission, Volume & IOR (`KHR_materials_transmission`, `KHR_materials_ior`, `KHR_materials_volume`)**: Added mipmapped `RGBA16F` `sceneColor` render target (`M3Framebuffer.blitColorTo`) for post-opaque scene snapshots, screen-space refraction with roughness-based mip sampling, Fresnel F0 from IOR, Beer-Lambert volume attenuation (`thickness` scaled by `vModelScale`, `attenuationDistance`, `attenuationColor`), dedicated transmission pass (`queueTransmission`), and `M3RenderOptions.useTransmission` toggle.
+  * **glTF Sheen (`KHR_materials_sheen`)**: Added `sheenColorFactor`, `sheenColorTexture` (sRGB), `sheenRoughnessFactor`, and `sheenRoughnessTexture` parsing in `GltfMaterial` / `M3Material`, bound to `SamplerSheenColor` (slot 10), `SamplerSheenRoughness` (slot 11), and `uParamSheen`, with Charlie NDF, Ashikhmin visibility, directional albedo scaling, and IBL sheen in `PixelFS.es3.glsl`.
+  * **glTF Unlit (`KHR_materials_unlit`)**: Added `TexturedUnlit.es3.vert` / `TexturedUnlit.es3.frag` shaders, `M3ShaderVariantBits.enableUnlit`, and per-item light skipping for unlit sub-meshes.
+  * **glTF Texture Transform & Punctual Lights (`KHR_texture_transform`, `KHR_lights_punctual`)**: Added UV offset/rotation/scale (`uTexMatrix`) and multi-`TEXCOORD_n` accessor support, plus punctual directional/point/spot light parsing into `M3Mesh.lights` (`M3GltfLight`).
+  * **Per-Item & Per-Instance Light Culling (32 Scene / 8+8 Per-Item)**: Expanded scene light budget to 32 point lights + 32 spot lights; packed 8 point + 8 spot 8-bit light indices per instance (`instPointSpotIndex`, 80-byte stride in `M3InstanceBuffer`) and enabled `ENABLE_INSTANCED_LIGHTS` in `LightFS.es3.glsl` to preserve draw-call batching.
+  * **OBJ `mtllib` / `usemtl` Multi-Material Support**: Added `.mtl` material library parsing and `usemtl` sub-mesh grouping, negative vertex/normal/UV indices, ear-clipping polygon triangulation, and computed normals/tangents.
+  * **KTX1 / KTX2 Cubemap Support**: Added cubemap loading for KTX1/KTX2 textures and descriptive errors for unsupported array/3D textures.
+  * **API & Tooling**: Added `lib/advanced.dart` opt-in internals entrypoint, `M3View` `scene` / `onReady` parameters, `M3Mesh.fromText`, `M3AppEngine.capturePixels()` + pixel diff for golden-image tests, `AGENTS.md`, and CI workflow.
+
+* Fix:
+  * **Lazy GL Initialization & Disposal**: Deferred GL buffer/texture/target/program uploads until first use (`M3Geom`, `M3Texture`, `M3RenderTarget`, `M3ProgramManager`, lazy wireframe indices), attached scene lights on lazy program compile, bound lazy texture before `texStorage2D` in `fromKtx`, and called `super.dispose()` in `M3AppEngine.dispose()` (resettable lifecycle).
+  * **glTF & Accessor Fixes**: Fixed `MAT2`/`MAT3` column padding in `GltfAccessor`, per-submesh skins and scene selection, and KTX2 header parsing (uploading all mip levels).
+  * **Scene & Camera Stability**: Made `M3AppEngine.setScene()` transactional (freeing only pre-load probes on swap), cloned meshes per `M3Entity` by default, returned copies from transform getters, unified `M3Camera` derived-state sync, and recomputed CSM splits when clamped `csmCount` is unchanged.
+  * **Renderer, Textures & Platform**: Added framebuffer format fallback, threw on shader compile/link failure, normalized sub-byte/16-bit/paletted images to RGBA8 via `M3Texture.toRgba8Image`, aligned CocoaPods deployment floors with SwiftPM (iOS 13, macOS 10.15), and respected `useAngle` override while keeping EGL lib open.
+
+* Optimize / Refactor:
+  * **Unified Water Refraction**: Replaced the dedicated water refraction planar FBO pass with the shared post-opaque `sceneColor` snapshot and depth guard in `Water.es3.frag` / `M3Water`.
+  * **API & Demo Updates**: Curated public exports in `lib/macbear_3d.dart`, removed unused `skin` parameter from `M3Mesh` constructor, updated `08_text_3d.dart` (`M3TiledPlaneMesh`) and `14_gltf_download.dart` (auto-play first animation, error styling, bounds fallback).
+  * **Dependencies**: Bumped `flutter_angle` to `^0.4.6` in `pubspec.yaml` and `rapier_physics` to `^0.8.0` in `example/pubspec.yaml`.
+
 ## 0.14.2
 #### 2026-12-19
 * Add:

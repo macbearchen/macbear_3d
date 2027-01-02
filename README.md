@@ -18,7 +18,11 @@
   <img width="400" src="img/scene_alpha.png" />
   <img width="400" src="img/scene09.png" />
   <img width="400" src="img/scene05_gltf.gif" />
-  </p>
+  <img width="400" src="img/gltf_01.png" />
+  <img width="400" src="img/gltf_02.png" />
+  <img width="400" src="img/gltf_03.png" />
+  <img width="400" src="img/gltf_04.png" />
+</p>
 
 ### 🌐 [Live Web Demo](https://macbearchen.github.io/macbear_3d/)
 Preview the `main_all.dart` example live in your browser!
@@ -43,13 +47,15 @@ Preview the `main_all.dart` example live in your browser!
 - **Console Logger (M3Log)**: Built-in `M3Log` class for structured, ANSI-colored debug, info, warning, error, system, and highlight console logging.
 
 ### 🎨 Rendering & Visuals
-- **Model Loaders**: Native support for **glTF/GLB** (full accessor model with `byteStride`, normalized integer attributes, sparse accessors, multi-buffer, and GLB container validation), **OBJ**, and **BVH** formats.
+- **Model Loaders**: Native support for **glTF/GLB** (full accessor model with `byteStride`, normalized integer attributes, sparse accessors, multi-buffer, GLB container validation, plus `KHR_materials_transmission`, `KHR_materials_ior`, `KHR_materials_volume`, `KHR_materials_sheen`, `KHR_materials_unlit`, `KHR_materials_emissive_strength`, `KHR_texture_transform`, and `KHR_lights_punctual`), **OBJ** (with `mtllib`/`usemtl` multi-material support), and **BVH** formats.
+- **Screen-Space Transmission, Volume & Sheen**: Physically-based glass/refraction rendering (`KHR_materials_transmission`, `KHR_materials_ior`, `KHR_materials_volume`) using a mipmapped `RGBA16F` post-opaque `sceneColor` snapshot with roughness-based mip sampling and Beer-Lambert volume absorption, plus cloth/velvet sheen (`KHR_materials_sheen`) using Charlie NDF and Ashikhmin visibility.
+- **Unlit Materials (`KHR_materials_unlit`)**: Dedicated `TexturedUnlit` shader pipeline with instancing, skinning, alpha-test, and fog support.
 - **Tangent-Space Normal Mapping**: Full per-pixel tangent-space normal mapping — geometry computes TBN tangent vectors, the vertex shader outputs the TBN matrix, and the fragment shader samples `SamplerNormalMap` for high-fidelity surface detail.
 - **glTF PBR ORM & sRGB Textures**: Packed ORM (Occlusion/Roughness/Metallic) texture support (`M3Material.ormTexture`) with full `M3GltfMaterial` parser integration. Native hardware sRGB color-space conversion (`isSrgb`, `WebGL.SRGB8_ALPHA8`) for 2D and ASTC compressed textures, ensuring accurate linear lighting and energy conservation in PBR shading.
 - **Double-Sided & Masked Face**: Native support for **double-sided rendering** (`doubleSided`) with automatic cull-face management, and **masked face alpha testing / cutout** with configurable `alphaCutoff` threshold and dedicated masked shader programs (`programTextureMasked`, `programShadowMasked`, `programUnlitMasked`).
 - **Skeletal Animation**: Full support for skinned meshes and bone-based animations (including `M3OctahedralGeom` for bone visualization), with dynamic `MAX_BONES` selection (32/48/64) based on device uniform budget and scratch-pose cross-fade blending.
 - **Depth of Field (DoF) Post-Processing**: Fullscreen bokeh blur post-processing pass (`M3DofPass`, `Dof.es3.frag`) utilizing a 16-sample Vogel disk (Fibonacci spiral) convolution with bilateral background depth weighting to prevent foreground halo bleeding. Fully configurable via `useDof`, `dofFocusDistance`, `dofFocusRange`, and `dofBokehRadius`.
-- **Advanced Lighting, Shadows & Culling**: Dynamic lighting supporting **1 directional light, 8 point lights, and up to 8 spotlights** with a shared vertical **Spot Light Shadow Atlas**, **Cascaded Shadow Mapping (CSM)**, **Spot Light Shadow Mapping**, **PCF (Percentage Closer Filtering)** for smooth shadows, **PBR (Physically Based Rendering)** and **IBL (Image-Based Lighting)**. Includes **Camera Light Frustum Culling** (`isPointLightVisible`, `isSpotLightVisible`) to cull off-screen point/spot lights per frame before uploading to the GPU. Depth pre-pass for Early-Z occlusion culling reduces overdraw. Improved `RenderPipeline` with enhanced support for opaque and transparency materials.
+- **Advanced Lighting, Shadows & Culling**: Dynamic lighting supporting **1 directional light, up to 32 point lights, and up to 32 spotlights** (with per-item culling and packed per-instance light indices supporting 8 point + 8 spot lights per draw) with a shared vertical **Spot Light Shadow Atlas**, **Cascaded Shadow Mapping (CSM)**, **Spot Light Shadow Mapping**, **PCF (Percentage Closer Filtering)** for smooth shadows, **PBR (Physically Based Rendering)** and **IBL (Image-Based Lighting)**. Includes **Camera Light Frustum Culling** (`isPointLightVisible`, `isSpotLightVisible`) to cull off-screen point/spot lights per frame before uploading to the GPU. Depth pre-pass for Early-Z occlusion culling reduces overdraw. Improved `RenderPipeline` with enhanced support for opaque, transmissive, and transparent materials.
 - **Atmospheric Fog & Sun Glow**: Depth-based scene fog with camera-facing depth attenuation, plane fog, and **forward sun scattering glow** (`FogFS.es3.glsl`, `water_shader.dart`) dynamically modulated by scene ambient and directional sunlight illumination.
 - **Emissive Texture & Strength**: `M3Material` and `M3GltfMaterial` support `emissiveTexture` (bound to `GL_TEXTURE6`) and the **`KHR_materials_emissive_strength`** extension with `emissiveStrength` multiplier for HDR glowing surface details.
 - **Modular Shaders**: Refactored shader system with clean `.glsl` source files and dedicated, type-safe Dart shader program wrappers (`M3FogShader`, `M3LightingShader`, `M3ShadowShader`, `M3WaterShader`) for easy uniform binding and encapsulation.
@@ -101,7 +107,7 @@ Add `macbear_3d` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  macbear_3d: ^0.14.2
+  macbear_3d: ^0.15.0
 ```
 
 ## Usage
@@ -179,7 +185,7 @@ output to uml/macbear_3d.puml
 
 - [x] Post-processing effects (Bloom, HDR, FXAA) — `RGBA16F` HDR pipeline, UE4-style bloom (BrightPass + Gaussian blur + Composite), FXAA anti-aliasing
 - [ ] Advanced Particle System
-- [x] Multiple lights support (1 directional light, 8 point lights, and up to 8 spotlights with shadow atlas)
+- [x] Multiple lights support (1 directional light, up to 32 point lights, and up to 32 spotlights with shadow atlas)
 
 ## Contributing
 

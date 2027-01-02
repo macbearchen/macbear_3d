@@ -5,10 +5,10 @@ class "macbear_3d::src::mesh::instanced_mesh.dart::M3InstancedMesh" {
   +int maxInstances
   -int _instanceCount
   -Float32List _matricesData
-  -Float32List? _colorsData
+  -Float32List _colorsData
   +int instanceCount
   +Float32List matricesData
-  +Float32List? colorsData
+  +Float32List colorsData
   +bool isInstanced
   +void setColorAt()
   +void getColorAt()
@@ -96,6 +96,16 @@ class "macbear_3d::src::mesh::mesh.dart::M3SubMesh" {
 "macbear_3d::src::mesh::mesh.dart::M3SubMesh" o-- "macbear_3d::src::mesh::mesh.dart::M3Skin"
 "macbear_3d::src::mesh::mesh.dart::M3SubMesh" o-- "macbear_3d::src::geom::geom.dart::M3Bounding"
 
+class "macbear_3d::src::mesh::mesh.dart::M3GltfLight" {
+  +GltfLight definition
+  +int nodeIndex
+  +Matrix4 localMatrix
+  +M3GltfLight clone()
+}
+
+"macbear_3d::src::mesh::mesh.dart::M3GltfLight" o-- "macbear_3d::src::gltf::model::gltf_light.dart::GltfLight"
+"macbear_3d::src::mesh::mesh.dart::M3GltfLight" o-- "vector_math::vector_math.dart::Matrix4"
+
 class "macbear_3d::src::mesh::mesh.dart::M3Skin" {
   +List<Matrix4> boneMatrices
   +List<Matrix4>? inverseBindMatrices
@@ -111,6 +121,7 @@ class "macbear_3d::src::mesh::mesh.dart::M3Mesh" {
   +Matrix4 initMatrix
   +List<M3Skin> skins
   +List<int>? sceneRoots
+  +List<M3GltfLight> lights
   +M3Animator? animator
   +List<GltfNode>? nodes
   +M3Skin? skin
@@ -228,19 +239,28 @@ class "macbear_3d::src::renderer::render_context.dart::M3RenderContext" {
   +M3InstanceBuffer instanceBuffer
   +M3RenderQueue queueOpaque
   +M3RenderQueue queueMasked
+  +M3RenderQueue queueTransmission
   +M3RenderQueue queueTransparent
   +M3RenderQueue queuePlanarReflection
   +M3RenderQueue queueReflectionProbe
   +List<M3PointLight> visiblePointLights
   +List<M3SpotLight> visibleSpotLights
+  -List<double> _lightDistSqScratch
+  +bool needsTransmissionPass
   +void prepareRenderQueue()
   +bool needsPlanarReflectionPass()
   +bool needsReflectionProbePass()
+  +void renderOpaquePass()
+  +void renderTransmissionPass()
+  +void renderTransparentPass()
   +void renderColorPass()
   +void renderWireframePass()
   +void renderDepthPass()
   +void renderReflectionPass()
   -void _executeQueue()
+  -void _collectItemLights()
+  -void _selectAffectingLights()
+  {static} -double _distSqPointToAabb()
 }
 
 "macbear_3d::src::renderer::render_context.dart::M3RenderContext" o-- "macbear_3d::src::scene::scene.dart::M3Scene"
@@ -274,6 +294,7 @@ class "macbear_3d::src::renderer::framebuffer.dart::M3Framebuffer" {
   +void createDepthRenderbuffer()
   -void _checkStatus()
   +void bind()
+  +void blitColorTo()
   +void dispose()
 }
 
@@ -333,7 +354,9 @@ class "macbear_3d::src::renderer::passes::post_process.dart::M3PostProcess" {
 
 class "macbear_3d::src::renderer::passes::scene_pass.dart::M3ScenePass" {
   +M3RenderEngine renderEngine
+  -String _keyRt
   -M3RenderTarget _target
+  -M3RenderTarget? _targetColor
   -M3RenderTarget _targetDepth
   +M3Texture texture
   +void render()
@@ -377,6 +400,8 @@ abstract class "macbear_3d::src::renderer::render_queue.dart::M3ShaderVariantBit
   {static} +int enableAlphaTest
   {static} +int enableNormalMap
   {static} +int enableShadowReceive
+  {static} +int enableTransmission
+  {static} +int enableUnlit
   {static} +int casterMask
 }
 
@@ -386,6 +411,10 @@ class "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" {
   +Matrix4 worldMatrix
   +double depth
   +int variantKey
+  +List<M3PointLight> pointLights
+  +List<M3SpotLight> spotLights
+  +Uint8List pointLightIndices
+  +Uint8List spotLightIndices
   +int opaqueSortKey
   +int buildVariantKey()
 }
@@ -393,6 +422,7 @@ class "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" {
 "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "macbear_3d::src::scene::entity.dart::M3Entity"
 "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "macbear_3d::src::mesh::mesh.dart::M3SubMesh"
 "macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "vector_math::vector_math.dart::Matrix4"
+"macbear_3d::src::renderer::render_queue.dart::M3RenderItem" o-- "dart::typed_data::Uint8List"
 
 class "macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" {
   +List<M3RenderItem> items
@@ -400,6 +430,7 @@ class "macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" {
   +M3Geom geom
   +int variantKey
   +int instanceCount
+  +void addItem()
 }
 
 "macbear_3d::src::renderer::render_queue.dart::M3RenderBatch" o-- "macbear_3d::src::texture::material.dart::M3Material"
@@ -453,6 +484,7 @@ class "macbear_3d::src::renderer::render_target.dart::M3RenderTarget" {
   +void setRenderScale()
   +void resize()
   +void bind()
+  +void blitColorTo()
   +void dispose()
 }
 
@@ -498,8 +530,13 @@ class "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" {
   {static} +int defaultInitialCapacity
   {static} +int floatsPerInstance
   {static} +int bytesPerInstance
+  {static} +int lightIndexByteOffset
+  {static} +int maxLightIndicesPerType
+  {static} +int unusedLightIndex
   -int _capacity
   -Float32List _matricesData
+  -Uint8List _byteView
+  -Uint32List _u32View
   -int _instanceCount
   -Buffer? _buffer
   {static} +M3InstanceBuffer single
@@ -507,12 +544,14 @@ class "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" {
   +Buffer? buffer
   +int instanceCount
   +int capacity
+  +Uint8List rawBytesView
   +void setSingleMatrix()
   +void reset()
   -void _ensureCapacity()
+  {static} -int _pack4Bytes()
+  -void _writePackedLightIndices()
   +int appendMatrix()
-  +int appendInstancesData()
-  +int appendMatricesData()
+  +int appendMatricesAndColors()
   +void upload()
   +void bindAttributes()
   +void unbindAttributes()
@@ -520,6 +559,8 @@ class "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" {
 }
 
 "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "dart::typed_data::Float32List"
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "dart::typed_data::Uint8List"
+"macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "dart::typed_data::Uint32List"
 "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "flutter_angle::shared::classes.dart::Buffer"
 "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer"
 "macbear_3d::src::renderer::instance_buffer.dart::M3InstanceBuffer" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
@@ -881,11 +922,13 @@ class "macbear_3d::src::gltf::gltf_document.dart::GltfDocument" {
   +List<Uint8List?> buffers
   +List<GltfMesh> meshes
   +List<GltfMaterial> materials
+  +List<GltfSampler> samplers
   +List<GltfTexture> textures
   +List<GltfImage> images
   +List<GltfSkin> skins
   +List<GltfNode> nodes
   +List<GltfAnimation> animations
+  +List<GltfLight> lights
   +List<int> rootNodes
   +List<List<int>> scenes
   +int? defaultScene
@@ -975,13 +1018,14 @@ class "macbear_3d::src::gltf::model::gltf_mesh.dart::GltfPrimitive" {
   +int? positionAccessor
   +int? normalAccessor
   +int? tangentAccessor
-  +int? texCoordAccessor
+  +Map<int, int> texCoordAccessors
   +int? jointAccessor
   +int? weightAccessor
   +int? indicesAccessor
   +int mode
   +int? materialIndex
   +int? skinIndex
+  +int? texCoordAccessor
   +int vertexCount
   {static} +GltfPrimitive parse()
   +Float32List? getPositions()
@@ -1003,6 +1047,15 @@ class "macbear_3d::src::gltf::model::gltf_material.dart::GltfImage" {
   {static} +GltfImage parse()
 }
 
+class "macbear_3d::src::gltf::model::gltf_material.dart::GltfSampler" {
+  +int? magFilter
+  +int? minFilter
+  +int wrapS
+  +int wrapT
+  +String? name
+  {static} +GltfSampler parse()
+}
+
 class "macbear_3d::src::gltf::model::gltf_material.dart::GltfTexture" {
   +int? sampler
   +int? source
@@ -1010,29 +1063,98 @@ class "macbear_3d::src::gltf::model::gltf_material.dart::GltfTexture" {
   {static} +GltfTexture parse()
 }
 
+class "macbear_3d::src::gltf::model::gltf_material.dart::GltfTextureTransform" {
+  +Vector2 offset
+  +double rotation
+  +Vector2 scale
+  +int? texCoord
+  {static} +GltfTextureTransform? parseFromTextureInfo()
+  +Matrix3 toMatrix3()
+}
+
+"macbear_3d::src::gltf::model::gltf_material.dart::GltfTextureTransform" o-- "vector_math::vector_math.dart::Vector2"
+
 class "macbear_3d::src::gltf::model::gltf_material.dart::GltfMaterial" {
   +String name
   +Vector4 baseColorFactor
   +int? baseColorTextureIndex
+  +int baseColorTexCoord
+  +GltfTextureTransform? baseColorTextureTransform
   +int? normalTextureIndex
+  +int normalTexCoord
+  +GltfTextureTransform? normalTextureTransform
   +double normalTextureScale
   +int? metallicRoughnessTextureIndex
+  +int metallicRoughnessTexCoord
+  +GltfTextureTransform? metallicRoughnessTextureTransform
   +int? occlusionTextureIndex
+  +int occlusionTexCoord
+  +GltfTextureTransform? occlusionTextureTransform
   +double occlusionStrength
   +Vector3 emissiveFactor
   +int? emissiveTextureIndex
+  +int emissiveTexCoord
+  +GltfTextureTransform? emissiveTextureTransform
   +double emissiveStrength
+  +double transmissionFactor
+  +int? transmissionTextureIndex
+  +int transmissionTexCoord
+  +GltfTextureTransform? transmissionTextureTransform
+  +double ior
+  +double thicknessFactor
+  +int? thicknessTextureIndex
+  +int thicknessTexCoord
+  +GltfTextureTransform? thicknessTextureTransform
+  +double attenuationDistance
+  +Vector3 attenuationColor
+  +Vector3 sheenColorFactor
+  +int? sheenColorTextureIndex
+  +int sheenColorTexCoord
+  +GltfTextureTransform? sheenColorTextureTransform
+  +double sheenRoughnessFactor
+  +int? sheenRoughnessTextureIndex
+  +int sheenRoughnessTexCoord
+  +GltfTextureTransform? sheenRoughnessTextureTransform
   +double metallicFactor
   +double roughnessFactor
+  +bool unlit
   +String alphaMode
   +double alphaCutoff
   +bool doubleSided
   +int? ormTextureIndex
+  +GltfTextureTransform? effectiveTextureTransform
+  +int effectiveTexCoord
   {static} +GltfMaterial parse()
 }
 
 "macbear_3d::src::gltf::model::gltf_material.dart::GltfMaterial" o-- "vector_math::vector_math.dart::Vector4"
+"macbear_3d::src::gltf::model::gltf_material.dart::GltfMaterial" o-- "macbear_3d::src::gltf::model::gltf_material.dart::GltfTextureTransform"
 "macbear_3d::src::gltf::model::gltf_material.dart::GltfMaterial" o-- "vector_math::vector_math.dart::Vector3"
+
+class "macbear_3d::src::gltf::model::gltf_light.dart::GltfLight" {
+  +String name
+  +GltfLightType type
+  +Vector3 color
+  +double intensity
+  +double? range
+  +double innerConeAngle
+  +double outerConeAngle
+  {static} +GltfLight parse()
+}
+
+"macbear_3d::src::gltf::model::gltf_light.dart::GltfLight" o-- "macbear_3d::src::gltf::model::gltf_light.dart::GltfLightType"
+"macbear_3d::src::gltf::model::gltf_light.dart::GltfLight" o-- "vector_math::vector_math.dart::Vector3"
+
+class "macbear_3d::src::gltf::model::gltf_light.dart::GltfLightType" {
+  +int index
+  {static} +List<GltfLightType> values
+  {static} +GltfLightType directional
+  {static} +GltfLightType point
+  {static} +GltfLightType spot
+}
+
+"macbear_3d::src::gltf::model::gltf_light.dart::GltfLightType" o-- "macbear_3d::src::gltf::model::gltf_light.dart::GltfLightType"
+"dart::core::Enum" <|-- "macbear_3d::src::gltf::model::gltf_light.dart::GltfLightType"
 
 class "macbear_3d::src::gltf::model::gltf_animation.dart::GltfAnimation" {
   +GltfDocument document
@@ -1071,6 +1193,7 @@ class "macbear_3d::src::gltf::model::gltf_node.dart::GltfNode" {
   +String name
   +int? meshIndex
   +int? skinIndex
+  +int? lightIndex
   +List<int> children
   +Vector3 translation
   +Quaternion rotation
@@ -1479,6 +1602,7 @@ class "macbear_3d::src::program::program.dart::M3Program" {
   {static} +int locTangent
   {static} +int locInstance
   {static} +int locInstanceColor
+  {static} +int locInstancePointSpotIndex
   {static} -RegExp _extensionRegExp
   {static} -int? _maxBonesOverride
   {static} -int _maxBonesAuto
@@ -1615,6 +1739,7 @@ abstract class "macbear_3d::src::program::program.dart::M3LightingShader" {
   +void initLightingLocation()
   +void attachSceneLights()
   +void setLightUniforms()
+  +void setVisibleLights()
 }
 
 "macbear_3d::src::program::program.dart::M3LightingShader" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
@@ -1633,6 +1758,14 @@ abstract class "macbear_3d::src::program::program.dart::M3MaterialShader" {
   +UniformLocation uniformSamplerEmissive
   +UniformLocation uniformColorEmissive
   +UniformLocation uniformNormalScale
+  +UniformLocation uniformSamplerSceneColor
+  +UniformLocation uniformSamplerTransmission
+  +UniformLocation uniformSamplerThickness
+  +UniformLocation uniformParamTransmission
+  +UniformLocation uniformParamVolume
+  +UniformLocation uniformSamplerSheenColor
+  +UniformLocation uniformSamplerSheenRoughness
+  +UniformLocation uniformParamSheen
   +RenderingContext gl
   +void initMaterialLocation()
   +void setMaterialShader()
@@ -1695,6 +1828,8 @@ class "macbear_3d::src::program::program_manager.dart::M3ProgramManager" {
   -_LazyProgram<M3Program> _lazyProgramDepth
   -_LazyProgram<M3Program> _lazyProgramDepthMasked
   -_LazyProgram<M3ProgramLighting> _lazyProgramSimpleLighting
+  -_LazyProgram<M3ProgramLighting> _lazyProgramTextureUnlit
+  -_LazyProgram<M3ProgramLighting> _lazyProgramTextureUnlitMasked
   -_LazyProgram<M3ProgramLighting> _lazyProgramTexture
   -_LazyProgram<M3ProgramShadow> _lazyProgramShadow
   -_LazyProgram<M3ProgramLighting> _lazyProgramTextureNormalmap
@@ -1703,6 +1838,8 @@ class "macbear_3d::src::program::program_manager.dart::M3ProgramManager" {
   -_LazyProgram<M3ProgramShadow> _lazyProgramShadowMasked
   -_LazyProgram<M3ProgramLighting> _lazyProgramTextureNormalmapMasked
   -_LazyProgram<M3ProgramShadow> _lazyProgramShadowNormalmapMasked
+  -Map<int, M3ProgramLighting> _transmissionPrograms
+  -Map<int, M3ProgramLighting Function()> _transmissionFactories
   -String _skinningVS
   -String _SkinNormalVS_glsl
   +M3Program programSimple
@@ -1715,6 +1852,8 @@ class "macbear_3d::src::program::program_manager.dart::M3ProgramManager" {
   +M3Program programDepth
   +M3Program programDepthMasked
   +M3ProgramLighting programSimpleLighting
+  +M3ProgramLighting programTextureUnlit
+  +M3ProgramLighting programTextureUnlitMasked
   +M3ProgramLighting programTexture
   +M3ProgramShadow programShadow
   +M3ProgramLighting programTextureNormalmap
@@ -1727,6 +1866,7 @@ class "macbear_3d::src::program::program_manager.dart::M3ProgramManager" {
   +M3ProgramLighting getLightingProgramByVariant()
   -String _getShadowFS()
   +void setLightingProgram()
+  -void _registerTransmissionFactory()
   -void _setWaterProgram()
   +void checkUpdate()
   +void dispose()
@@ -1757,6 +1897,7 @@ class "macbear_3d::src::texture::material.dart::M3Material" {
   +double alphaCutoff
   +bool doubleSided
   +bool receiveShadow
+  +bool unlit
   +int renderOrder
   -M3Texture? _diffuseTexture
   +M3Texture? normalTexture
@@ -1766,10 +1907,23 @@ class "macbear_3d::src::texture::material.dart::M3Material" {
   +Vector3 emissive
   +double emissiveStrength
   +M3Texture? emissiveTexture
+  +double transmission
+  +M3Texture? transmissionTexture
+  +double ior
+  +double thicknessFactor
+  +M3Texture? thicknessTexture
+  +double attenuationDistance
+  +Vector3 attenuationColor
+  +Vector3 sheenColor
+  +double sheenRoughness
+  +M3Texture? sheenColorTexture
+  +M3Texture? sheenRoughnessTexture
   +Matrix3 texMatrix
   +M3PlanarReflection? planarReflection
   +M3Texture? reflectionCubemap
   +M3Texture diffuseTexture
+  +bool hasTransmission
+  +bool hasSheen
   +void setMatte()
   +void setGlossy()
   +M3Material clone()
@@ -1833,6 +1987,7 @@ class "macbear_3d::src::texture::texture.dart::M3Texture" {
   {static} +dynamic fromPath()
   {static} +M3Texture fromKtx()
   +dynamic updateFromImage()
+  {static} +Image toRgba8Image()
   +void updateFromPackageImage()
   {static} +M3Texture createWaterNormalMap()
   {static} +M3Texture createWoodTexture()
@@ -1947,7 +2102,8 @@ abstract class "macbear_3d::src::light::light.dart::M3Light" {
 "macbear_3d::src::scene::node.dart::M3Node" <|-- "macbear_3d::src::light::light.dart::M3Light"
 
 class "macbear_3d::src::light::light.dart::M3PointLightManager" {
-  {static} -int _maxPointLights
+  {static} +int maxActiveLights
+  {static} +int maxSceneLights
   {static} -int _maxShadow
   {static} -int _matCount
   -Float32List _pointMats
@@ -1957,6 +2113,7 @@ class "macbear_3d::src::light::light.dart::M3PointLightManager" {
   +int pointCount
   +void initLocation()
   +void attachPointLights()
+  +void uploadLights()
   +void setLightUniforms()
 }
 
@@ -1965,7 +2122,8 @@ class "macbear_3d::src::light::light.dart::M3PointLightManager" {
 "macbear_3d::src::light::light.dart::M3PointLightManager" o-- "flutter_angle::src::desktop::wrapper.dart::RenderingContext"
 
 class "macbear_3d::src::light::light.dart::M3SpotLightManager" {
-  {static} -int _maxSpotLights
+  {static} +int maxActiveLights
+  {static} +int maxSceneLights
   -Float32List _spotMats
   -UniformLocation _uniformSpotLights
   -UniformLocation _uniformSamplerSpotShadowmap
@@ -1978,7 +2136,9 @@ class "macbear_3d::src::light::light.dart::M3SpotLightManager" {
   +int spotCount
   +void initLocation()
   +void attachSpotLights()
+  +void uploadLights()
   +void setLightUniforms()
+  +void uploadShadowUniforms()
 }
 
 "macbear_3d::src::light::light.dart::M3SpotLightManager" o-- "dart::typed_data::Float32List"
@@ -2246,7 +2406,7 @@ class "macbear_3d::src::scene::water.dart::M3Water" {
   +M3WaterCameraState cameraState
   +bool visible
   +M3PlanarReflection reflectionPass
-  +M3PlanarReflection refractionPass
+  +bool refractionEnabled
   +double startFog
   +M3WaterFlowLayer flow0
   +M3WaterFlowLayer flow1
@@ -2254,7 +2414,6 @@ class "macbear_3d::src::scene::water.dart::M3Water" {
   +M3ProgramWaterCSM progWaterCSM
   +M3Material waterMaterial
   +bool reflectionEnabled
-  +bool refractionEnabled
   {static} +M3Mesh createWaterSurface()
   +void setWaterTint()
   +void setSurfacePlane()
@@ -2664,6 +2823,7 @@ class "macbear_3d::src::engine::render_options.dart::M3RenderOptions" {
   +bool useShadow
   +bool useNormalMap
   +bool useOcclusion
+  +bool useTransmission
   +bool usePlanarReflection
   +bool useFxaa
   +bool useBloom

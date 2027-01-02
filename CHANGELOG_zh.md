@@ -1,5 +1,28 @@
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG_zh.md)
 
+## 0.15.0
+#### 2027-01-02
+* 新增功能 (Add):
+  * **glTF 螢幕空間透射、體積吸收與折射率 (`KHR_materials_transmission`, `KHR_materials_ior`, `KHR_materials_volume`)**：新增多級漸遠 `RGBA16F` `sceneColor` 渲染目標（`M3Framebuffer.blitColorTo`）以擷取不透明物件渲染後快照，支援依粗糙度採樣的螢幕空間折射、由 IOR 推導的 Fresnel F0、Beer-Lambert 體積吸收（`thickness` 依 `vModelScale` 縮放、`attenuationDistance`、`attenuationColor`）、專屬透射渲染佇列（`queueTransmission`）以及 `M3RenderOptions.useTransmission` 開關。
+  * **glTF 絲絨光澤 (`KHR_materials_sheen`)**：在 `GltfMaterial` / `M3Material` 解析 `sheenColorFactor`、`sheenColorTexture`（sRGB）、`sheenRoughnessFactor` 與 `sheenRoughnessTexture`，綁定至 `SamplerSheenColor`（插槽 10）、`SamplerSheenRoughness`（插槽 11）與 `uParamSheen`，並於 `PixelFS.es3.glsl` 實作 Charlie NDF、Ashikhmin 可見度函數、方向性反照率縮放與 IBL 光澤貢獻。
+  * **glTF 無光照材質 (`KHR_materials_unlit`)**：新增 `TexturedUnlit.es3.vert` / `TexturedUnlit.es3.frag` 著色器、`M3ShaderVariantBits.enableUnlit`，並於無光照子網格略過逐物件光源收集。
+  * **glTF 紋理變換與精確光源 (`KHR_texture_transform`, `KHR_lights_punctual`)**：支援 UV 位移/旋轉/縮放（`uTexMatrix`）與多組 `TEXCOORD_n` 存取器，並解析 glTF 節點中的方向光/點光源/聚光燈至 `M3Mesh.lights`（`M3GltfLight`）。
+  * **逐物件與逐實例光源剔除（場景 32 盞 / 單物件 8+8 盞）**：將場景光源上限擴展至 32 盞點光源 + 32 盞聚光燈；於 `M3InstanceBuffer`（80 位元組步長）逐實例封裝 8 個點光源 + 8 個聚光燈 8 位元索引（`instPointSpotIndex`），並在 `LightFS.es3.glsl` 啟用 `ENABLE_INSTANCED_LIGHTS` 以維持繪製批次合併。
+  * **OBJ `mtllib` / `usemtl` 多材質支援**：支援 `.mtl` 材質庫解析與 `usemtl` 子網格分群、負數頂點/法線/UV 索引、耳切法多邊形三角化及自動計算法線與切線。
+  * **KTX1 / KTX2 立方體貼圖支援**：新增 KTX1/KTX2 立方體貼圖載入，並對不支援的陣列/3D 紋理提供明確錯誤訊息。
+  * **API 與工具鏈**：新增 `lib/advanced.dart` 進階內部 API 入口、`M3View` 的 `scene` / `onReady` 參數、`M3Mesh.fromText`、`M3AppEngine.capturePixels()` 與像素比對工具（黃金影像測試）、`AGENTS.md` 開發指南與 CI 工作流程。
+
+* 修復 (Fix):
+  * **延遲 GL 初始化與資源釋放**：將幾何體/紋理/渲染目標/著色器程式的 GL 上傳延遲至首次使用時執行（`M3Geom`、`M3Texture`、`M3RenderTarget`、`M3ProgramManager`、延遲線框索引產生），在延遲編譯著色器時附加場景光源，於 `fromKtx` 呼叫 `texStorage2D` 前先綁定延遲紋理，並於 `M3AppEngine.dispose()` 呼叫 `super.dispose()`（可重置生命週期）。
+  * **glTF 與 Accessor 修復**：修正 `GltfAccessor` 中 `MAT2`/`MAT3` 的欄位對齊填充、多子網格獨立蒙皮與預設場景選擇，以及 KTX2 標頭解析與完整 mip 層級上傳。
+  * **場景與攝影機穩定性**：使 `M3AppEngine.setScene()` 具備交易原子性（切換場景時僅釋放載入前的探針），預設為每個 `M3Entity` 複製網格，變換 Getter 改為回傳複本，統一 `M3Camera` 衍生狀態同步，並在鉗制後的 `csmCount` 未變時重新計算 CSM 分割。
+  * **渲染器、紋理與平台修正**：新增幀緩衝區格式回退機制、著色器編譯/連結失敗時拋出例外、透過 `M3Texture.toRgba8Image` 將低位元/16 位元/調色盤圖像正規化為 RGBA8、對齊 CocoaPods 與 SwiftPM 最低系統版本（iOS 13、macOS 10.15），並尊重 `useAngle` 覆寫與保持 EGL 函式庫開啟。
+
+* 優化與重構 (Optimize / Refactor):
+  * **統一水面折射**：移除專用的水面折射平面 FBO 通道，改用共用的不透明後 `sceneColor` 快照與 `Water.es3.frag` / `M3Water` 深度防護。
+  * **API 與範例更新**：精簡 `lib/macbear_3d.dart` 公開匯出，移除 `M3Mesh` 建構子未使用的 `skin` 參數，更新 `08_text_3d.dart`（`M3TiledPlaneMesh`）與 `14_gltf_download.dart`（載入後自動播放首個動畫、錯誤樣式提示、邊界回退）。
+  * **依賴升級**：將 `pubspec.yaml` 的 `flutter_angle` 升級至 `^0.4.6`，`example/pubspec.yaml` 的 `rapier_physics` 升級至 `^0.8.0`。
+
 ## 0.14.2
 #### 2026-12-19
 * 新增功能 (Add):
