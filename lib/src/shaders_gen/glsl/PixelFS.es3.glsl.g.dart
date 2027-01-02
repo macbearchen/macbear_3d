@@ -52,6 +52,25 @@ mediump vec3 ComputeF0(mediump vec3 baseColor, mediump float metallic) {
     return mix(vec3(0.04), baseColor, metallic);
 }
 
+// KHR_materials_sheen: Charlie NDF, Ashikhmin visibility, and directional albedo approximation.
+mediump float DistributionCharlie(mediump float sheenRoughness, mediump float NdotH) {
+    mediump float r = max(sheenRoughness, 0.07);
+    mediump float invR = 1.0 / (r * r);
+    mediump float cos2h = NdotH * NdotH;
+    mediump float sin2h = max(1.0 - cos2h, 0.0078125);
+    return (2.0 + invR) * pow(sin2h, invR * 0.5) / (2.0 * 3.14159265359);
+}
+
+mediump float VisibilityAshikhmin(mediump float NdotL, mediump float NdotV) {
+    return 1.0 / (4.0 * (NdotL + NdotV - NdotL * NdotV + 0.0001));
+}
+
+mediump float SheenDirectionalAlbedo(mediump float NdotX, mediump float sheenRoughness) {
+    mediump float c = 1.0 - NdotX;
+    mediump float c3 = c * c * c;
+    return clamp(mix(0.15 * sheenRoughness, 1.0, c3), 0.0, 1.0);
+}
+
 #endif // ENABLE_PBR
 
 #ifdef ENABLE_IBL
@@ -161,6 +180,31 @@ mediump vec4 ShadeLitFactor(mediump vec4 diffuse, SurfaceGeometry geo, mediump f
 #else
     resultColor = ambient + (kD * baseColor + specular) * NdotL * litFactor;
 #endif // ENABLE_TRANSMISSION
+
+    // KHR_materials_sheen: guarded by uniform so non-sheen materials skip texture fetches and BRDF math.
+    if (any(greaterThan(uParamSheen.rgb, vec3(0.0)))) {
+        mediump vec3 sheenColor = uParamSheen.rgb * texture(SamplerSheenColor, TextureCoordOut).rgb;
+        mediump float sheenRoughness = clamp(uParamSheen.w * texture(SamplerSheenRoughness, TextureCoordOut).a, 0.0, 1.0);
+        mediump float sheenNdotH = max(dot(N, H), 0.0);
+        mediump float sheenD = DistributionCharlie(sheenRoughness, sheenNdotH);
+        mediump float sheenV = VisibilityAshikhmin(NdotL, NdotV);
+        mediump vec3 sheenDirect = sheenColor * (sheenD * sheenV) * uLightColor * NdotL * litFactor;
+
+        mediump float sheenAlbedoV = SheenDirectionalAlbedo(NdotV, sheenRoughness);
+        mediump float sheenAlbedoL = SheenDirectionalAlbedo(NdotL, sheenRoughness);
+        mediump float maxSheen = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
+        mediump float albedoSheenScaling = 1.0 - maxSheen * max(sheenAlbedoV, sheenAlbedoL);
+
+        mediump vec3 sheenIBL = vec3(0.0);
+        #ifdef ENABLE_IBL
+        mediump vec3 sheenReflect = reflect(-V, N);
+        mediump vec3 sheenSampleDir = vec3(-sheenReflect.x, sheenReflect.z, -sheenReflect.y);
+        mediump vec3 sheenEnv = textureLod(SamplerEnvironment, sheenSampleDir, sheenRoughness * uParamPBR.z).rgb;
+        sheenIBL = sheenEnv * sheenColor * sheenAlbedoV;
+        #endif // ENABLE_IBL
+
+        resultColor = resultColor * albedoSheenScaling + sheenDirect + sheenIBL;
+    }
 #else // ENABLE_PBR
     mediump float df = NdotL * litFactor;
     mediump float NdotH = max(0.0, dot(N, H));

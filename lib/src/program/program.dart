@@ -34,6 +34,11 @@ part 'shader/water_shader.dart';
 // Slot  4 : Spot Light Shadow map
 // Slot  5 : ORM map (Occlusion, Roughness, Metallic)
 // Slot  6 : Emissive map
+// Slot  7 : Scene Color map (use for transimisson volume)
+// Slot  8 : Transmission mask (use for transimisson volume)
+// Slot  9 : Thickness map (use for transimisson volume)
+// Slot 10 : Sheen Color (RGB channel)
+// Slot 11 : Sheen Roughness (A channel)
 // ────────────────────────────────────────────────────────
 // ── Texture Unit for Water ──────────────────────────────
 // Slot  0 : Water Reflection map

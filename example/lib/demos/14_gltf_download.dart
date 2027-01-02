@@ -7,6 +7,7 @@ class GltfDownloadScene_14 extends DemoScene {
   M3Entity? _modelEntity;
   double _downloadProgress = 0.0;
   bool _isLoading = false;
+  bool _hasError = false;
   String _statusMessage = 'Select a model to download';
   int _totalBytes = 0;
   // int _selectedIndex = 36; // Default to Compare Alpha Coverage (index 36)
@@ -64,6 +65,7 @@ class GltfDownloadScene_14 extends DemoScene {
     }
 
     _isLoading = true;
+    _hasError = false;
     _statusMessage = 'Downloading ${model.name}...';
     _downloadProgress = 0.0;
     _totalBytes = 0;
@@ -99,8 +101,13 @@ class GltfDownloadScene_14 extends DemoScene {
       entity.rotation.setEuler(0, _rotYDeg * pi / 180, 0);
 
       _modelEntity = entity;
-      _animIndex = -1;
-      mesh.animator?.stop();
+      if (entity.mesh.animator != null && entity.mesh.animator!.animations.isNotEmpty) {
+        _animIndex = 0;
+        entity.mesh.animator!.play(0);
+      } else {
+        _animIndex = -1;
+        entity.mesh.animator?.stop();
+      }
       // Auto-fit camera / entity scaling based on combined world bounding
       // (includes mesh.initMatrix and each subMesh.localMatrix, e.g. ToyCar's 0.0001 node scale)
       entity.updateBounds();
@@ -121,7 +128,15 @@ class GltfDownloadScene_14 extends DemoScene {
       _notifyUI();
     } catch (e) {
       _isLoading = false;
-      _statusMessage = 'Failed to load model: $e';
+      _hasError = true;
+      final unsupportedMatch = RegExp(
+        r'Unsupported glTF extension\(s\) required by "[^"]+": ([^.]+)\.',
+      ).firstMatch(e.toString());
+      if (unsupportedMatch != null) {
+        _statusMessage = '${model.name}\nUnsupported: ${unsupportedMatch.group(1)}';
+      } else {
+        _statusMessage = '${model.name}\nFailed: $e';
+      }
       M3Log.e('GltfDownloadScene_14', 'Error loading model: $e');
       _notifyUI();
     }
@@ -318,18 +333,25 @@ class GltfDownloadScene_14 extends DemoScene {
 
                   // Status message with icon
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        _isLoading ? Icons.cloud_download : Icons.check_circle_outline,
-                        color: _isLoading ? Colors.cyanAccent : Colors.greenAccent,
+                        _isLoading
+                            ? Icons.cloud_download
+                            : (_hasError ? Icons.error_outline : Icons.check_circle_outline),
+                        color: _isLoading ? Colors.cyanAccent : (_hasError ? Colors.redAccent : Colors.greenAccent),
                         size: 16,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _statusMessage,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
-                          maxLines: 1,
+                          style: TextStyle(
+                            color: _hasError ? Colors.redAccent : Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

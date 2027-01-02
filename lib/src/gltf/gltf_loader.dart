@@ -18,6 +18,7 @@ class M3GltfLoader {
   static const Set<String> supportedExtensions = {
     'KHR_materials_emissive_strength',
     'KHR_materials_ior',
+    'KHR_materials_sheen',
     'KHR_materials_transmission',
     'KHR_materials_unlit',
     'KHR_materials_volume',
@@ -136,6 +137,9 @@ class M3GltfLoader {
       }
       if (mat.emissiveTextureIndex != null) {
         srgbTexIndices.add(mat.emissiveTextureIndex!);
+      }
+      if (mat.sheenColorTextureIndex != null) {
+        srgbTexIndices.add(mat.sheenColorTextureIndex!);
       }
     }
 

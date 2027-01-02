@@ -69,32 +69,25 @@ class Text3DScene_08 extends DemoScene {
     final entity3 = addMesh(mesh3, Vector3(-3, -3, 0.3)); // Macbear 3D
     entity3.rotation.setEuler(0, 0, pi / 5);
 
-    M3Texture texGround = M3Texture.createCheckerboard(
-      size: 2,
-      lightColor: Vector4(.7, 1, .5, 1),
-      darkColor: Vector4(.5, 0.8, .3, 1),
-    );
-    // 08-2: plane geometry
     final groundZ = -0.3;
+    // Add a ground plane
+    // final planeMesh = M3Mesh(M3PlaneGeom(30, 30));
+    final planeMesh = M3TiledPlaneMesh(tilesX: 5, tilesY: 5, tileWidth: 5, tileHeight: 5);
+    final plane = addMesh(planeMesh, Vector3(0, 0, groundZ));
+    int i = 0;
+    for (M3SubMesh sub in plane.mesh.subMeshes) {
+      sub.mtr
+        ..diffuse = Vector4(0.6, 0.9, 0.7, 1.0)
+        ..reflection = 0.3
+        ..metallic = 0.3
+        ..roughness = 0.0
+        ..planarReflection = (i % 2 == 0) ? null : renderEngine.planarReflection;
+      i++;
+    }
 
     // 08-3: Apply mirror shader to ground
     renderEngine.planarReflection.clipPlane.setFromComponents(0, 0, 1, -groundZ);
     renderEngine.renderTargets.get('mirror').setRenderScale(0.5);
-
-    final mtrGround = M3Material()
-      ..reflection = 0.2
-      ..roughness = 0.0
-      ..metallic = 0.2
-      ..planarReflection = renderEngine.planarReflection
-      ..diffuseTexture = texGround;
-
-    final plane = addMesh(
-      M3Mesh(
-        M3PlaneGeom(20, 20, widthSegments: 20, heightSegments: 20, uvScale: Vector2.all(5.0)),
-        material: mtrGround,
-      ),
-      Vector3(0, 0, groundZ),
-    );
   }
 
   @override

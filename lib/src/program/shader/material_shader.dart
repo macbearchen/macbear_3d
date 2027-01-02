@@ -17,6 +17,9 @@ mixin M3MaterialShader {
   late UniformLocation uniformSamplerThickness; // texture "SamplerThickness" (slot 9)
   late UniformLocation uniformParamTransmission; // "uParamTransmission" (transmission, ior, maxMip, thicknessFactor)
   late UniformLocation uniformParamVolume; // "uParamVolume" (attenuationColor.rgb, invAttenuationDistance)
+  late UniformLocation uniformSamplerSheenColor; // texture "SamplerSheenColor" (slot 10)
+  late UniformLocation uniformSamplerSheenRoughness; // texture "SamplerSheenRoughness" (slot 11)
+  late UniformLocation uniformParamSheen; // "uParamSheen" (sheenColor.rgb, sheenRoughness)
 
   void initMaterialLocation(Program prog) {
     uniformAmbient = gl.getUniformLocation(prog, "ColorAmbient");
@@ -32,6 +35,9 @@ mixin M3MaterialShader {
     uniformSamplerThickness = gl.getUniformLocation(prog, "SamplerThickness");
     uniformParamTransmission = gl.getUniformLocation(prog, "uParamTransmission");
     uniformParamVolume = gl.getUniformLocation(prog, "uParamVolume");
+    uniformSamplerSheenColor = gl.getUniformLocation(prog, "SamplerSheenColor");
+    uniformSamplerSheenRoughness = gl.getUniformLocation(prog, "SamplerSheenRoughness");
+    uniformParamSheen = gl.getUniformLocation(prog, "uParamSheen");
 
     if (M3Program.isLocationValid(uniformColorEmissive)) {
       gl.uniform3f(uniformColorEmissive, 0.0, 0.0, 0.0);
@@ -67,6 +73,20 @@ mixin M3MaterialShader {
       gl.uniform1i(uniformSamplerThickness, 9); // GL_TEXTURE9 for volume thickness (G channel)
     }
 
+    if (M3Program.isLocationValid(uniformSamplerSheenColor)) {
+      gl.activeTexture(WebGL.TEXTURE10);
+      gl.uniform1i(uniformSamplerSheenColor, 10); // GL_TEXTURE10 for sheen color (RGB)
+    }
+
+    if (M3Program.isLocationValid(uniformSamplerSheenRoughness)) {
+      gl.activeTexture(WebGL.TEXTURE11);
+      gl.uniform1i(uniformSamplerSheenRoughness, 11); // GL_TEXTURE11 for sheen roughness (A channel)
+    }
+
+    if (M3Program.isLocationValid(uniformParamSheen)) {
+      gl.uniform4f(uniformParamSheen, 0.0, 0.0, 0.0, 0.0);
+    }
+
     // restore texure-unit0
     gl.activeTexture(WebGL.TEXTURE0);
   }
@@ -87,7 +107,7 @@ mixin M3MaterialShader {
     // Emissive-texture: GL_TEXTURE6
     if (M3Program.isLocationValid(uniformSamplerEmissive)) {
       gl.activeTexture(WebGL.TEXTURE6);
-      (mtr.emissiveTexture ?? M3Resources.texBlack).bind();
+      (mtr.emissiveTexture ?? M3Resources.texWhite).bind();
     }
     if (M3Program.isLocationValid(uniformColorEmissive)) {
       gl.uniform3fv(uniformColorEmissive, (mtr.emissive * mtr.emissiveStrength).storage);
@@ -127,6 +147,36 @@ mixin M3MaterialShader {
     if (M3Program.isLocationValid(uniformSamplerThickness)) {
       gl.activeTexture(WebGL.TEXTURE9);
       (mtr.thicknessTexture ?? M3Resources.texWhite).bind();
+    }
+
+    // Sheen: uParamSheen + GL_TEXTURE10/11 (only bind textures when sheen is active)
+    if (M3Program.isLocationValid(uniformParamSheen)) {
+      gl.uniform4f(uniformParamSheen, mtr.sheenColor.r, mtr.sheenColor.g, mtr.sheenColor.b, mtr.sheenRoughness);
+    }
+    if (mtr.hasSheen) {
+      if (M3Program.isLocationValid(uniformSamplerSheenColor)) {
+        gl.activeTexture(WebGL.TEXTURE10);
+        (mtr.sheenColorTexture ?? M3Resources.texWhite).bind();
+      }
+      if (M3Program.isLocationValid(uniformSamplerSheenRoughness)) {
+        gl.activeTexture(WebGL.TEXTURE11);
+        (mtr.sheenRoughnessTexture ?? M3Resources.texWhite).bind();
+      }
+    }
+
+    // Sheen: uParamSheen + GL_TEXTURE10/11 (only bind textures when sheen is active)
+    if (M3Program.isLocationValid(uniformParamSheen)) {
+      gl.uniform4f(uniformParamSheen, mtr.sheenColor.r, mtr.sheenColor.g, mtr.sheenColor.b, mtr.sheenRoughness);
+    }
+    if (mtr.hasSheen) {
+      if (M3Program.isLocationValid(uniformSamplerSheenColor)) {
+        gl.activeTexture(WebGL.TEXTURE10);
+        (mtr.sheenColorTexture ?? M3Resources.texWhite).bind();
+      }
+      if (M3Program.isLocationValid(uniformSamplerSheenRoughness)) {
+        gl.activeTexture(WebGL.TEXTURE11);
+        (mtr.sheenRoughnessTexture ?? M3Resources.texWhite).bind();
+      }
     }
 
     // restore texure-unit0

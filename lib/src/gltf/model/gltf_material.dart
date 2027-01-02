@@ -147,6 +147,16 @@ class GltfMaterial {
   final GltfTextureTransform? thicknessTextureTransform;
   final double attenuationDistance;
   final Vector3 attenuationColor;
+
+  /// KHR_materials_sheen: microfiber sheen layer (velvet/fabric) color and roughness.
+  final Vector3 sheenColorFactor;
+  final int? sheenColorTextureIndex;
+  final int sheenColorTexCoord;
+  final GltfTextureTransform? sheenColorTextureTransform;
+  final double sheenRoughnessFactor;
+  final int? sheenRoughnessTextureIndex;
+  final int sheenRoughnessTexCoord;
+  final GltfTextureTransform? sheenRoughnessTextureTransform;
   final double metallicFactor;
   final double roughnessFactor;
   final bool unlit;
@@ -208,6 +218,14 @@ class GltfMaterial {
     this.thicknessTextureTransform,
     this.attenuationDistance = double.infinity,
     Vector3? attenuationColor,
+    Vector3? sheenColorFactor,
+    this.sheenColorTextureIndex,
+    this.sheenColorTexCoord = 0,
+    this.sheenColorTextureTransform,
+    this.sheenRoughnessFactor = 0.0,
+    this.sheenRoughnessTextureIndex,
+    this.sheenRoughnessTexCoord = 0,
+    this.sheenRoughnessTextureTransform,
     this.metallicFactor = 1.0,
     this.roughnessFactor = 1.0,
     this.unlit = false,
@@ -215,7 +233,8 @@ class GltfMaterial {
     this.alphaCutoff = 0.5,
     this.doubleSided = false,
   }) : emissiveFactor = emissiveFactor ?? Vector3.zero(),
-       attenuationColor = attenuationColor ?? Vector3(1.0, 1.0, 1.0);
+       attenuationColor = attenuationColor ?? Vector3(1.0, 1.0, 1.0),
+       sheenColorFactor = sheenColorFactor ?? Vector3.zero();
 
   static GltfMaterial parse(Map<String, dynamic> json) {
     final pbr = json['pbrMetallicRoughness'] as Map<String, dynamic>? ?? {};
@@ -377,6 +396,40 @@ class GltfMaterial {
       }
     }
 
+    // KHR_materials_sheen
+    Vector3 sheenColorFactor = Vector3.zero();
+    int? sheenColorTexIndex;
+    int sheenColorTexCoord = 0;
+    GltfTextureTransform? sheenColorTransform;
+    double sheenRoughnessFactor = 0.0;
+    int? sheenRoughnessTexIndex;
+    int sheenRoughnessTexCoord = 0;
+    GltfTextureTransform? sheenRoughnessTransform;
+    if (extensions != null && extensions.containsKey('KHR_materials_sheen')) {
+      final ext = extensions['KHR_materials_sheen'] as Map<String, dynamic>;
+      if (ext.containsKey('sheenColorFactor')) {
+        final list = (ext['sheenColorFactor'] as List<dynamic>).map((e) => (e as num).toDouble()).toList();
+        if (list.length >= 3) {
+          sheenColorFactor = Vector3(list[0], list[1], list[2]);
+        }
+      }
+      if (ext.containsKey('sheenColorTexture')) {
+        final scTex = ext['sheenColorTexture'] as Map<String, dynamic>;
+        sheenColorTexIndex = scTex['index'] as int?;
+        sheenColorTransform = GltfTextureTransform.parseFromTextureInfo(scTex);
+        sheenColorTexCoord = sheenColorTransform?.texCoord ?? (scTex['texCoord'] as int? ?? 0);
+      }
+      if (ext.containsKey('sheenRoughnessFactor')) {
+        sheenRoughnessFactor = (ext['sheenRoughnessFactor'] as num).toDouble();
+      }
+      if (ext.containsKey('sheenRoughnessTexture')) {
+        final srTex = ext['sheenRoughnessTexture'] as Map<String, dynamic>;
+        sheenRoughnessTexIndex = srTex['index'] as int?;
+        sheenRoughnessTransform = GltfTextureTransform.parseFromTextureInfo(srTex);
+        sheenRoughnessTexCoord = sheenRoughnessTransform?.texCoord ?? (srTex['texCoord'] as int? ?? 0);
+      }
+    }
+
     // KHR_materials_unlit
     final bool unlit = extensions != null && extensions.containsKey('KHR_materials_unlit');
 
@@ -413,6 +466,14 @@ class GltfMaterial {
       thicknessTextureTransform: thicknessTransform,
       attenuationDistance: attenuationDistance,
       attenuationColor: attenuationColor,
+      sheenColorFactor: sheenColorFactor,
+      sheenColorTextureIndex: sheenColorTexIndex,
+      sheenColorTexCoord: sheenColorTexCoord,
+      sheenColorTextureTransform: sheenColorTransform,
+      sheenRoughnessFactor: sheenRoughnessFactor,
+      sheenRoughnessTextureIndex: sheenRoughnessTexIndex,
+      sheenRoughnessTexCoord: sheenRoughnessTexCoord,
+      sheenRoughnessTextureTransform: sheenRoughnessTransform,
       metallicFactor: metallic,
       roughnessFactor: roughness,
       unlit: unlit,

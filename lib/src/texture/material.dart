@@ -62,8 +62,17 @@ class M3Material {
   double attenuationDistance = double.infinity;
   Vector3 attenuationColor = Vector3(1.0, 1.0, 1.0);
 
+  /// KHR_materials_sheen: microfiber sheen layer (velvet/fabric) color, roughness, and optional textures.
+  Vector3 sheenColor = Vector3.zero();
+  double sheenRoughness = 0.0;
+  M3Texture? sheenColorTexture;
+  M3Texture? sheenRoughnessTexture;
+
   /// True if this material uses screen-space transmission.
   bool get hasTransmission => transmission > 0.0 || transmissionTexture != null;
+
+  /// True if this material uses microfiber sheen.
+  bool get hasSheen => sheenColor.r > 0.0 || sheenColor.g > 0.0 || sheenColor.b > 0.0 || sheenColorTexture != null;
   Matrix3 texMatrix = Matrix3.identity();
 
   M3PlanarReflection? planarReflection; // planar reflection
@@ -126,6 +135,10 @@ class M3Material {
     thicknessTexture = other.thicknessTexture;
     attenuationDistance = other.attenuationDistance;
     attenuationColor.setFrom(other.attenuationColor);
+    sheenColor.setFrom(other.sheenColor);
+    sheenRoughness = other.sheenRoughness;
+    sheenColorTexture = other.sheenColorTexture;
+    sheenRoughnessTexture = other.sheenRoughnessTexture;
     texMatrix.setFrom(other.texMatrix);
     planarReflection = other.planarReflection;
     reflectionCubemap = other.reflectionCubemap;
@@ -218,6 +231,28 @@ class M3Material {
         final tex = doc.runtimeTextures[texIndex];
         if (tex is M3Texture) {
           mtr.thicknessTexture = tex;
+        }
+      }
+    }
+
+    // KHR_materials_sheen
+    mtr.sheenColor.setFrom(gltfMat.sheenColorFactor);
+    mtr.sheenRoughness = gltfMat.sheenRoughnessFactor;
+    if (gltfMat.sheenColorTextureIndex != null) {
+      final texIndex = gltfMat.sheenColorTextureIndex!;
+      if (texIndex < doc.runtimeTextures.length) {
+        final tex = doc.runtimeTextures[texIndex];
+        if (tex is M3Texture) {
+          mtr.sheenColorTexture = tex;
+        }
+      }
+    }
+    if (gltfMat.sheenRoughnessTextureIndex != null) {
+      final texIndex = gltfMat.sheenRoughnessTextureIndex!;
+      if (texIndex < doc.runtimeTextures.length) {
+        final tex = doc.runtimeTextures[texIndex];
+        if (tex is M3Texture) {
+          mtr.sheenRoughnessTexture = tex;
         }
       }
     }

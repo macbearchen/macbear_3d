@@ -23,6 +23,9 @@ in mediump vec4 vWorldTangent;      // xyz=world tangent, w=handedness (from VS)
 
 #ifdef ENABLE_PBR
 uniform sampler2D SamplerORM;		// GL_TEXTURE5: AmbientOcclusion(R), Roughness(G), Metallic(B)
+uniform sampler2D SamplerSheenColor;     // GL_TEXTURE10: sheen color (RGB)
+uniform sampler2D SamplerSheenRoughness; // GL_TEXTURE11: sheen roughness (A)
+uniform mediump vec4 uParamSheen;        // xyz: sheenColorFactor, w: sheenRoughnessFactor
 #endif // ENABLE_PBR
 
 #ifdef ENABLE_TRANSMISSION
